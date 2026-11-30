@@ -7,38 +7,10 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>😇</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.31">
+<link rel="stylesheet" href="style.css?v=v1.32">
 </head>
 <body>
 
-<!-- 마스코트: 천사 날개와 후광을 단 수학 박사 양 -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="sheep" viewBox="-6 -22 132 132">
-    <g fill="#fff" stroke="#cfe0ff" stroke-width="2.5">
-      <path d="M92 50 C108 26 126 30 124 44 C122 54 112 58 100 60 C112 62 118 70 112 76 C104 82 96 74 90 66 Z"/>
-      <path d="M60 46 C50 22 32 24 34 38 C36 48 46 52 56 56 Z" opacity=".9"/>
-    </g>
-    <ellipse cx="42" cy="18" rx="15" ry="5" fill="none" stroke="#ffd166" stroke-width="4"/>
-    <g fill="#5a6488">
-      <rect x="44" y="80" width="9" height="20" rx="4.5"/><rect x="58" y="82" width="9" height="20" rx="4.5"/>
-      <rect x="74" y="82" width="9" height="20" rx="4.5"/><rect x="88" y="80" width="9" height="20" rx="4.5"/>
-    </g>
-    <g fill="#fff" stroke="#dfe4f4" stroke-width="2.5">
-      <circle cx="96" cy="58" r="14"/><circle cx="84" cy="44" r="17"/><circle cx="66" cy="42" r="18"/>
-      <circle cx="50" cy="52" r="17"/><circle cx="56" cy="72" r="17"/><circle cx="78" cy="74" r="18"/><circle cx="96" cy="72" r="14"/>
-    </g>
-    <ellipse cx="78" cy="60" rx="24" ry="18" fill="#fff"/>
-    <ellipse cx="22" cy="49" rx="9" ry="5" fill="#ffc2d4" transform="rotate(-25 22 49)"/>
-    <ellipse cx="58" cy="49" rx="9" ry="5" fill="#ffc2d4" transform="rotate(25 58 49)"/>
-    <ellipse cx="40" cy="60" rx="18" ry="20" fill="#fde9da"/>
-    <g fill="#fff" stroke="#dfe4f4" stroke-width="2"><circle cx="32" cy="40" r="7"/><circle cx="41" cy="36" r="8"/><circle cx="50" cy="40" r="7"/></g>
-    <g fill="none" stroke="#5b8def" stroke-width="2.4"><circle cx="33" cy="59" r="6.5"/><circle cx="48" cy="59" r="6.5"/><path d="M39.5 58.5h2"/></g>
-    <circle cx="33" cy="59" r="2.6" fill="#3b3f58"/><circle cx="48" cy="59" r="2.6" fill="#3b3f58"/>
-    <circle cx="28" cy="68" r="3.4" fill="#ffb3c7"/><circle cx="53" cy="68" r="3.4" fill="#ffb3c7"/>
-    <path d="M37 70q3.5 3.5 7 0" fill="none" stroke="#3b3f58" stroke-width="2" stroke-linecap="round"/>
-    <text x="88" y="66" font-size="16" font-family="Jua, sans-serif" fill="#ff7aa2" text-anchor="middle">+</text>
-  </symbol>
-</svg>
 
 <div class="math-bg" id="mathBg" aria-hidden="true"></div>
 <div id="confetti" aria-hidden="true"></div>
@@ -321,12 +293,12 @@
 <div id="practice" class="overlay hidden">
   <div class="practice-card">
     <div class="pr-head">
-      <h2>🐑 혼자 연습하기</h2>
+      <h2>🟩 울타리치기 연습</h2>
       <button class="btn ghost small" id="prClose">닫기 ✕</button>
     </div>
     <div class="pr-levels" id="prLevels"></div>
     <div class="pr-coach">
-      <svg class="mascot small-m" id="prMascot"><use href="#sheep"/></svg>
+      <img class="porong mini" id="prMascot" src="img/porong-oh.jpg" alt="포롱이">
       <div class="bubble" id="prMsg"></div>
     </div>
     <div class="board-wrap"><svg id="prBoard" class="board pr"></svg></div>
@@ -675,6 +647,6 @@
 <div id="toast" class="toast"></div>
 <div id="updBar" class="upd-bar hidden"><span id="updText"></span><button class="btn primary small" id="updBtn">지금 새로고침</button></div>
 
-<script type="module" src="app.js?v=v1.31"></script>
+<script type="module" src="app.js?v=v1.32"></script>
 </body>
 </html>

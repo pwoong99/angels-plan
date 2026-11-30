@@ -179,7 +179,7 @@ export class Board {
       const [x, y] = this.pos(r, c);
       add("rect", { x: x + 4, y: y + 4, width: S - 8, height: S - 8, rx: 10, fill: u("cell"), class: "bd-cell" });
     }
-    // 울타리 안쪽 풀밭 + 양
+    // 울타리 안쪽 풀밭 + 포롱이
     if (this.fill) {
       const cells = insideCells(w, h, show);
       cells.forEach(([r, c]) => {
@@ -189,8 +189,13 @@ export class Board {
       const free = cells.filter(([r, c]) => this.clues[r * w + c] === ".");
       if (free.length) {
         const [x, y] = this.pos(free[0][0], free[0][1]);
-        const us = add("use", { href: "#sheep", x: x + 5, y: y + 4, width: S - 10, height: S - 8, class: "bd-sheep" });
-        us.setAttributeNS("http://www.w3.org/1999/xlink", "xlink:href", "#sheep");
+        // 동그랗게 자른 포롱이 얼굴
+        const cx = x + S / 2, cy = y + S / 2, rr = S / 2 - 6;
+        const clip = add("clipPath", { id: P + "porong" });
+        add("circle", { cx, cy, r: rr }, clip);
+        const g = add("g", { class: "bd-sheep" });
+        add("circle", { cx, cy, r: rr + 2, fill: "#fff" }, g);
+        add("image", { href: "img/porong-trophy.jpg", x: cx - rr * 1.25, y: cy - rr * 1.05, width: rr * 2.5, height: rr * 2.5, "clip-path": `url(#${P}porong)`, preserveAspectRatio: "xMidYMin slice" }, g);
       }
     }
     // 빈 자리(연한 점선)

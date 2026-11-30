@@ -6,17 +6,17 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.31";
-import { PRACTICE } from "./practice.js?v=v1.31";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.31";
-import * as WG from "./wallgo.js?v=v1.31";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.31";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.31";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.31";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.31";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.31";
+import { PUZZLES } from "./puzzles.js?v=v1.32";
+import { PRACTICE } from "./practice.js?v=v1.32";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.32";
+import * as WG from "./wallgo.js?v=v1.32";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.32";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.32";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.32";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.32";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.32";
 
-const VERSION = "v1.31";
+const VERSION = "v1.32";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -1555,7 +1555,7 @@ const PR_MSG = {
   open: "울타리가 끊긴 곳이 있어. 끝과 끝이 꼭 만나도록 닫아 줘!",
   clue: "깜빡이는 숫자를 봐! 그 칸을 둘러싼 울타리 개수가 숫자와 달라.",
   multi: "울타리가 여러 개로 나뉘었어. 하나로 이어진 울타리여야 해!",
-  ok: "정답! 울타리 안에 쏙 들어왔어. 고마워 메에~ 🎉"
+  ok: "정답! 울타리가 빈틈없이 닫혔어. 뿅! 🎉"
 };
 const PR = { lv: 0, idx: -1 };
 const prBoard = new Board($("prBoard"), { interactive: true, onChange: () => prSay(PR_INTRO[PR_LEVELS.indexOf(PR.lv)]) });
@@ -1574,6 +1574,7 @@ function prLoad(lv) {
   PR.idx = i;
   prBoard.load(L.w, L.h, pool[i].c);
   prBoard.setLocked(false);
+  $("prMascot").src = "img/porong-oh.jpg";
   prSetTool("draw");
   prSay(PR_INTRO[PR_LEVELS.indexOf(lv)]);
   $("prLevels").innerHTML = PR_LEVELS.map((x) => {
@@ -1754,8 +1755,8 @@ $("prCheck").addEventListener("click", () => {
   const d = diagnose(L.w, L.h, pracPool("fence", PR.lv)[PR.idx].c, prBoard.edges);
   prLastMsg = "";
   prSay(PR_MSG[d.reason]);
-  if (d.ok) { prBoard.setFill(true); prBoard.setLocked(true); confetti(); mascotMood($("prMascot"), "happy"); }
-  else { prBoard.setBad(d.reason === "clue" ? d.bad : []); mascotMood($("prMascot"), "sad"); }
+  if (d.ok) { prBoard.setFill(true); prBoard.setLocked(true); confetti(); $("prMascot").src = "img/porong-trophy.jpg"; mascotMood($("prMascot"), "happy"); }
+  else { prBoard.setBad(d.reason === "clue" ? d.bad : []); $("prMascot").src = "img/porong-cheerup.jpg"; mascotMood($("prMascot"), "sad"); }
 });
 
 // =====================================================================
