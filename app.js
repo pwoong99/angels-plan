@@ -6,17 +6,17 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.2";
-import { PRACTICE } from "./practice.js?v=v1.2";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.2";
-import * as WG from "./wallgo.js?v=v1.2";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.2";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.2";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.2";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, flagImg, makeFlagSet, encodeFlagSet, decodeFlagSet, scoreFlagPicks, preloadFlags } from "./flags.js?v=v1.2";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.2";
+import { PUZZLES } from "./puzzles.js?v=v1.3";
+import { PRACTICE } from "./practice.js?v=v1.3";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.3";
+import * as WG from "./wallgo.js?v=v1.3";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.3";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.3";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.3";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.3";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.3";
 
-const VERSION = "v1.2";
+const VERSION = "v1.3";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -37,24 +37,44 @@ const GAMES = {
   wallgo2: { name: "벽바둑 2", icon: "🔷", desc: "벽바둑에 네모 말(곧게 1~2칸)·동그라미 말(ㄱ자로 꼭 2칸)이 생겼어요 · 2~4명", team: false },
   sym: { name: "대칭 퍼즐", icon: "🦋", desc: "조각을 옮기고 돌려서 선대칭 모양 만들기 · 개인전 · 먼저 완성할수록 높은 등수", team: false },
   cube: { name: "큐브 세기", icon: "🧊", desc: "쌓인 큐브가 모두 몇 개인지 빨리 세기 · 개인전 · 한 판 5문제", team: false },
-  flags: { name: "만국기", icon: "🚩", desc: "국기 10개를 하나씩 외운 뒤, 보기 20개 중 앞에서 본 국기 5개 고르기 · 개인전 · 세트마다 맞힌 개수만큼 점수", team: false },
+  flags: { name: "만국기", icon: "🚩", desc: "국기 10개를 1.5초씩 3번 보고 외운 뒤, 보기 20개 중 앞에서 본 국기 5개 고르기 · 개인전 · 모두 함께 시작 · 문제는 학생마다 다름 · 세트마다 맞힌 개수만큼 점수", team: false },
   spot: { name: "달라진 그림 찾기", icon: "🔍", desc: "원래 그림을 외운 뒤, 사라지고 나온 바뀐 그림에서 바뀐 곳 찾기 · 개인전 · 다 찾으면 빨리 찾은 순서로 등수", team: false }
 };
-// 만국기: 단계 = 비슷한 국기를 섞는 정도(1 적게 · 2 보통 · 3 많이), 세트 수·국기 하나 보는 시간은 선생님이 정함
+// 만국기: 단계 = 비슷한 국기를 섞는 정도(1 적게 · 2 보통 · 3 많이), 세트 수·국기 하나 보는 시간·보여 주는 횟수는 선생님이 정함
+// 데블스 플랜 규칙: 국기 10개를 1.5초씩, 같은 순서로 3번 보여 줌. 모두 같은 시각에 함께 진행, 문제는 학생마다 다름(같은 단계)
 const FLAG_MULT = [0.8, 1, 1.3];
-const DEFAULT_FLAGCFG = { n: 3, sec: 3, trap: 2 };
-const flagSets = (r) => (r && r.flags && Array.isArray(r.flags.d) ? r.flags.d.map(decodeFlagSet) : []);
-// 진행 저장: edges = "라운드:1세트고른번호/2세트…" (번호는 -로 이음), 뒤에 "|v"가 붙으면 다음 세트 국기를 이미 보기 시작함(새로고침해도 다시 못 봄)
+const DEFAULT_FLAGCFG = { n: 3, sec: 1.5, reps: 3, trap: 2 };
+const flagCfgOf = (r) => ({ ...DEFAULT_FLAGCFG, ...((r && r.flags) || {}) });
+const FS_CACHE = new Map();
+const flagSets = (r, pid) => {
+  if (!r || !r.flags) return [];
+  const k = [r.round, r.flags.seed || "", r.flags.n, r.flags.trap, pid].join("|");
+  if (!FS_CACHE.has(k)) { if (FS_CACHE.size > 200) FS_CACHE.clear(); FS_CACHE.set(k, flagSetsFor(r.flags, pid)); }
+  return FS_CACHE.get(k);
+};
+const flagSync = (r) => !!(r && r.flags && !Array.isArray(r.flags.d));   // 함께 진행하는 새 방식인지
+// 진행 저장: edges = "라운드:1세트고른번호/2세트…" (번호는 -로 이음, 뒤에 !가 붙으면 [결정]으로 확정한 세트)
 function flagProg(p, round) {
   let t = null;
   if (p && p.sub && p.sub.round === round && typeof p.sub.edges === "string") t = p.sub.edges;
   else if (p && typeof p.edges === "string" && p.edges.startsWith(round + ":")) t = p.edges.slice(String(round).length + 1);
-  if (!t) return { picks: [], viewing: false };
-  const [a, b] = t.split("|");
-  return { picks: a ? a.split("/").map((x) => (x ? x.split("-").map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < 20) : [])) : [], viewing: b === "v" };
+  if (!t) return { picks: [], locked: [] };
+  const a = t.split("|")[0];
+  const parts = a ? a.split("/") : [];
+  return {
+    picks: parts.map((x) => (x ? x.replace("!", "").split("-").map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < 20) : [])),
+    locked: parts.map((x) => x.endsWith("!"))
+  };
 }
-const flagScores = (r, picks) => { const S = flagSets(r); return picks.map((pk, i) => (S[i] ? scoreFlagPicks(S[i], pk) : 0)); };
-const flagLabel = (r) => { const F = (r && r.flags) || DEFAULT_FLAGCFG; return `${F.n}세트 · 국기 ${F.sec}초씩 · 비슷한 국기 ${TRAP_NAMES[F.trap] || "보통"}`; };
+const flagScores = (r, picks, pid) => { const S = flagSets(r, pid); return picks.map((pk, i) => (S[i] ? scoreFlagPicks(S[i], pk) : 0)); };
+const flagLabel = (r) => { const F = flagCfgOf(r); return `${F.n}세트 · 국기 ${F.sec}초씩 ${F.reps}번 · 비슷한 국기 ${TRAP_NAMES[F.trap] || "보통"}`; };
+// 지금 몇 세트까지 고르기가 끝났는지(함께 진행 시간표 기준)
+function flagSetsClosed(r) {
+  if (!flagSync(r)) return Infinity;
+  const s = ms(r.startAt); if (!s) return 0;
+  const F = flagCfgOf(r), ph = flagPhaseAt(F, (now() - s) / 1000);
+  return ph.phase === "end" ? F.n : ph.phase === "rest" ? ph.set + 1 : ph.set;
+}
 // 세트별 점수 표: 왼쪽 내 캐릭터, 위 줄 세트 이름, 아래 줄 점수
 function flagTableHTML(p, n, scores) {
   const head = Array.from({ length: n }, (_, i) => `<th>${i + 1}세트</th>`).join("") + `<th>합계</th>`;
@@ -466,12 +486,12 @@ const EXPLAIN = {
       show: (r) => { noBoard(); const P = roomPts(r); return pill(`완성 ${P.base}점`, "g") + pill(`1등 +${P.top} … ${P.top}등 +1`, "y") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음") + pill(`틀려도 참여 ${P.part}점`); } }
   ],
   flags: [
-    { title: "🚩 만국기란?", text: "국기 10개가 하나씩 차례로 나와요. 잘 외워 두세요!\n그다음 국기 20개가 한꺼번에 나오면, 그중 앞에서 본 국기 5개를 골라요.", show: () => flagShow("one") + pill("① 👀 국기 10개 외우기", "y") },
-    { title: "20개 중 5개 고르기", text: "보기 20개 중 앞에서 나온 국기는 딱 5개뿐이에요. 톡 누르면 동그라미, 다시 누르면 취소!\n5개를 다 고르고 [✅ 결정]을 누르면 그 세트가 끝나요.",
+    { title: "🚩 만국기란?", text: "국기 10개가 1.5초씩 하나씩 나와요. 같은 순서로 3번 보여 줄 테니 잘 외워 두세요!\n그다음 국기 20개가 한꺼번에 나오면, 그중 앞에서 본 국기 5개를 골라요.", show: () => flagShow("one") + pill("① 👀 10개 × 1.5초 × 3번", "y") },
+    { title: "20개 중 5개 고르기", text: "보기 20개 중 앞에서 나온 국기는 딱 5개뿐이에요. 톡 누르면 동그라미, 다시 누르면 취소!\n고르는 시간은 1분! 5개를 다 고르고 [✅ 결정]을 누르면 확정돼요. 시간이 끝나면 고른 것까지만 채점해요.",
       show: () => flagShow("pick") + pill("② 🔎 5개 고르기", "y") + pill("다시 누르면 취소") },
     { title: "😈 비슷한 국기 조심!", text: "색과 줄무늬가 비슷한 국기가 섞여 나와요. 이탈리아와 아일랜드, 코트디부아르처럼요!\n색의 순서와 가운데 무늬까지 꼼꼼히 외워야 해요.", show: () => flagShow("grid") + pill("비슷한 국기 = 함정", "p") },
-    { title: "세트와 점수 표", text: "한 게임은 여러 세트(보통 3세트)예요. 세트마다 맞힌 개수가 점수예요(최대 5점).\n아래 표에서 세트마다 몇 점을 받았는지 볼 수 있어요.", show: () => flagShow("table") + pill("세트 점수 = 맞힌 개수", "g") },
-    { title: "점수", text: "모든 세트를 끝내면 저절로 제출돼요. 전부 맞히면 빨리 끝낸 순서대로 보너스!\n일부만 맞혀도 맞힌 개수만큼 점수를 받아요. 비슷한 국기가 많을수록 점수가 커져요.",
+    { title: "다 함께 시작!", text: "선생님이 스타트하면 10초 뒤에 모두 함께 1세트가 시작되고, 다음 세트도 함께 넘어가요.\n국기는 친구마다 달라요. 옆 친구 화면을 봐도 소용없어요!\n세트마다 맞힌 개수가 점수예요(최대 5점).", show: () => flagShow("table") + pill("세트 점수 = 맞힌 개수", "g") },
+    { title: "점수", text: "마지막 세트가 끝나면 저절로 제출돼요. 전부 맞히면 마지막 세트를 빨리 결정한 순서대로 보너스!\n일부만 맞혀도 맞힌 개수만큼 점수를 받아요. 비슷한 국기가 많을수록 점수가 커져요.",
       show: (r) => { const P = roomPts(r); flagShow("table"); return pill(`모두 맞히면 ${P.base}점`, "g") + pill(`1등 +${P.top} … ${P.top}등 +1`, "y") + pill("맞힌 개수만큼", "p") + pill(P.mult ? "비슷한 국기 많이 ×1.3" : "배율 없음"); } }
   ],
   spot: [
@@ -873,12 +893,12 @@ function renderStudent() {
     const symEnd = r.status === "ended" && r.round > 0 && r.game === "sym" && symPz(r);
     $("stSymAns").style.display = symEnd ? "" : "none";
     if (symEnd && stSymAnsKey !== r.round) { stSymAnsKey = r.round; stSymAns.load(symPz(r), answerState(symPz(r)), { locked: true }); }
-    const flagsEnd = r.status === "ended" && r.round > 0 && r.game === "flags" && flagSets(r).length;
+    const flagsEnd = r.status === "ended" && r.round > 0 && r.game === "flags" && flagSets(r, ST.name).length;
     $("stFlagsAns").classList.toggle("hidden", !flagsEnd);
     if (flagsEnd && $("stFlagsAns").dataset.k !== String(r.round)) {
       $("stFlagsAns").dataset.k = String(r.round);
       const pk = flagProg(me, r.round).picks;
-      $("stFlagsAns").innerHTML = flagTableHTML(me, r.flags.n, flagScores(r, pk)) + flagSets(r).map((st, i) => flagReviewHTML(st, pk[i] || [], i)).join("");
+      $("stFlagsAns").innerHTML = flagTableHTML(me, r.flags.n, flagScores(r, pk, ST.name)) + flagSets(r, ST.name).map((st, i) => flagReviewHTML(st, pk[i] || [], i)).join("");
     }
     const spotEnd = r.status === "ended" && r.round > 0 && r.game === "spot" && spotKey(r);
     $("stSpotAns").classList.toggle("hidden", !spotEnd);
@@ -1061,105 +1081,123 @@ $("syReset").addEventListener("click", () => {
 });
 
 // ----- 만국기 (학생) -----
-// 세트마다: [▶ 시작] → 국기 10개를 하나씩(선생님이 정한 초씩) → 보기 20개 중 5개 고르기 → [✅ 결정] → 다음 세트
-// 학생마다 자기 속도로 진행. 국기를 보기 시작하면 "|v"를 저장해 새로고침해도 다시 볼 수 없음
-const FG = { round: null, done: [], phase: "ready", idx: 0, sel: [], timer: null, key: "", flash: "" };
-function fgSave(r, viewing) {
+// 선생님이 스타트하면 모두 같은 시간표로 함께 진행(시작 시각 기준):
+// 준비 10초 → 세트마다 [국기 10개를 1.5초씩 3번 → 잠깐 빈 화면 → 보기 20개 중 5개 고르기(1분) → 다음 세트 준비] → 마지막 세트 뒤 저절로 제출
+// 문제는 학생마다 다름(같은 단계). 고를 때마다 저장하므로 새로고침해도 이어지고, 지나간 국기는 다시 볼 수 없음
+const FG = { round: null, picks: [], locked: [], key: "", iv: null, saveT: null, sent: null, ph: null };
+const fgEncode = () => FG.picks.map((a, i) => (a || []).join("-") + (FG.locked[i] ? "!" : "")).join("/");
+function fgSave(r, submit) {
   if (!ST.pRef) return;
-  const txt = FG.done.map((a) => a.join("-")).join("/") + (viewing ? "|v" : "");
-  const round = r.round;
-  if (!viewing && FG.done.length >= r.flags.n) {
-    return updateDoc(ST.pRef, { sub: { round, edges: txt, at: serverTimestamp() }, edges: `${round}:${txt}` })
-      .catch((e) => { console.error(e); toast("제출하지 못했어요. 시간이 끝났을 수 있어요."); });
+  const round = r.round, txt = fgEncode();
+  clearTimeout(FG.saveT);
+  if (submit) {
+    if (FG.sent === round) return;
+    FG.sent = round;
+    updateDoc(ST.pRef, { sub: { round, edges: txt, at: serverTimestamp() }, edges: `${round}:${txt}` })
+      .catch((e) => { console.error(e); FG.sent = null; toast("제출하지 못했어요. 시간이 끝났을 수 있어요."); });
+    return;
   }
-  updateDoc(ST.pRef, { edges: `${round}:${txt}` }).catch(console.warn);
+  FG.saveT = setTimeout(() => updateDoc(ST.pRef, { edges: `${round}:${txt}` }).catch(console.warn), 300);
 }
-function fgStop() { clearTimeout(FG.timer); FG.timer = null; }
-function fgRun(r) {
-  const set = flagSets(r)[FG.done.length];
-  if (!set) return;
-  const sec = Math.max(1, (r.flags && r.flags.sec) || 3);
-  fgStop();
-  const step = () => {
-    if (!ST.room || ST.room.round !== r.round || ST.room.status !== "playing") return;
-    if (FG.idx >= set.show.length) { FG.phase = "gap"; renderStudent(); FG.timer = setTimeout(() => { FG.phase = "pick"; renderStudent(); }, 1000); return; }
-    renderStudent();
-    FG.timer = setTimeout(() => { FG.idx++; step(); }, sec * 1000);
-  };
-  step();
+function fgPhase(r) { const s = ms(r.startAt); return flagPhaseAt(flagCfgOf(r), s ? (now() - s) / 1000 : 0); }
+function fgStopTick() { clearInterval(FG.iv); FG.iv = null; }
+// 0.1초마다: 단계가 바뀌면 다시 그리기, 고르기 시간이 끝난 세트는 저장(마지막 세트면 제출), 남은 시간 표시
+function fgTick() {
+  const r = ST.room, me = ST.me;
+  if (!r || !me || r.game !== "flags" || r.status !== "playing" || !flagSync(r) || FG.round !== r.round) return fgStopTick();
+  const F = flagCfgOf(r), ph = fgPhase(r);
+  const prev = FG.ph; FG.ph = ph;
+  if (prev && prev.phase === "pick" && ph.phase !== "pick") fgSave(r, false);            // 고르기 시간 끝 → 지금까지 고른 것 저장
+  const submitted = !!(me.sub && me.sub.round === r.round);
+  if (!submitted && ((ph.phase === "rest" && ph.last) || ph.phase === "end")) fgSave(r, true);
+  if (ph.phase === "show" || ph.phase === "lead") {                                        // 다음에 나올 국기 미리 불러오기
+    const set = flagSets(r, ST.name)[ph.set];
+    if (set && FG.pre !== r.round + ":" + ph.set) { FG.pre = r.round + ":" + ph.set; preloadFlags([...set.show, ...set.choices]); }
+  }
+  const el = $("fgTimer");
+  const left = Math.max(0, ph.left || 0);
+  el.classList.remove("free");
+  el.textContent = ph.phase === "pick" ? fmtTime(left) : ph.phase === "lead" || ph.phase === "rest" ? `⏳ ${Math.ceil(left)}` : "👀";
+  el.classList.toggle("warn", ph.phase === "pick" && left <= 10);
+  const key = [r.round, ph.phase, ph.set, ph.pass, ph.idx, ph.phase === "lead" || ph.phase === "rest" ? Math.ceil(left) : ""].join(":");
+  if (key !== FG.tickKey) { FG.tickKey = key; renderStudent(); }
 }
 function renderStudentFlags(r, me, res) {
   if (!r.flags) return;
-  const n = r.flags.n, sets = flagSets(r);
-  if (FG.round !== r.round) {
-    fgStop();
-    const pr = flagProg(me, r.round);
-    FG.round = r.round; FG.done = pr.picks.slice(0, n); FG.sel = []; FG.idx = 0; FG.flash = "";
-    FG.phase = FG.done.length >= n ? "done" : pr.viewing ? "pick" : "ready";
+  const n = r.flags.n;
+  $("fgLevel").textContent = ""; $("fgLevel").style.display = "none";   // 학생 화면 위쪽은 세트 정보만
+  if (!flagSync(r)) {   // 예전 방식 라운드(업데이트 전에 시작한 판): 결과만 보여 줌
+    $("fgProg").textContent = `${n}세트`;
+    $("fgStage").innerHTML = ""; $("fgTable").innerHTML = "";
+    $("fgMsg").textContent = res ? `${resultText(res).big} ${res.points ? `+${res.points}점` : "0점"}` : "이 판은 예전 방식이에요. 다음 판부터 새 방식으로 진행돼요.";
+    return;
   }
+  if (FG.round !== r.round) {
+    const pr = flagProg(me, r.round);
+    FG.round = r.round; FG.picks = pr.picks.slice(0, n); FG.locked = pr.locked.slice(0, n); FG.key = ""; FG.tickKey = ""; FG.ph = null; FG.sent = null;
+  }
+  if (!FG.iv) FG.iv = setInterval(fgTick, 100);
+  const ph = fgPhase(r), sets = flagSets(r, ST.name);
+  const cur = Math.min(ph.set, n - 1), set = sets[cur];
   const submitted = !!(me.sub && me.sub.round === r.round);
-  const end = endAtOf(r), timeUp = end !== null && now() > end;
-  if (submitted || res || FG.done.length >= n) FG.phase = "done";
-  if (timeUp && FG.phase !== "done") { fgStop(); FG.phase = "over"; }
-  const cur = FG.done.length, set = sets[cur];
-  $("fgLevel").textContent = `🚩 만국기 · ${flagLabel(r)}`;
-  $("fgProg").textContent = FG.phase === "done" ? `${n}세트 끝!` : `${cur + 1} / ${n}세트`;
-  $("fgTable").innerHTML = flagTableHTML(me, n, flagScores(r, FG.done));
-  const key = [r.round, cur, FG.phase, FG.idx, FG.sel.join("-")].join(":");
+  const closed = flagSetsClosed(r);
+  $("fgProg").textContent = ph.phase === "lead" ? `곧 1세트 시작` : ph.phase === "end" || (ph.phase === "rest" && ph.last) ? `${n}세트 끝!` : `${cur + 1} / ${n}세트`;
+  // 점수 표: 고르기가 끝난 세트(또는 [결정]한 세트)만 점수 표시
+  const sc = [];
+  for (let i = 0; i < n; i++) { if (i < closed || FG.locked[i]) sc.push(sets[i] ? scoreFlagPicks(sets[i], FG.picks[i] || []) : 0); else break; }
+  $("fgTable").innerHTML = flagTableHTML(me, n, sc);
+  const sel = FG.picks[cur] || [], locked = !!FG.locked[cur];
+  const key = [r.round, ph.phase, cur, ph.pass, ph.idx, sel.join("-"), locked, ph.phase === "lead" || ph.phase === "rest" ? Math.ceil(ph.left) : ""].join(":");
   if (FG.key !== key) {
     FG.key = key;
     const st = $("fgStage");
-    if (FG.phase === "ready" && set) {
-      st.innerHTML = `<div class="fg-ready"><h3>${cur + 1}세트</h3><p>국기 ${FLAG_SHOW}개가 ${r.flags.sec}초씩 하나씩 나와요. 잘 외워요!<br>한 번 시작하면 다시 볼 수 없어요.</p><button class="btn sun big" data-fg="start">▶ ${cur + 1}세트 시작</button></div>`;
-    } else if (FG.phase === "show" && set) {
-      const c = set.show[Math.min(FG.idx, set.show.length - 1)];
-      st.innerHTML = `<div class="flag-one"><img src="${flagImg(c)}" alt=""><b>${FG.idx + 1} / ${set.show.length}</b></div>`;
-    } else if (FG.phase === "gap") {
+    const reps = flagCfgOf(r).reps;
+    if (ph.phase === "lead") {
+      st.innerHTML = `<div class="fg-ready"><h3>곧 시작해요!</h3><p>국기가 하나씩 나와요. 잘 보고 외워요!</p><div class="fg-count">${Math.ceil(ph.left)}</div></div>`;
+    } else if (ph.phase === "show" && set) {
+      const c = set.show[ph.idx];
+      st.innerHTML = `<div class="flag-one"><img src="${flagImg(c)}" alt=""><b>${ph.idx + 1} / ${set.show.length}</b>${reps > 1 ? `<i>${ph.pass + 1}번째 보기</i>` : ""}</div>`;
+    } else if (ph.phase === "pass") {
+      st.innerHTML = `<div class="flag-one blank"><span>🔁 한 번 더! (${ph.pass + 2}번째 보기)</span></div>`;
+    } else if (ph.phase === "gap") {
       st.innerHTML = `<div class="flag-one blank"><span>⏳ 곧 보기 20개가 나와요</span></div>`;
-    } else if (FG.phase === "pick" && set) {
-      st.innerHTML = `<div class="flag-grid">${set.choices.map((c, k) => `<button class="fl-cell ${FG.sel.includes(k) ? "on" : ""}" data-fgk="${k}"><img src="${flagImg(c)}" alt=""></button>`).join("")}</div>
-        <div class="fg-foot"><span>고른 국기 <b>${FG.sel.length}</b> / ${FLAG_PICK}</span><button class="btn sun" data-fg="ok" ${FG.sel.length === FLAG_PICK ? "" : "disabled"}>✅ 결정</button></div>`;
+    } else if (ph.phase === "pick" && set) {
+      st.innerHTML = `<div class="flag-grid ${locked ? "locked" : ""}">${set.choices.map((c, k) => `<button class="fl-cell ${sel.includes(k) ? "on" : ""}" data-fgk="${k}" ${locked ? "disabled" : ""}><img src="${flagImg(c)}" alt=""></button>`).join("")}</div>
+        <div class="fg-foot"><span>고른 국기 <b>${sel.length}</b> / ${FLAG_PICK}</span>${locked ? `<span class="fg-wait">✅ 결정했어요! 친구들을 기다려요</span>` : `<button class="btn sun" data-fg="ok" ${sel.length === FLAG_PICK ? "" : "disabled"}>✅ 결정</button>`}</div>`;
+    } else if (ph.phase === "rest" || ph.phase === "end") {
+      const got = set ? scoreFlagPicks(set, FG.picks[cur] || []) : 0;
+      const last = ph.phase === "end" || ph.last;
+      st.innerHTML = `<div class="fg-ready"><h3>${cur + 1}세트: ${got}점!</h3><p>${last ? "모든 세트가 끝났어요." : `곧 ${cur + 2}세트가 시작돼요.`}</p>${last ? "" : `<div class="fg-count">${Math.ceil(ph.left)}</div>`}</div>`;
     } else st.innerHTML = "";
   }
   const msg = $("fgMsg");
   msg.className = "game-msg";
   if (res) { const t = resultText(res); msg.textContent = `${t.big} ${res.points ? `+${res.points}점` : "0점"}`; msg.classList.add(t.ok ? "ok" : "bad"); celebrate(res); }
-  else if (FG.phase === "done") msg.textContent = "📮 모든 세트를 끝냈어요! 채점 중이에요…";
-  else if (FG.phase === "over") { msg.textContent = "⏰ 시간 종료! 끝낸 세트까지만 채점해요."; msg.classList.add("bad"); }
-  else if (FG.flash) { msg.textContent = FG.flash; msg.classList.add("ok"); }
-  else if (FG.phase === "pick") msg.textContent = `앞에서 본 국기 ${FLAG_PICK}개를 골라요. 다시 누르면 취소돼요.`;
+  else if (submitted || ph.phase === "end" || (ph.phase === "rest" && ph.last)) msg.textContent = "📮 채점 중이에요…";
+  else if (ph.phase === "pick" && !locked) msg.textContent = `앞에서 본 국기 ${FLAG_PICK}개를 골라요. 다시 누르면 취소돼요.`;
   else msg.textContent = "";
 }
 $("fgStage").addEventListener("click", (e) => {
   const r = ST.room;
-  if (!r || r.game !== "flags" || r.status !== "playing") return;
+  if (!r || r.game !== "flags" || r.status !== "playing" || !flagSync(r)) return;
   const b = e.target.closest("[data-fg],[data-fgk]");
   if (!b) return;
-  if (b.dataset.fg === "start" && FG.phase === "ready") {
-    const set = flagSets(r)[FG.done.length];
-    if (!set) return;
-    preloadFlags([...set.show, ...set.choices]);
-    FG.phase = "show"; FG.idx = 0; FG.sel = []; FG.flash = "";
-    fgSave(r, true);
-    fgRun(r);
-    return;
-  }
-  if (FG.phase !== "pick") return;
+  const ph = fgPhase(r), cur = ph.set;
+  if (ph.phase !== "pick" || FG.locked[cur]) return;
+  for (let i = 0; i <= cur; i++) if (!FG.picks[i]) FG.picks[i] = [];
+  const sel = FG.picks[cur];
   if (b.dataset.fgk !== undefined) {
     const k = Number(b.dataset.fgk);
-    if (FG.sel.includes(k)) FG.sel = FG.sel.filter((x) => x !== k);
-    else if (FG.sel.length >= FLAG_PICK) return toast(`${FLAG_PICK}개까지만 고를 수 있어요. 바꾸려면 고른 국기를 다시 눌러 취소해요.`);
-    else FG.sel = [...FG.sel, k];
+    if (sel.includes(k)) FG.picks[cur] = sel.filter((x) => x !== k);
+    else if (sel.length >= FLAG_PICK) return toast(`${FLAG_PICK}개까지만 고를 수 있어요. 바꾸려면 고른 국기를 다시 눌러 취소해요.`);
+    else FG.picks[cur] = [...sel, k];
+    fgSave(r, false);
     renderStudent();
     return;
   }
-  if (b.dataset.fg === "ok" && FG.sel.length === FLAG_PICK) {
-    const set = flagSets(r)[FG.done.length];
-    const sc = scoreFlagPicks(set, FG.sel);
-    FG.done = [...FG.done, FG.sel]; FG.sel = [];
-    FG.flash = `🎯 ${FG.done.length}세트: ${sc}점!`;
-    FG.phase = FG.done.length >= r.flags.n ? "done" : "ready";
-    fgSave(r, false);
+  if (b.dataset.fg === "ok" && sel.length === FLAG_PICK) {
+    FG.locked[cur] = true;
+    fgSave(r, cur >= r.flags.n - 1);   // 마지막 세트를 결정하면 바로 제출
     renderStudent();
   }
 });
@@ -1436,6 +1474,7 @@ function studentTick() {
   if (end === null) {   // 제한 시간 없음: 지난 시간만 보여 줌
     for (const el of [$("stTimer"), $("cbTimer"), $("syTimer"), $("ptTimer"), $("fgTimer")]) {
       if (spotMem && el.id === "ptTimer") continue;
+      if (el.id === "fgTimer" && flagSync(r)) continue;   // 만국기는 fgTick이 표시
       const el2 = r.game === "spot" && el.id === "ptTimer" && spotMemEnd(r) !== Infinity ? Math.max(0, (now() - spotMemEnd(r)) / 1000 - SPOT_GAP) : elapsedOf(r);
       el.textContent = "⏱ " + fmtTime(el2); el.classList.remove("warn"); el.classList.add("free");
     }
@@ -1444,6 +1483,7 @@ function studentTick() {
   const left = (end - now()) / 1000;
   for (const el of [$("stTimer"), $("cbTimer"), $("syTimer"), $("ptTimer"), $("fgTimer")]) {
     if (spotMem && el.id === "ptTimer") continue;
+    if (el.id === "fgTimer" && flagSync(r)) continue;   // 만국기는 fgTick이 표시
     el.classList.remove("free");
     el.textContent = fmtTime(left);
     el.classList.toggle("warn", left <= 10 && left > 0);
@@ -1872,8 +1912,9 @@ function playerState(p, r) {
     return { cls: res.n ? "ok" : "bad", txt: `🟡 ${res.n}/${res.total}개 · +${res.points}점`, done: true, bad: !res.n };
   }
   if (r.status === "playing" && r.game === "flags" && !(p.sub && p.sub.round === r.round)) {
-    const pk = flagProg(p, r.round).picks, sc = flagScores(r, pk).reduce((a, b) => a + b, 0);
-    return { cls: "", txt: `🚩 ${pk.length}/${(r.flags && r.flags.n) || 0}세트 · ${sc}개`, solving: true };
+    const n = (r.flags && r.flags.n) || 0, closed = Math.min(n, flagSetsClosed(r));
+    const pk = flagProg(p, r.round).picks.slice(0, closed), sc = flagScores(r, pk, p.id).reduce((a, b) => a + b, 0);
+    return { cls: "", txt: closed >= n ? `🚩 ${n}세트 끝 · ${sc}개` : `🚩 ${closed + 1}/${n}세트 · ${sc}개`, solving: true };
   }
   if (r.game === "spot" && res && res !== "pending") {
     if (res.correct) return { cls: "ok", txt: `✅ ${res.total}/${res.total} · ${res.rank}등 · +${res.points}점`, done: true, ok: true };
@@ -1913,9 +1954,10 @@ function renderTeacher() {
   const FC = flagCfg();
   $("fgNLabel").textContent = `${FC.n}세트`;
   $("fgSecLabel").textContent = `${FC.sec}초`;
+  $("fgRepsLabel").textContent = `${FC.reps}번`;
   $("fgTrapBtns").innerHTML = [1, 2, 3].map((t) => `<button class="level-btn ${t === FC.trap ? "active" : ""}" data-trap="${t}" ${playing ? "disabled" : ""}><b>비슷한 국기 ${TRAP_NAMES[t]}</b>${["", "엉뚱한 국기가 많아요", "절반쯤 비슷한 국기", "거의 다 비슷한 국기"][t]}${pts().mult ? `<br><small>×${FLAG_MULT[t - 1]}</small>` : ""}</button>`).join("");
-  ["fgNMinus", "fgNPlus", "fgSecMinus", "fgSecPlus"].forEach((id) => ($(id).disabled = playing));
-  $("fgTimeNote").textContent = `한 게임 제한 시간 ${fmtTime(flagDuration(FC))} (세트마다 국기 보기 ${FLAG_SHOW * FC.sec}초 + 고르기 1분)`;
+  ["fgNMinus", "fgNPlus", "fgSecMinus", "fgSecPlus", "fgRepsMinus", "fgRepsPlus"].forEach((id) => ($(id).disabled = playing));
+  $("fgTimeNote").textContent = `한 게임 약 ${fmtTime(flagDuration(FC))} (준비 ${FLAG_LEAD}초 + 세트마다 국기 보기 ${Math.round(flagTimes(FC).show)}초 + 고르기 ${FLAG_PICK_SEC / 60}분 + 쉬는 시간)`;
   $("spotLevelBtns").innerHTML = SPOT_LEVELS.map((L, i) => {
     const lv = i + 1, t = ptimes()[i];
     return `<button class="level-btn ${lv === T.psel ? "active" : ""}" data-plv="${lv}" ${playing ? "disabled" : ""}>
@@ -1993,16 +2035,16 @@ function renderTeacher() {
   const showCube = r.round > 0 && r.game === "cube" && r.cube;
   const showSym = r.round > 0 && r.game === "sym" && symPz(r);
   const showSpot = r.round > 0 && r.game === "spot" && spotKey(r);
-  const showFlags = r.round > 0 && r.game === "flags" && flagSets(r).length;
+  const showFlags = r.round > 0 && r.game === "flags" && !!r.flags;
   $("tPuzzleCard").classList.toggle("hidden", !showPuzzle && !showCube && !showSym && !showSpot && !showFlags);
   $("tFlags").classList.toggle("hidden", !showFlags);
   if (showFlags) {
     $("tRoundInfo").textContent = `${r.round}라운드 · 만국기 · ${flagLabel(r)}${r.status === "ended" ? " · 끝" : ""}`;
-    const k = r.round + ":" + T.answer + ":" + r.status;
+    const k = r.round + ":" + T.answer + ":" + r.status + ":" + (T.fgView || "");
     if ($("tFlags").dataset.k !== k) {
       $("tFlags").dataset.k = k;
-      $("tFlags").innerHTML = T.answer ? flagSets(r).map((st, i) => flagReviewHTML(st, null, i)).join("")
-        : `<p class="hint">${r.status === "ended" ? "[✅ 정답 보기]를 누르면 세트마다 보여 준 국기와 정답(점선)을 볼 수 있어요." : "학생마다 자기 속도로 세트를 진행해요. 정답은 라운드가 끝난 뒤 볼 수 있어요."}</p>`;
+      $("tFlags").innerHTML = T.answer ? flagTeacherAns(r)
+        : `<p class="hint">${r.status === "ended" ? "[✅ 정답 보기]를 누르면 학생을 골라 그 학생이 받은 국기와 고른 답을 볼 수 있어요." : "모두 함께 세트를 진행해요. 문제는 학생마다 달라요. 정답은 라운드가 끝난 뒤 볼 수 있어요."}</p>`;
     }
     $("answerBtn").classList.toggle("hidden", r.status !== "ended");
     $("answerBtn").textContent = T.answer ? "🙈 정답 숨기기" : "✅ 정답 보기";
@@ -2203,9 +2245,9 @@ function spotResult(r, found, round, late) {
   return { round, game: "spot", correct: perfect, n, total, rank, points, reason: perfect ? "ok" : n ? "partial" : "timeout" };
 }
 // 만국기 채점: 모든 세트를 다 맞히면 끝낸 순서로 등수·보너스, 아니면 맞힌 개수 비율만큼
-function flagsResult(r, picks, round, late) {
+function flagsResult(r, picks, round, late, pid) {
   const n = (r.flags && r.flags.n) || 0, total = n * FLAG_PICK, P = pts();
-  const sets = flagScores(r, picks.slice(0, n));
+  const sets = flagScores(r, picks.slice(0, n), pid);
   const got = sets.reduce((a, b) => a + b, 0);
   const perfect = !late && total > 0 && got >= total;
   let rank = 0, points;
@@ -2219,7 +2261,7 @@ async function gradeOne(p, round) {
   if (r.game === "flags") {
     const end = endAtOf(r);
     const late = end !== null && ms(p.sub.at) > end + GRACE_MS;
-    const result = flagsResult(r, flagProg(p, round).picks, round, late);
+    const result = flagsResult(r, flagProg(p, round).picks, round, late, p.id);
     T.graded.set(round + "|" + p.id, result);
     await updateDoc(pRefOf(p.id), { result, score: increment(result.points), total: increment(result.points) });
     return;
@@ -2320,7 +2362,7 @@ async function endRound() {
         const sub = p.sub && p.sub.round === round;
         if (has || sub) return;
         if (r.game === "flags") {
-          const result = flagsResult(r, flagProg(p, round).picks, round, true);
+          const result = flagsResult(r, flagProg(p, round).picks, round, true, p.id);
           T.graded.set(round + "|" + p.id, result);
           batch.update(pRefOf(p.id), { result, score: increment(result.points), total: increment(result.points) });
         } else if (r.game === "spot") {
@@ -2374,21 +2416,23 @@ async function startSym() {
     [`used.S${lv}`]: reset ? [pick] : arrayUnion(pick)
   });
 }
-// 만국기 설정(방 문서 flagCfg): 세트 수 n(1~5), 국기 하나 보는 시간 sec(1~5초), 비슷한 국기 trap(1~3)
-const flagCfg = () => ({ ...DEFAULT_FLAGCFG, ...((T.room && T.room.flagCfg) || {}) });
-const flagDuration = (F) => F.n * (FLAG_SHOW * F.sec + 60) + 15;
+// 만국기 설정(방 문서 flagCfg): 세트 수 n(1~5), 국기 하나 보는 시간 sec(1~3초, 0.5초씩), 보여 주는 횟수 reps(1~3번), 비슷한 국기 trap(1~3)
+// 예전 설정(reps 없음)은 데블스 플랜 규칙(1.5초 × 3번)으로 바꿔 읽음
+const flagCfg = () => { const c = { ...((T.room && T.room.flagCfg) || {}) }; if (!("reps" in c)) { delete c.sec; } return { ...DEFAULT_FLAGCFG, ...c }; };
+const flagDuration = (F) => Math.ceil(flagTimes(F).total);
 function changeFlagCfg(k, d) {
   const F = flagCfg();
-  const lim = { n: [1, 5], sec: [1, 5], trap: [1, 3] }[k];
-  F[k] = d === "set" ? F[k] : Math.min(lim[1], Math.max(lim[0], F[k] + d));
+  const lim = { n: [1, 5], sec: [1, 3], reps: [1, 3], trap: [1, 3] }[k];
+  const step = k === "sec" ? 0.5 : 1;
+  F[k] = d === "set" ? F[k] : Math.min(lim[1], Math.max(lim[0], Math.round((F[k] + d * step) * 2) / 2));
   updateDoc(T.roomRef, { flagCfg: F }).catch(() => toast("바꾸지 못했어요."));
 }
 async function startFlags() {
   const r = T.room, F = flagCfg();
-  const d = Array.from({ length: F.n }, () => encodeFlagSet(makeFlagSet(F.trap)));
+  const seed = Math.random().toString(36).slice(2, 10);   // 학생마다 다른 문제를 만드는 씨앗(학생 id와 섞어 씀)
   await updateDoc(T.roomRef, {
     status: "playing", game: "flags", round: (r.round || 0) + 1, level: F.trap,
-    flags: { n: F.n, sec: F.sec, trap: F.trap, d },
+    flags: { n: F.n, sec: F.sec, reps: F.reps, trap: F.trap, seed },
     startAt: serverTimestamp(), duration: flagDuration(F), explain: deleteField()
   });
 }
@@ -2549,6 +2593,20 @@ $("fgNMinus").addEventListener("click", () => changeFlagCfg("n", -1));
 $("fgNPlus").addEventListener("click", () => changeFlagCfg("n", 1));
 $("fgSecMinus").addEventListener("click", () => changeFlagCfg("sec", -1));
 $("fgSecPlus").addEventListener("click", () => changeFlagCfg("sec", 1));
+$("fgRepsMinus").addEventListener("click", () => changeFlagCfg("reps", -1));
+$("fgRepsPlus").addEventListener("click", () => changeFlagCfg("reps", 1));
+// 선생님 정답 보기: 학생마다 문제가 다르므로 학생을 골라서 봄
+function flagTeacherAns(r) {
+  const list = T.players;
+  if (!flagSync(r)) return flagSets(r, "").map((st, i) => flagReviewHTML(st, null, i)).join("");
+  if (!list.length) return `<p class="hint">학생이 없어요.</p>`;
+  if (!list.some((p) => p.id === T.fgView)) T.fgView = list[0].id;
+  const p = list.find((x) => x.id === T.fgView), pk = flagProg(p, r.round).picks;
+  const opts = list.map((x) => `<option value="${esc(x.id)}" ${x.id === T.fgView ? "selected" : ""}>${esc(x.name || x.id)}</option>`).join("");
+  return `<label class="fg-who">학생 고르기 <select id="fgWho">${opts}</select></label>` + flagTableHTML(p, r.flags.n, flagScores(r, pk, p.id)) +
+    flagSets(r, p.id).map((st, i) => flagReviewHTML(st, pk[i] || [], i)).join("");
+}
+$("tFlags").addEventListener("change", (e) => { if (e.target.id === "fgWho") { T.fgView = e.target.value; renderTeacher(); } });
 $("fgTrapBtns").addEventListener("click", (e) => { const b = e.target.closest("[data-trap]"); if (b && !b.disabled) changeFlagCfg("trap", Number(b.dataset.trap) - flagCfg().trap); });
 $("pmemPlus").addEventListener("click", () => changePMem(5));
 $("ptimeMinus").addEventListener("click", () => changePTime(-30));

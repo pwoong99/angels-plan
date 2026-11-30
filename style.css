@@ -711,6 +711,12 @@ body.st-playing #ptBoard.single .spot-view { width: min(97vw, calc((100 * var(--
 .flag-one { position: relative; width: min(70vw, calc((100 * var(--vh) - 330px) * 1.333), 620px); aspect-ratio: 4 / 3; display: grid; place-items: center; background: #f1f3f8; border-radius: 18px; overflow: hidden; box-shadow: 0 6px 20px rgba(0, 0, 0, .12); }
 .flag-one img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .flag-one b { position: absolute; right: 10px; bottom: 10px; background: rgba(0, 0, 0, .6); color: #fff; border-radius: 999px; padding: 3px 12px; font-size: 1.1rem; }
+.flag-one i { position: absolute; left: 10px; bottom: 10px; background: rgba(255, 193, 7, .92); color: #3b2a00; border-radius: 999px; padding: 3px 12px; font-size: 1rem; font-style: normal; font-weight: 800; }
+.fg-count { font-size: 4rem; font-weight: 900; color: var(--accent, #6c5ce7); line-height: 1; }
+.fg-wait { font-weight: 800; color: #16a34a; }
+.flag-grid.locked .fl-cell { cursor: default; opacity: .85; }
+.fg-who { display: flex; align-items: center; gap: 8px; justify-content: center; font-weight: 700; }
+.fg-who select { font-size: 1rem; padding: 4px 8px; border-radius: 8px; }
 .flag-one.blank span { font-size: 1.3rem; font-weight: 800; color: var(--muted); }
 .flag-one.ex { width: min(100%, 360px); }
 .flag-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: min(96vw, calc((100 * var(--vh) - 300px) * 1.6), 900px); }

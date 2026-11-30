@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>😇</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.2">
+<link rel="stylesheet" href="style.css?v=v1.3">
 </head>
 <body>
 
@@ -421,12 +421,18 @@
           <div class="time-row">
             <span>👀 국기 하나 보는 시간</span>
             <button class="btn round" id="fgSecMinus">−</button>
-            <b id="fgSecLabel">3초</b>
+            <b id="fgSecLabel">1.5초</b>
             <button class="btn round" id="fgSecPlus">＋</button>
+          </div>
+          <div class="time-row">
+            <span>🔁 같은 국기 보여 주는 횟수</span>
+            <button class="btn round" id="fgRepsMinus">−</button>
+            <b id="fgRepsLabel">3번</b>
+            <button class="btn round" id="fgRepsPlus">＋</button>
           </div>
           <div id="fgTrapBtns" class="level-btns"></div>
           <p class="hint" id="fgTimeNote"></p>
-          <p class="hint">한 세트: 국기 10개를 하나씩 보여 줌 → 보기 20개(그중 5개만 앞에서 나온 국기) 중 5개 고르기. 세트마다 맞힌 개수가 점수(최대 5점)예요. 학생마다 자기 속도로 세트를 진행하고, 모든 세트를 끝내면 저절로 제출돼요. 다 맞히면 빨리 끝낸 순서대로 보너스, 아니면 맞힌 개수 비율만큼 점수를 받아요. "비슷한 국기"는 틀린 보기 15개 중 앞에서 본 국기와 비슷한 국기를 얼마나 섞을지예요.</p>
+          <p class="hint">데블스 플랜 규칙: 한 세트에 국기 10개를 1.5초씩, 같은 순서로 3번 보여 준 뒤 보기 20개(그중 5개만 앞에서 나온 국기) 중 5개를 1분 안에 골라요. 스타트를 누르면 10초 뒤 모든 학생이 함께 1세트를 시작하고, 다음 세트도 함께 넘어가요. 국기는 학생마다 다르게 나오지만 단계(비슷한 국기 정도)는 모두 같아요. 세트마다 맞힌 개수가 점수(최대 5점), 마지막 세트가 끝나면 저절로 제출돼요. 다 맞히면 마지막 세트를 빨리 결정한 순서대로 보너스, 아니면 맞힌 개수 비율만큼 점수를 받아요.</p>
         </div>
         <div id="spotPanel" class="hidden">
           <div id="spotLevelBtns" class="level-btns"></div>
@@ -663,6 +669,6 @@
 <div id="toast" class="toast"></div>
 <div id="updBar" class="upd-bar hidden"><span id="updText"></span><button class="btn primary small" id="updBtn">지금 새로고침</button></div>
 
-<script type="module" src="app.js?v=v1.2"></script>
+<script type="module" src="app.js?v=v1.3"></script>
 </body>
 </html>
