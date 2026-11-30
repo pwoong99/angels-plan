@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>😇</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.13">
+<link rel="stylesheet" href="style.css?v=v1.2">
 </head>
 <body>
 
@@ -177,6 +177,7 @@
         <div id="stCubeAns"></div>
         <svg id="stSymAns" class="sym-board small" style="display:none"></svg>
         <div id="stSpotAns" class="spot-small hidden"></div>
+        <div id="stFlagsAns" class="flags-ans hidden"></div>
       </div>
       <div class="card">
         <h3>🏆 우리 반 순위</h3>
@@ -196,6 +197,7 @@
           <button class="btn ghost how-btn" data-how="cube">🧊 큐브 세기 방법</button>
           <button class="btn ghost how-btn" data-how="sym">🦋 대칭 퍼즐 방법</button>
           <button class="btn ghost how-btn" data-how="spot">🔍 달라진 그림 찾기 방법</button>
+          <button class="btn ghost how-btn" data-how="flags">🚩 만국기 방법</button>
         </div>
       </div>
     </div>
@@ -225,6 +227,16 @@
     <div class="sym-wrap"><svg id="syBoard" class="sym-board"></svg></div>
     <div class="tools"><button class="btn ghost" id="syReset">↩ 처음 자리로</button></div>
     <p id="syMsg" class="game-msg"></p>
+   </div>
+   <div id="flagsArea" class="game-area hidden">
+    <div class="game-top">
+      <span class="chip level" id="fgLevel"></span>
+      <span class="chip prog" id="fgProg"></span>
+      <span class="timer" id="fgTimer">0:00</span>
+    </div>
+    <div id="fgStage" class="fg-stage"></div>
+    <p id="fgMsg" class="game-msg"></p>
+    <div id="fgTable" class="fg-table"></div>
    </div>
    <div id="spotArea" class="game-area hidden">
     <div class="game-top">
@@ -399,6 +411,23 @@
           <p class="hint free-note hidden" id="stimeNote">♾️ 시간 제한이 없어요. 모두 완성하면 자동으로 끝나요. 오래 걸리면 [라운드 끝내기]를 누르세요. 완성한 학생만 점수를 받아요(먼저 완성한 순서대로 등수).</p>
           <p class="hint">스타트를 누르면 고른 단계에서 아직 안 나온 문제 하나가 모두에게 똑같이 나가요. 선대칭이 되는 순간 저절로 제출되고, 먼저 완성한 순서대로 등수가 정해져요. 대칭축 방향이나 모양이 정답 예시와 달라도 선대칭이면 정답이에요.</p>
         </div>
+        <div id="flagsPanel" class="hidden">
+          <div class="time-row">
+            <span>🔁 세트 수</span>
+            <button class="btn round" id="fgNMinus">−</button>
+            <b id="fgNLabel">3세트</b>
+            <button class="btn round" id="fgNPlus">＋</button>
+          </div>
+          <div class="time-row">
+            <span>👀 국기 하나 보는 시간</span>
+            <button class="btn round" id="fgSecMinus">−</button>
+            <b id="fgSecLabel">3초</b>
+            <button class="btn round" id="fgSecPlus">＋</button>
+          </div>
+          <div id="fgTrapBtns" class="level-btns"></div>
+          <p class="hint" id="fgTimeNote"></p>
+          <p class="hint">한 세트: 국기 10개를 하나씩 보여 줌 → 보기 20개(그중 5개만 앞에서 나온 국기) 중 5개 고르기. 세트마다 맞힌 개수가 점수(최대 5점)예요. 학생마다 자기 속도로 세트를 진행하고, 모든 세트를 끝내면 저절로 제출돼요. 다 맞히면 빨리 끝낸 순서대로 보너스, 아니면 맞힌 개수 비율만큼 점수를 받아요. "비슷한 국기"는 틀린 보기 15개 중 앞에서 본 국기와 비슷한 국기를 얼마나 섞을지예요.</p>
+        </div>
         <div id="spotPanel" class="hidden">
           <div id="spotLevelBtns" class="level-btns"></div>
           <div class="time-row">
@@ -460,6 +489,7 @@
         <div id="tCubes" class="t-cubes hidden"></div>
         <svg id="tSym" class="sym-board small" style="display:none"></svg>
         <div id="tSpot" class="spot-small hidden"></div>
+        <div id="tFlags" class="flags-ans hidden"></div>
         <button class="btn ghost hidden" id="answerBtn">✅ 정답 보기</button>
       </div>
     </div>
@@ -503,6 +533,7 @@
           <div id="exCube" class="ex-cube" style="display:none"></div>
           <svg id="exSym" class="sym-board ex" style="display:none"></svg>
           <div id="exSpot" class="spot-small" style="display:none"></div>
+          <div id="exFlags" style="display:none"></div>
           <div id="exExtra" class="ex-extra"></div>
         </div>
       </div>
@@ -632,6 +663,6 @@
 <div id="toast" class="toast"></div>
 <div id="updBar" class="upd-bar hidden"><span id="updText"></span><button class="btn primary small" id="updBtn">지금 새로고침</button></div>
 
-<script type="module" src="app.js?v=v1.13"></script>
+<script type="module" src="app.js?v=v1.2"></script>
 </body>
 </html>

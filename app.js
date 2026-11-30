@@ -6,16 +6,17 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.13";
-import { PRACTICE } from "./practice.js?v=v1.13";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.13";
-import * as WG from "./wallgo.js?v=v1.13";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.13";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.13";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.13";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.13";
+import { PUZZLES } from "./puzzles.js?v=v1.2";
+import { PRACTICE } from "./practice.js?v=v1.2";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.2";
+import * as WG from "./wallgo.js?v=v1.2";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.2";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.2";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.2";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, flagImg, makeFlagSet, encodeFlagSet, decodeFlagSet, scoreFlagPicks, preloadFlags } from "./flags.js?v=v1.2";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.2";
 
-const VERSION = "v1.13";
+const VERSION = "v1.2";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -36,8 +37,42 @@ const GAMES = {
   wallgo2: { name: "벽바둑 2", icon: "🔷", desc: "벽바둑에 네모 말(곧게 1~2칸)·동그라미 말(ㄱ자로 꼭 2칸)이 생겼어요 · 2~4명", team: false },
   sym: { name: "대칭 퍼즐", icon: "🦋", desc: "조각을 옮기고 돌려서 선대칭 모양 만들기 · 개인전 · 먼저 완성할수록 높은 등수", team: false },
   cube: { name: "큐브 세기", icon: "🧊", desc: "쌓인 큐브가 모두 몇 개인지 빨리 세기 · 개인전 · 한 판 5문제", team: false },
+  flags: { name: "만국기", icon: "🚩", desc: "국기 10개를 하나씩 외운 뒤, 보기 20개 중 앞에서 본 국기 5개 고르기 · 개인전 · 세트마다 맞힌 개수만큼 점수", team: false },
   spot: { name: "달라진 그림 찾기", icon: "🔍", desc: "원래 그림을 외운 뒤, 사라지고 나온 바뀐 그림에서 바뀐 곳 찾기 · 개인전 · 다 찾으면 빨리 찾은 순서로 등수", team: false }
 };
+// 만국기: 단계 = 비슷한 국기를 섞는 정도(1 적게 · 2 보통 · 3 많이), 세트 수·국기 하나 보는 시간은 선생님이 정함
+const FLAG_MULT = [0.8, 1, 1.3];
+const DEFAULT_FLAGCFG = { n: 3, sec: 3, trap: 2 };
+const flagSets = (r) => (r && r.flags && Array.isArray(r.flags.d) ? r.flags.d.map(decodeFlagSet) : []);
+// 진행 저장: edges = "라운드:1세트고른번호/2세트…" (번호는 -로 이음), 뒤에 "|v"가 붙으면 다음 세트 국기를 이미 보기 시작함(새로고침해도 다시 못 봄)
+function flagProg(p, round) {
+  let t = null;
+  if (p && p.sub && p.sub.round === round && typeof p.sub.edges === "string") t = p.sub.edges;
+  else if (p && typeof p.edges === "string" && p.edges.startsWith(round + ":")) t = p.edges.slice(String(round).length + 1);
+  if (!t) return { picks: [], viewing: false };
+  const [a, b] = t.split("|");
+  return { picks: a ? a.split("/").map((x) => (x ? x.split("-").map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n < 20) : [])) : [], viewing: b === "v" };
+}
+const flagScores = (r, picks) => { const S = flagSets(r); return picks.map((pk, i) => (S[i] ? scoreFlagPicks(S[i], pk) : 0)); };
+const flagLabel = (r) => { const F = (r && r.flags) || DEFAULT_FLAGCFG; return `${F.n}세트 · 국기 ${F.sec}초씩 · 비슷한 국기 ${TRAP_NAMES[F.trap] || "보통"}`; };
+// 세트별 점수 표: 왼쪽 내 캐릭터, 위 줄 세트 이름, 아래 줄 점수
+function flagTableHTML(p, n, scores) {
+  const head = Array.from({ length: n }, (_, i) => `<th>${i + 1}세트</th>`).join("") + `<th>합계</th>`;
+  const row = Array.from({ length: n }, (_, i) => `<td>${scores[i] === undefined ? "–" : `<b>${scores[i]}</b>점`}</td>`).join("");
+  const sum = scores.reduce((a, b) => a + b, 0);
+  return `<table class="flag-table"><tr><td class="ft-av" rowspan="2">${avHTML(p, "avatar ft-avatar")}</td>${head}</tr><tr>${row}<td class="ft-sum"><b>${sum}</b> / ${n * FLAG_PICK}</td></tr></table>`;
+}
+// 세트 하나 정답 보기: 앞에서 보여 준 10개 + 보기 20개(초록 = 맞힘, 빨강 = 잘못 고름, 점선 = 놓친 정답)
+function flagReviewHTML(set, picks, i) {
+  const shown = set.show.map((c) => `<img src="${flagImg(c)}" alt="${FLAG_NAMES[c] || c}" title="${FLAG_NAMES[c] || c}">`).join("");
+  const grid = set.choices.map((c, k) => {
+    const ans = set.ans.includes(k), mine = picks ? picks.includes(k) : false;
+    const cls = mine && ans ? "hit" : mine ? "wrong" : ans ? "miss" : "";
+    return `<div class="fl-cell ${cls}"><img src="${flagImg(c)}" alt=""><small>${FLAG_NAMES[c] || c}</small></div>`;
+  }).join("");
+  return `<div class="flag-rev"><h4>${i + 1}세트${picks ? ` · ${scoreFlagPicks(set, picks)}점` : ""}</h4><div class="fr-shown"><span>보여 준 국기</span>${shown}</div><div class="flag-grid small">${grid}</div></div>`;
+}
+
 // 달라진 그림 찾기: 9단계(⭐ 세트 난이도 × 쉬움·보통·어려움), 단계별 기본 시간과 배율
 const DEFAULT_PTIMES = [90, 120, 180, 90, 150, 180, 120, 180, 240];
 const SPOT_MULT = [0.6, 0.7, 0.8, 0.8, 0.9, 1, 1.1, 1.3, 1.5];
@@ -87,7 +122,7 @@ const LEVEL_MULT = [0.6, 0.6, 0.8, 0.8, 1, 1, 1.2, 1.2, 1.5, 1.5];
 const PTS_V = 2;   // 점수 기준 판. 예전 판으로 저장된 방 설정은 무시하고 새 기본값을 씀
 // 대칭 퍼즐은 8단계라 배율표가 따로 있음
 const SYM_MULT = [0.6, 0.6, 0.8, 1, 1, 1.2, 1.2, 1.5];
-const multOf = (game, level) => (game === "sym" ? SYM_MULT : game === "spot" ? SPOT_MULT : LEVEL_MULT)[level - 1] || 1;
+const multOf = (game, level) => (game === "sym" ? SYM_MULT : game === "spot" ? SPOT_MULT : game === "flags" ? FLAG_MULT : LEVEL_MULT)[level - 1] || 1;
 function calcPoints(P, rank, level, game = "fence") {
   const bonus = Math.max(0, P.top - (rank - 1));
   const m = P.mult ? multOf(game, level) : 1;
@@ -237,6 +272,11 @@ function resultText(res) {
     if (res.outcome === "draw") return { ok: true, big: `🤝 무승부${sc}`, sm: `${esc(res.vs || "")}와 비겼어요 · +${res.points}점` };
     return { ok: false, big: `😢 아쉽게 졌어요${sc}`, sm: `${esc(res.vs || "")}에게 졌지만 참여 점수 +${res.points}점` };
   }
+  if (res.game === "flags") {
+    if (res.correct) return { ok: true, big: `🎉 ${res.total}개 모두 맞혔어요! ${res.rank}등`, sm: `+${res.points}점을 얻었어요` };
+    if (res.n > 0) return { ok: true, big: `👍 ${res.total}개 중 ${res.n}개 맞혔어요`, sm: `+${res.points}점 · 모두 맞히면 빠른 순서 보너스도 받아요` };
+    return { ok: false, big: "⏰ 시간 종료", sm: `맞힌 국기가 없어요 · 참여 점수 +${res.points || 0}점` };
+  }
   if (res.game === "spot") {
     if (res.correct) return { ok: true, big: `🎉 ${res.total}곳 모두 찾았어요! ${res.rank}등`, sm: `+${res.points}점을 얻었어요` };
     if (res.n > 0) return { ok: true, big: `👍 ${res.total}곳 중 ${res.n}곳 찾았어요`, sm: `+${res.points}점 · 다 찾으면 빠른 순서 보너스도 받아요` };
@@ -297,7 +337,8 @@ const GUIDE_IMG = {
   wallgo2: ["guide-main", "guide-point", "guide-three", "guide-think", "guide-book", "guide-bow"],
   cube: ["guide-main", "guide-think", "guide-point", "guide-thumb"],
   sym: ["guide-main", "guide-point", "guide-think", "guide-thumb"],
-  spot: ["guide-main", "guide-point", "guide-think", "guide-thumb"]
+  spot: ["guide-main", "guide-point", "guide-think", "guide-thumb"],
+  flags: ["guide-main", "guide-point", "guide-think", "guide-thumb"]
 };
 const FENCE_DEMO = (() => { const L = PUZZLES[0], P = L.puzzles[0]; return { w: L.w, h: L.h, c: P.c, ans: decodeAnswer(P.a) }; })();
 const WG_DEMO = (() => {
@@ -338,7 +379,7 @@ function wallShow(m, opt = {}) {
   exWall.render(m, opt.me || null, { active: !!opt.active, showRegions: !!opt.regions });
   if (opt.sel !== undefined) { exWall.me = m.turn; exWall.sel = opt.sel; exWall.dest = opt.dest !== undefined ? opt.dest : null; exWall.draw(); }
 }
-function noBoard() { $("exSpot").style.display = "none"; $("exSym").style.display = "none"; $("exFence").style.display = "none"; $("exWall").style.display = "none"; $("exCube").innerHTML = ""; $("exCube").style.display = "none"; }
+function noBoard() { $("exFlags").style.display = "none"; $("exSpot").style.display = "none"; $("exSym").style.display = "none"; $("exFence").style.display = "none"; $("exWall").style.display = "none"; $("exCube").innerHTML = ""; $("exCube").style.display = "none"; }
 const SYM_DEMO = SYM.levels[2].puzzles[0];
 let exSymBoard = null;
 function symShow(answer) {
@@ -346,6 +387,19 @@ function symShow(answer) {
   $("exSym").style.display = "";
   if (!exSymBoard) exSymBoard = new SymBoard($("exSym"));
   exSymBoard.load(SYM_DEMO, answer ? answerState(SYM_DEMO) : initialState(SYM_DEMO), { locked: true });
+}
+// 만국기 설명용 예시(늘 같은 그림)
+const FLAG_DEMO = decodeFlagSet("kr.jp.it.ie.ca.br.se.ke.in.th|ie.fr.ci.th.cr.kr.ru.ca.pe.mx.cn.jp.vn.no.fi.is.br.ar.de.be");
+function flagShow(kind) {
+  noBoard();
+  const el = $("exFlags"); el.style.display = "";
+  if (kind === "one") el.innerHTML = `<div class="flag-one ex"><img src="${flagImg("it")}" alt=""><b>3 / 10</b></div>`;
+  else if (kind === "table") el.innerHTML = flagTableHTML(ST.me || {}, 3, [4, 5]);
+  else {
+    const picks = kind === "pick" ? [0, 5, 7, 11, 16] : [];
+    el.innerHTML = `<div class="flag-grid ex">${FLAG_DEMO.choices.map((c, k) => `<div class="fl-cell ${picks.includes(k) ? "on" : ""}"><img src="${flagImg(c)}" alt=""></div>`).join("")}</div>`;
+  }
+  return "";
 }
 const SPOT_DEMO = "1_easy";
 let exSpot = null;
@@ -410,6 +464,15 @@ const EXPLAIN = {
     { title: "완성하면 저절로 제출!", text: "조각을 모두 겹치지 않게 붙여서 선대칭 모양을 만들면 바로 제출돼요.\n대칭축은 세로·가로·대각선 어느 쪽이든 괜찮아요. 정답 모양이 여러 개일 수도 있어요!", show: () => { symShow(true); return pill("점선 = 대칭축", "p"); } },
     { title: "점수", text: "먼저 완성할수록 높은 등수!\n어려운 단계일수록 점수가 커져요.",
       show: (r) => { noBoard(); const P = roomPts(r); return pill(`완성 ${P.base}점`, "g") + pill(`1등 +${P.top} … ${P.top}등 +1`, "y") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음") + pill(`틀려도 참여 ${P.part}점`); } }
+  ],
+  flags: [
+    { title: "🚩 만국기란?", text: "국기 10개가 하나씩 차례로 나와요. 잘 외워 두세요!\n그다음 국기 20개가 한꺼번에 나오면, 그중 앞에서 본 국기 5개를 골라요.", show: () => flagShow("one") + pill("① 👀 국기 10개 외우기", "y") },
+    { title: "20개 중 5개 고르기", text: "보기 20개 중 앞에서 나온 국기는 딱 5개뿐이에요. 톡 누르면 동그라미, 다시 누르면 취소!\n5개를 다 고르고 [✅ 결정]을 누르면 그 세트가 끝나요.",
+      show: () => flagShow("pick") + pill("② 🔎 5개 고르기", "y") + pill("다시 누르면 취소") },
+    { title: "😈 비슷한 국기 조심!", text: "색과 줄무늬가 비슷한 국기가 섞여 나와요. 이탈리아와 아일랜드, 코트디부아르처럼요!\n색의 순서와 가운데 무늬까지 꼼꼼히 외워야 해요.", show: () => flagShow("grid") + pill("비슷한 국기 = 함정", "p") },
+    { title: "세트와 점수 표", text: "한 게임은 여러 세트(보통 3세트)예요. 세트마다 맞힌 개수가 점수예요(최대 5점).\n아래 표에서 세트마다 몇 점을 받았는지 볼 수 있어요.", show: () => flagShow("table") + pill("세트 점수 = 맞힌 개수", "g") },
+    { title: "점수", text: "모든 세트를 끝내면 저절로 제출돼요. 전부 맞히면 빨리 끝낸 순서대로 보너스!\n일부만 맞혀도 맞힌 개수만큼 점수를 받아요. 비슷한 국기가 많을수록 점수가 커져요.",
+      show: (r) => { const P = roomPts(r); flagShow("table"); return pill(`모두 맞히면 ${P.base}점`, "g") + pill(`1등 +${P.top} … ${P.top}등 +1`, "y") + pill("맞힌 개수만큼", "p") + pill(P.mult ? "비슷한 국기 많이 ×1.3" : "배율 없음"); } }
   ],
   spot: [
     { title: "🔍 달라진 그림 찾기란?", text: "먼저 원래 그림을 잘 보고 외워요. 시간이 지나면 원래 그림은 사라져요!\n그다음 몇 곳이 바뀐 그림이 나오면, 외운 것과 달라진 곳을 모두 찾아요.", show: () => spotShow([], "orig") + pill("① 👀 외우기", "y") },
@@ -787,9 +850,11 @@ function renderStudent() {
     $("cubeArea").classList.toggle("hidden", r.game !== "cube");
     $("symArea").classList.toggle("hidden", r.game !== "sym");
     $("spotArea").classList.toggle("hidden", r.game !== "spot");
+    $("flagsArea").classList.toggle("hidden", r.game !== "flags");
     if (isWG(r.game)) renderStudentWallgo(r, me, res);
     else if (r.game === "cube") renderStudentCube(r, me, res);
     else if (r.game === "spot") renderStudentSpot(r, me, res);
+    else if (r.game === "flags") renderStudentFlags(r, me, res);
     else if (r.game === "sym") renderStudentSym(r, me, res);
     else renderStudentFence(r, me, res);
   } else {
@@ -808,14 +873,21 @@ function renderStudent() {
     const symEnd = r.status === "ended" && r.round > 0 && r.game === "sym" && symPz(r);
     $("stSymAns").style.display = symEnd ? "" : "none";
     if (symEnd && stSymAnsKey !== r.round) { stSymAnsKey = r.round; stSymAns.load(symPz(r), answerState(symPz(r)), { locked: true }); }
+    const flagsEnd = r.status === "ended" && r.round > 0 && r.game === "flags" && flagSets(r).length;
+    $("stFlagsAns").classList.toggle("hidden", !flagsEnd);
+    if (flagsEnd && $("stFlagsAns").dataset.k !== String(r.round)) {
+      $("stFlagsAns").dataset.k = String(r.round);
+      const pk = flagProg(me, r.round).picks;
+      $("stFlagsAns").innerHTML = flagTableHTML(me, r.flags.n, flagScores(r, pk)) + flagSets(r).map((st, i) => flagReviewHTML(st, pk[i] || [], i)).join("");
+    }
     const spotEnd = r.status === "ended" && r.round > 0 && r.game === "spot" && spotKey(r);
     $("stSpotAns").classList.toggle("hidden", !spotEnd);
     if (spotEnd && stSpotAnsKey !== r.round) { stSpotAnsKey = r.round; stSpotAns.load(spotKey(r), spotFound(me, r.round), { locked: true, showAll: true }); stSpotAns.setView("both"); }
     const ans = r.status === "ended" && r.round > 0 && r.game === "fence" ? answerOf(r) : null;
-    $("stAnswerCard").hidden = !ans && !cubeEnd && !symEnd && !spotEnd;
+    $("stAnswerCard").hidden = !ans && !cubeEnd && !symEnd && !spotEnd && !flagsEnd;
     $("stAnswerBoard").style.display = ans ? "" : "none";
     $("stCubeAns").innerHTML = cubeEnd ? cubeReviewHTML(r, cubeMyAnswers(me, r.round)) : "";
-    $("stAnswerTitle").textContent = cubeEnd ? "✅ 이번 판 정답" : symEnd ? "✅ 정답 예시 (다른 모양도 대칭이면 정답!)" : spotEnd ? "✅ 다른 곳 (초록 = 내가 찾은 곳, 주황 = 못 찾은 곳)" : "✅ 이번 문제 정답";
+    $("stAnswerTitle").textContent = cubeEnd ? "✅ 이번 판 정답" : symEnd ? "✅ 정답 예시 (다른 모양도 대칭이면 정답!)" : spotEnd ? "✅ 다른 곳 (초록 = 내가 찾은 곳, 주황 = 못 찾은 곳)" : flagsEnd ? "✅ 만국기 정답 (초록 = 맞힘, 빨강 = 잘못 고름, 점선 = 놓친 정답)" : "✅ 이번 문제 정답";
     if (ans && stAnswerKey !== r.round) {
       stAnswerKey = r.round;
       stAnswerBoard.load(r.puzzle.w, r.puzzle.h, r.puzzle.c);
@@ -986,6 +1058,110 @@ $("syReset").addEventListener("click", () => {
   if (!r || r.game !== "sym" || !pz || syBoard.locked) return;
   syBoard.load(pz, initialState(pz));
   symChange(syBoard.state(), checkSym(pz, syBoard.state()));
+});
+
+// ----- 만국기 (학생) -----
+// 세트마다: [▶ 시작] → 국기 10개를 하나씩(선생님이 정한 초씩) → 보기 20개 중 5개 고르기 → [✅ 결정] → 다음 세트
+// 학생마다 자기 속도로 진행. 국기를 보기 시작하면 "|v"를 저장해 새로고침해도 다시 볼 수 없음
+const FG = { round: null, done: [], phase: "ready", idx: 0, sel: [], timer: null, key: "", flash: "" };
+function fgSave(r, viewing) {
+  if (!ST.pRef) return;
+  const txt = FG.done.map((a) => a.join("-")).join("/") + (viewing ? "|v" : "");
+  const round = r.round;
+  if (!viewing && FG.done.length >= r.flags.n) {
+    return updateDoc(ST.pRef, { sub: { round, edges: txt, at: serverTimestamp() }, edges: `${round}:${txt}` })
+      .catch((e) => { console.error(e); toast("제출하지 못했어요. 시간이 끝났을 수 있어요."); });
+  }
+  updateDoc(ST.pRef, { edges: `${round}:${txt}` }).catch(console.warn);
+}
+function fgStop() { clearTimeout(FG.timer); FG.timer = null; }
+function fgRun(r) {
+  const set = flagSets(r)[FG.done.length];
+  if (!set) return;
+  const sec = Math.max(1, (r.flags && r.flags.sec) || 3);
+  fgStop();
+  const step = () => {
+    if (!ST.room || ST.room.round !== r.round || ST.room.status !== "playing") return;
+    if (FG.idx >= set.show.length) { FG.phase = "gap"; renderStudent(); FG.timer = setTimeout(() => { FG.phase = "pick"; renderStudent(); }, 1000); return; }
+    renderStudent();
+    FG.timer = setTimeout(() => { FG.idx++; step(); }, sec * 1000);
+  };
+  step();
+}
+function renderStudentFlags(r, me, res) {
+  if (!r.flags) return;
+  const n = r.flags.n, sets = flagSets(r);
+  if (FG.round !== r.round) {
+    fgStop();
+    const pr = flagProg(me, r.round);
+    FG.round = r.round; FG.done = pr.picks.slice(0, n); FG.sel = []; FG.idx = 0; FG.flash = "";
+    FG.phase = FG.done.length >= n ? "done" : pr.viewing ? "pick" : "ready";
+  }
+  const submitted = !!(me.sub && me.sub.round === r.round);
+  const end = endAtOf(r), timeUp = end !== null && now() > end;
+  if (submitted || res || FG.done.length >= n) FG.phase = "done";
+  if (timeUp && FG.phase !== "done") { fgStop(); FG.phase = "over"; }
+  const cur = FG.done.length, set = sets[cur];
+  $("fgLevel").textContent = `🚩 만국기 · ${flagLabel(r)}`;
+  $("fgProg").textContent = FG.phase === "done" ? `${n}세트 끝!` : `${cur + 1} / ${n}세트`;
+  $("fgTable").innerHTML = flagTableHTML(me, n, flagScores(r, FG.done));
+  const key = [r.round, cur, FG.phase, FG.idx, FG.sel.join("-")].join(":");
+  if (FG.key !== key) {
+    FG.key = key;
+    const st = $("fgStage");
+    if (FG.phase === "ready" && set) {
+      st.innerHTML = `<div class="fg-ready"><h3>${cur + 1}세트</h3><p>국기 ${FLAG_SHOW}개가 ${r.flags.sec}초씩 하나씩 나와요. 잘 외워요!<br>한 번 시작하면 다시 볼 수 없어요.</p><button class="btn sun big" data-fg="start">▶ ${cur + 1}세트 시작</button></div>`;
+    } else if (FG.phase === "show" && set) {
+      const c = set.show[Math.min(FG.idx, set.show.length - 1)];
+      st.innerHTML = `<div class="flag-one"><img src="${flagImg(c)}" alt=""><b>${FG.idx + 1} / ${set.show.length}</b></div>`;
+    } else if (FG.phase === "gap") {
+      st.innerHTML = `<div class="flag-one blank"><span>⏳ 곧 보기 20개가 나와요</span></div>`;
+    } else if (FG.phase === "pick" && set) {
+      st.innerHTML = `<div class="flag-grid">${set.choices.map((c, k) => `<button class="fl-cell ${FG.sel.includes(k) ? "on" : ""}" data-fgk="${k}"><img src="${flagImg(c)}" alt=""></button>`).join("")}</div>
+        <div class="fg-foot"><span>고른 국기 <b>${FG.sel.length}</b> / ${FLAG_PICK}</span><button class="btn sun" data-fg="ok" ${FG.sel.length === FLAG_PICK ? "" : "disabled"}>✅ 결정</button></div>`;
+    } else st.innerHTML = "";
+  }
+  const msg = $("fgMsg");
+  msg.className = "game-msg";
+  if (res) { const t = resultText(res); msg.textContent = `${t.big} ${res.points ? `+${res.points}점` : "0점"}`; msg.classList.add(t.ok ? "ok" : "bad"); celebrate(res); }
+  else if (FG.phase === "done") msg.textContent = "📮 모든 세트를 끝냈어요! 채점 중이에요…";
+  else if (FG.phase === "over") { msg.textContent = "⏰ 시간 종료! 끝낸 세트까지만 채점해요."; msg.classList.add("bad"); }
+  else if (FG.flash) { msg.textContent = FG.flash; msg.classList.add("ok"); }
+  else if (FG.phase === "pick") msg.textContent = `앞에서 본 국기 ${FLAG_PICK}개를 골라요. 다시 누르면 취소돼요.`;
+  else msg.textContent = "";
+}
+$("fgStage").addEventListener("click", (e) => {
+  const r = ST.room;
+  if (!r || r.game !== "flags" || r.status !== "playing") return;
+  const b = e.target.closest("[data-fg],[data-fgk]");
+  if (!b) return;
+  if (b.dataset.fg === "start" && FG.phase === "ready") {
+    const set = flagSets(r)[FG.done.length];
+    if (!set) return;
+    preloadFlags([...set.show, ...set.choices]);
+    FG.phase = "show"; FG.idx = 0; FG.sel = []; FG.flash = "";
+    fgSave(r, true);
+    fgRun(r);
+    return;
+  }
+  if (FG.phase !== "pick") return;
+  if (b.dataset.fgk !== undefined) {
+    const k = Number(b.dataset.fgk);
+    if (FG.sel.includes(k)) FG.sel = FG.sel.filter((x) => x !== k);
+    else if (FG.sel.length >= FLAG_PICK) return toast(`${FLAG_PICK}개까지만 고를 수 있어요. 바꾸려면 고른 국기를 다시 눌러 취소해요.`);
+    else FG.sel = [...FG.sel, k];
+    renderStudent();
+    return;
+  }
+  if (b.dataset.fg === "ok" && FG.sel.length === FLAG_PICK) {
+    const set = flagSets(r)[FG.done.length];
+    const sc = scoreFlagPicks(set, FG.sel);
+    FG.done = [...FG.done, FG.sel]; FG.sel = [];
+    FG.flash = `🎯 ${FG.done.length}세트: ${sc}점!`;
+    FG.phase = FG.done.length >= r.flags.n ? "done" : "ready";
+    fgSave(r, false);
+    renderStudent();
+  }
 });
 
 // ----- 달라진 그림 찾기 (학생) -----
@@ -1258,7 +1434,7 @@ function studentTick() {
   }
   const end = endAtOf(r);
   if (end === null) {   // 제한 시간 없음: 지난 시간만 보여 줌
-    for (const el of [$("stTimer"), $("cbTimer"), $("syTimer"), $("ptTimer")]) {
+    for (const el of [$("stTimer"), $("cbTimer"), $("syTimer"), $("ptTimer"), $("fgTimer")]) {
       if (spotMem && el.id === "ptTimer") continue;
       const el2 = r.game === "spot" && el.id === "ptTimer" && spotMemEnd(r) !== Infinity ? Math.max(0, (now() - spotMemEnd(r)) / 1000 - SPOT_GAP) : elapsedOf(r);
       el.textContent = "⏱ " + fmtTime(el2); el.classList.remove("warn"); el.classList.add("free");
@@ -1266,7 +1442,7 @@ function studentTick() {
     return;
   }
   const left = (end - now()) / 1000;
-  for (const el of [$("stTimer"), $("cbTimer"), $("syTimer"), $("ptTimer")]) {
+  for (const el of [$("stTimer"), $("cbTimer"), $("syTimer"), $("ptTimer"), $("fgTimer")]) {
     if (spotMem && el.id === "ptTimer") continue;
     el.classList.remove("free");
     el.textContent = fmtTime(left);
@@ -1681,7 +1857,7 @@ function playerState(p, r) {
     if (m && m.phase === "done") return { cls: "wait", txt: "점수 계산 중…" };
     return { cls: "", txt: `⚔️ 대결 중`, solving: true };
   }
-  if (res && res !== "pending" && r.game !== "cube" && r.game !== "spot") {
+  if (res && res !== "pending" && r.game !== "cube" && r.game !== "spot" && r.game !== "flags") {
     if (res.correct) return { cls: "ok", txt: `✅ ${res.rank}등 · +${res.points}점`, done: true, ok: true };
     if (res.reason === "wrong") return { cls: "bad", txt: "❌ 오답", done: true, bad: true };
     return { cls: "bad", txt: "⏰ 시간 초과", done: true, late: true };
@@ -1690,6 +1866,14 @@ function playerState(p, r) {
     if (res.correct) return { cls: "ok", txt: `✅ ${res.total}/${res.total} · ${res.rank}등 · +${res.points}점`, done: true, ok: true };
     if (res.reason === "timeout") return { cls: "bad", txt: "⏰ 시간 초과", done: true, late: true };
     return { cls: res.n ? "ok" : "bad", txt: `🟡 ${res.n}/${res.total} 정답 · +${res.points}점`, done: true, bad: !res.n };
+  }
+  if (r.game === "flags" && res && res !== "pending") {
+    if (res.correct) return { cls: "ok", txt: `✅ ${res.total}/${res.total} · ${res.rank}등 · +${res.points}점`, done: true, ok: true };
+    return { cls: res.n ? "ok" : "bad", txt: `🟡 ${res.n}/${res.total}개 · +${res.points}점`, done: true, bad: !res.n };
+  }
+  if (r.status === "playing" && r.game === "flags" && !(p.sub && p.sub.round === r.round)) {
+    const pk = flagProg(p, r.round).picks, sc = flagScores(r, pk).reduce((a, b) => a + b, 0);
+    return { cls: "", txt: `🚩 ${pk.length}/${(r.flags && r.flags.n) || 0}세트 · ${sc}개`, solving: true };
   }
   if (r.game === "spot" && res && res !== "pending") {
     if (res.correct) return { cls: "ok", txt: `✅ ${res.total}/${res.total} · ${res.rank}등 · +${res.points}점`, done: true, ok: true };
@@ -1725,6 +1909,13 @@ function renderTeacher() {
   $("cubePanel").classList.toggle("hidden", game !== "cube");
   $("symPanel").classList.toggle("hidden", game !== "sym");
   $("spotPanel").classList.toggle("hidden", game !== "spot");
+  $("flagsPanel").classList.toggle("hidden", game !== "flags");
+  const FC = flagCfg();
+  $("fgNLabel").textContent = `${FC.n}세트`;
+  $("fgSecLabel").textContent = `${FC.sec}초`;
+  $("fgTrapBtns").innerHTML = [1, 2, 3].map((t) => `<button class="level-btn ${t === FC.trap ? "active" : ""}" data-trap="${t}" ${playing ? "disabled" : ""}><b>비슷한 국기 ${TRAP_NAMES[t]}</b>${["", "엉뚱한 국기가 많아요", "절반쯤 비슷한 국기", "거의 다 비슷한 국기"][t]}${pts().mult ? `<br><small>×${FLAG_MULT[t - 1]}</small>` : ""}</button>`).join("");
+  ["fgNMinus", "fgNPlus", "fgSecMinus", "fgSecPlus"].forEach((id) => ($(id).disabled = playing));
+  $("fgTimeNote").textContent = `한 게임 제한 시간 ${fmtTime(flagDuration(FC))} (세트마다 국기 보기 ${FLAG_SHOW * FC.sec}초 + 고르기 1분)`;
   $("spotLevelBtns").innerHTML = SPOT_LEVELS.map((L, i) => {
     const lv = i + 1, t = ptimes()[i];
     return `<button class="level-btn ${lv === T.psel ? "active" : ""}" data-plv="${lv}" ${playing ? "disabled" : ""}>
@@ -1802,7 +1993,20 @@ function renderTeacher() {
   const showCube = r.round > 0 && r.game === "cube" && r.cube;
   const showSym = r.round > 0 && r.game === "sym" && symPz(r);
   const showSpot = r.round > 0 && r.game === "spot" && spotKey(r);
-  $("tPuzzleCard").classList.toggle("hidden", !showPuzzle && !showCube && !showSym && !showSpot);
+  const showFlags = r.round > 0 && r.game === "flags" && flagSets(r).length;
+  $("tPuzzleCard").classList.toggle("hidden", !showPuzzle && !showCube && !showSym && !showSpot && !showFlags);
+  $("tFlags").classList.toggle("hidden", !showFlags);
+  if (showFlags) {
+    $("tRoundInfo").textContent = `${r.round}라운드 · 만국기 · ${flagLabel(r)}${r.status === "ended" ? " · 끝" : ""}`;
+    const k = r.round + ":" + T.answer + ":" + r.status;
+    if ($("tFlags").dataset.k !== k) {
+      $("tFlags").dataset.k = k;
+      $("tFlags").innerHTML = T.answer ? flagSets(r).map((st, i) => flagReviewHTML(st, null, i)).join("")
+        : `<p class="hint">${r.status === "ended" ? "[✅ 정답 보기]를 누르면 세트마다 보여 준 국기와 정답(점선)을 볼 수 있어요." : "학생마다 자기 속도로 세트를 진행해요. 정답은 라운드가 끝난 뒤 볼 수 있어요."}</p>`;
+    }
+    $("answerBtn").classList.toggle("hidden", r.status !== "ended");
+    $("answerBtn").textContent = T.answer ? "🙈 정답 숨기기" : "✅ 정답 보기";
+  }
   $("tSpot").classList.toggle("hidden", !showSpot);
   if (showSpot) {
     $("tRoundInfo").textContent = `${r.round}라운드 · 달라진 그림 찾기 · ${spotTitle(spotKey(r))} · ${spotBoxes(spotKey(r)).length}곳 · 👀 ${(r.spot && r.spot.mem) || 0}초${r.status === "playing" && now() < spotMemEnd(r) ? "(외우는 중)" : ""}${r.duration > 0 ? "" : " · 시간 제한 없음"}${r.status === "ended" ? " · 끝" : ""}`;
@@ -1962,7 +2166,7 @@ function teacherTick() {
 // ----- 울타리치기 채점 -----
 function gradePending() {
   const r = T.room;
-  if (!r || r.status !== "playing" || !["fence", "cube", "sym", "spot"].includes(r.game)) return;
+  if (!r || r.status !== "playing" || !["fence", "cube", "sym", "spot", "flags"].includes(r.game)) return;
   const round = r.round;
   const pend = T.players
     .filter((p) => p.sub && p.sub.round === round && ms(p.sub.at) && !(p.result && p.result.round === round) && !T.graded.has(round + "|" + p.id))
@@ -1998,9 +2202,28 @@ function spotResult(r, found, round, late) {
   else points = Math.max(P.part, Math.round(P.base * (n / (total || 1)) * (P.mult ? multOf("spot", r.level) : 1)));
   return { round, game: "spot", correct: perfect, n, total, rank, points, reason: perfect ? "ok" : n ? "partial" : "timeout" };
 }
+// 만국기 채점: 모든 세트를 다 맞히면 끝낸 순서로 등수·보너스, 아니면 맞힌 개수 비율만큼
+function flagsResult(r, picks, round, late) {
+  const n = (r.flags && r.flags.n) || 0, total = n * FLAG_PICK, P = pts();
+  const sets = flagScores(r, picks.slice(0, n));
+  const got = sets.reduce((a, b) => a + b, 0);
+  const perfect = !late && total > 0 && got >= total;
+  let rank = 0, points;
+  if (perfect) { rank = correctCount(round) + 1; points = calcPoints(P, rank, r.level, "flags"); }
+  else points = Math.max(P.part, Math.round(P.base * (got / (total || 1)) * (P.mult ? multOf("flags", r.level) : 1)));
+  return { round, game: "flags", correct: perfect, n: got, total, sets, rank, points, reason: perfect ? "ok" : got ? "partial" : "timeout" };
+}
 async function gradeOne(p, round) {
   const r = T.room;
   if (!r || r.round !== round) return;
+  if (r.game === "flags") {
+    const end = endAtOf(r);
+    const late = end !== null && ms(p.sub.at) > end + GRACE_MS;
+    const result = flagsResult(r, flagProg(p, round).picks, round, late);
+    T.graded.set(round + "|" + p.id, result);
+    await updateDoc(pRefOf(p.id), { result, score: increment(result.points), total: increment(result.points) });
+    return;
+  }
   if (r.game === "spot") {
     const end = endAtOf(r);
     const late = end !== null && ms(p.sub.at) > end + GRACE_MS;
@@ -2096,7 +2319,11 @@ async function endRound() {
         const has = (p.result && p.result.round === round) || T.graded.has(round + "|" + p.id);
         const sub = p.sub && p.sub.round === round;
         if (has || sub) return;
-        if (r.game === "spot") {
+        if (r.game === "flags") {
+          const result = flagsResult(r, flagProg(p, round).picks, round, true);
+          T.graded.set(round + "|" + p.id, result);
+          batch.update(pRefOf(p.id), { result, score: increment(result.points), total: increment(result.points) });
+        } else if (r.game === "spot") {
           const result = spotResult(r, spotFound(p, round), round, true);
           T.graded.set(round + "|" + p.id, result);
           batch.update(pRefOf(p.id), { result, score: increment(result.points), total: increment(result.points) });
@@ -2145,6 +2372,24 @@ async function startSym() {
     status: "playing", game: "sym", round: (r.round || 0) + 1, level: lv, sym: { lv, i: pick },
     startAt: serverTimestamp(), duration: stimes()[lv - 1], explain: deleteField(),
     [`used.S${lv}`]: reset ? [pick] : arrayUnion(pick)
+  });
+}
+// 만국기 설정(방 문서 flagCfg): 세트 수 n(1~5), 국기 하나 보는 시간 sec(1~5초), 비슷한 국기 trap(1~3)
+const flagCfg = () => ({ ...DEFAULT_FLAGCFG, ...((T.room && T.room.flagCfg) || {}) });
+const flagDuration = (F) => F.n * (FLAG_SHOW * F.sec + 60) + 15;
+function changeFlagCfg(k, d) {
+  const F = flagCfg();
+  const lim = { n: [1, 5], sec: [1, 5], trap: [1, 3] }[k];
+  F[k] = d === "set" ? F[k] : Math.min(lim[1], Math.max(lim[0], F[k] + d));
+  updateDoc(T.roomRef, { flagCfg: F }).catch(() => toast("바꾸지 못했어요."));
+}
+async function startFlags() {
+  const r = T.room, F = flagCfg();
+  const d = Array.from({ length: F.n }, () => encodeFlagSet(makeFlagSet(F.trap)));
+  await updateDoc(T.roomRef, {
+    status: "playing", game: "flags", round: (r.round || 0) + 1, level: F.trap,
+    flags: { n: F.n, sec: F.sec, trap: F.trap, d },
+    startAt: serverTimestamp(), duration: flagDuration(F), explain: deleteField()
   });
 }
 async function startSpot() {
@@ -2219,7 +2464,7 @@ async function startRound() {
   const r = T.room;
   if (!r || r.status === "playing") return;
   $("startBtn").disabled = true;
-  try { if (isWG(T.game)) await startWallgo(); else if (T.game === "cube") await startCube(); else if (T.game === "sym") await startSym(); else if (T.game === "spot") await startSpot(); else await startFence(); }
+  try { if (isWG(T.game)) await startWallgo(); else if (T.game === "cube") await startCube(); else if (T.game === "sym") await startSym(); else if (T.game === "spot") await startSpot(); else if (T.game === "flags") await startFlags(); else await startFence(); }
   catch (e) { console.error(e); toast("시작하지 못했어요. 다시 눌러 주세요."); }
   finally { $("startBtn").disabled = false; }
 }
@@ -2300,6 +2545,11 @@ function changePMem(d) {
   updateDoc(T.roomRef, { pmem: arr }).catch(() => toast("시간을 바꾸지 못했어요."));
 }
 $("pmemMinus").addEventListener("click", () => changePMem(-5));
+$("fgNMinus").addEventListener("click", () => changeFlagCfg("n", -1));
+$("fgNPlus").addEventListener("click", () => changeFlagCfg("n", 1));
+$("fgSecMinus").addEventListener("click", () => changeFlagCfg("sec", -1));
+$("fgSecPlus").addEventListener("click", () => changeFlagCfg("sec", 1));
+$("fgTrapBtns").addEventListener("click", (e) => { const b = e.target.closest("[data-trap]"); if (b && !b.disabled) changeFlagCfg("trap", Number(b.dataset.trap) - flagCfg().trap); });
 $("pmemPlus").addEventListener("click", () => changePMem(5));
 $("ptimeMinus").addEventListener("click", () => changePTime(-30));
 $("ptimePlus").addEventListener("click", () => changePTime(30));
@@ -2345,12 +2595,14 @@ $("endBtn").addEventListener("click", async () => {
       ? "지금 라운드를 끝낼까요?\n다 풀지 못한 학생은 지금까지 푼 문제만 채점해요."
       : T.room && T.room.game === "spot"
         ? "지금 라운드를 끝낼까요?\n다 찾지 못한 학생은 지금까지 찾은 곳만큼 점수를 받아요."
+      : T.room && T.room.game === "flags"
+        ? "지금 라운드를 끝낼까요?\n모든 세트를 끝내지 못한 학생은 끝낸 세트까지만 점수를 받아요."
       : "지금 라운드를 끝낼까요?\n아직 제출하지 않은 학생은 0점이에요.";
   if (await confirmBox(msg, "끝내기")) endRound();
 });
 $("answerBtn").addEventListener("click", () => {
   const r = T.room;
-  if (r && (r.game === "cube" || r.game === "sym" || r.game === "spot")) { T.answer = !T.answer; renderTeacher(); return; }
+  if (r && (r.game === "cube" || r.game === "sym" || r.game === "spot" || r.game === "flags")) { T.answer = !T.answer; renderTeacher(); return; }
   if (!r || !r.puzzle) return;
   const ans = answerOf(r);
   if (!ans) return toast("이 라운드의 정답을 찾을 수 없어요.");
