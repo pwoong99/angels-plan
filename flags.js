@@ -13,8 +13,9 @@ export const FLAG_LEAD = 10, FLAG_PASS_GAP = 1.5, FLAG_GAP = 2, FLAG_PICK_SEC = 
 export function flagTimes(F) {
   const sec = Number(F.sec) || 1.5, reps = Number(F.reps) || 1;
   const show = reps * FLAG_SHOW * sec + (reps - 1) * FLAG_PASS_GAP;
-  const set = show + FLAG_GAP + FLAG_PICK_SEC + FLAG_REST;
-  return { sec, reps, show, set, total: FLAG_LEAD + F.n * set };
+  const pick = Number(F.pick) || FLAG_PICK_SEC;   // 세트마다 고르는 시간(선생님이 정함, 기본 1분)
+  const set = show + FLAG_GAP + pick + FLAG_REST;
+  return { sec, reps, show, pick, set, total: FLAG_LEAD + F.n * set };
 }
 // 시작 뒤 t초가 지났을 때 어디인지: phase = lead · show · pass(되풀이 사이) · gap · pick · rest · end
 export function flagPhaseAt(F, t) {
@@ -33,8 +34,8 @@ export function flagPhaseAt(F, t) {
   u -= T.show;
   if (u < FLAG_GAP) return { phase: "gap", set, left: FLAG_GAP - u };
   u -= FLAG_GAP;
-  if (u < FLAG_PICK_SEC) return { phase: "pick", set, left: FLAG_PICK_SEC - u };
-  u -= FLAG_PICK_SEC;
+  if (u < T.pick) return { phase: "pick", set, left: T.pick - u };
+  u -= T.pick;
   return { phase: "rest", set, left: FLAG_REST - u, last: set === F.n - 1 };
 }
 export const flagImg = (c) => `img/flags/${c}.webp`;
