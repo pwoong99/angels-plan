@@ -15,7 +15,7 @@ import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialStat
 import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.41";
 import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.41";
 import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.41";
-import { CODE_POOL } from "./code_pool.js?v=v1.4";
+import { CODE_POOL } from "./code_pool.js?v=v1.41";
 import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.41";
 
 const VERSION = "v1.41";

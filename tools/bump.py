@@ -5,7 +5,7 @@ v = sys.argv[1]
 root = pathlib.Path(__file__).resolve().parent.parent
 app = root / "app.js"; s = app.read_text()
 s = re.sub(r'const VERSION = "[^"]+";', f'const VERSION = "{v}";', s)
-s = re.sub(r'(from "\./[a-z]+\.js)\?v=[^"]*"', rf'\1?v={v}"', s)
+s = re.sub(r'(from "\./[a-z_]+\.js)\?v=[^"]*"', rf'\1?v={v}"', s)
 app.write_text(s)
 idx = root / "index.html"; h = idx.read_text()
 h = re.sub(r'(href="style\.css)\?v=[^"]*"', rf'\1?v={v}"', h)
