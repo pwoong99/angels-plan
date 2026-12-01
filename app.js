@@ -6,18 +6,19 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.4";
-import { PRACTICE } from "./practice.js?v=v1.4";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.4";
-import * as WG from "./wallgo.js?v=v1.4";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.4";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.4";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.4";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.4";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.4";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.4";
+import { PUZZLES } from "./puzzles.js?v=v1.41";
+import { PRACTICE } from "./practice.js?v=v1.41";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.41";
+import * as WG from "./wallgo.js?v=v1.41";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.41";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.41";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.41";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.41";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.41";
+import { CODE_POOL } from "./code_pool.js?v=v1.4";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.41";
 
-const VERSION = "v1.4";
+const VERSION = "v1.41";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -104,9 +105,21 @@ const DEFAULT_CODECFG = { lv: 3, n: 2, sec: 180 };
 const CODE_WRONG_WAIT = 10;   // 틀리면 10초 동안 다시 낼 수 없음
 const codeCfgOf = (r) => ({ ...DEFAULT_CODECFG, ...((r && r.scode) || {}) });
 const CD_CACHE = new Map();
+// 미리 만든 문제 모음(code_pool.js, 단계마다 500문제)에서 씨앗 + 학생 id로 늘 같은 문제를 겹치지 않게 고름
+// (pool이 없는 v1.4 첫 판은 그때그때 만드는 예전 방식)
+function poolPick(lv, key, n) {
+  const list = CODE_POOL[lv] || [], rnd = codeRandom(key), got = [];
+  while (got.length < Math.min(n, list.length)) { const i = Math.floor(rnd() * list.length); if (!got.includes(i)) got.push(i); }
+  return got.map((i) => decodeCodeProblem(lv, list[i]));
+}
 function codeProblems(r, pid) {
   if (!r || !r.scode) return [];
   const C = r.scode, out = [];
+  if (C.pool) {
+    const k = ["P", C.lv, C.seed, pid, C.n].join("|");
+    if (!CD_CACHE.has(k)) { if (CD_CACHE.size > 300) CD_CACHE.clear(); CD_CACHE.set(k, poolPick(C.lv - 1, `${C.seed}:${pid}`, C.n)); }
+    return CD_CACHE.get(k);
+  }
   for (let i = 0; i < C.n; i++) {
     const k = [C.lv, C.seed, pid, i].join("|");
     if (!CD_CACHE.has(k)) { if (CD_CACHE.size > 300) CD_CACHE.clear(); CD_CACHE.set(k, makeCodeProblem(C.lv - 1, `${C.seed}:${pid}:${i}`)); }
@@ -474,7 +487,7 @@ function symShow(answer) {
   exSymBoard.load(SYM_DEMO, answer ? answerState(SYM_DEMO) : initialState(SYM_DEMO), { locked: true });
 }
 // 비밀 코드 설명용 예시(늘 같은 문제)
-const CODE_DEMO = makeCodeProblem(0, "demo");
+const CODE_DEMO = decodeCodeProblem(0, CODE_POOL[0][0]);
 function codeShow(o = {}) {
   noBoard();
   const el = $("exCode"); el.style.display = "";
@@ -1877,7 +1890,7 @@ $("spLevels").addEventListener("click", (e) => { const b = e.target.closest("[da
 // 비밀 코드 혼자 연습하기 (연습 1·2만, 점수 없음, 단서 확인·정답 보기)
 // =====================================================================
 const CX_LEVELS = CODE_LEVELS.map((L, i) => (L.tut ? i : -1)).filter((i) => i >= 0);
-const CX = { lv: 0, pz: null, sel: [], x: [], mode: "pick", check: false, done: false, n: 0 };
+const CX = { lv: 0, i: -1, pz: null, sel: [], x: [], mode: "pick", check: false, done: false, n: 0 };
 const CX_INTRO = [
   "단서를 하나씩 읽고, 단서를 모두 지키는 카드 3장을 찾아봐! 숫자는 알파벳 순서야(A=1, B=2 …).",
   "이번엔 카드 4장! 덧셈 단서로 숫자를 좁히고, 색·모양 단서로 골라내 봐."
@@ -1885,7 +1898,11 @@ const CX_INTRO = [
 function cxSay(t, cls = "") { $("cxMsg").textContent = t; $("cxMsg").className = "bubble " + cls; }
 function cxLoad(lv) {
   CX.lv = lv; CX.sel = []; CX.x = []; CX.mode = "pick"; CX.check = false; CX.done = false;
-  CX.pz = makeCodeProblem(lv, "prac:" + Math.random().toString(36).slice(2) + ":" + CX.n++);
+  const list = CODE_POOL[lv] || [];
+  let i;
+  do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && i === CX.i);
+  CX.i = i; CX.n++;
+  CX.pz = list.length ? decodeCodeProblem(lv, list[i]) : makeCodeProblem(lv, "prac:" + Math.random());
   $("cxMascot").src = "img/porong-oh.jpg";
   cxSay(CX_INTRO[CX_LEVELS.indexOf(lv)] || CX_INTRO[0]);
   cxDraw();
@@ -2746,7 +2763,7 @@ async function startCode() {
   const seed = Math.random().toString(36).slice(2, 10);   // 학생 id와 섞어서 학생마다 다른 문제
   await updateDoc(T.roomRef, {
     status: "playing", game: "code", round: (r.round || 0) + 1, level: D.lv,
-    scode: { lv: D.lv, n: D.n, sec: D.sec, seed },
+    scode: { lv: D.lv, n: D.n, sec: D.sec, seed, pool: 1 },
     startAt: serverTimestamp(), duration: D.n * D.sec, explain: deleteField()
   });
 }

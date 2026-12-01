@@ -56,32 +56,92 @@ function makeClue(type, L, cards, ans, rnd) {
   const attr = () => (rnd() < 0.5 ? "color" : "shape");
   const nameOf = (a, v) => (a === "color" ? CODE_COLORS[v].n : CODE_SHAPES[v].n);
   switch (type) {
-    case "sum": { const s = ans.reduce((t, i) => t + num(i), 0); return { t: "sum", v: s, text: `${L.pick}장의 숫자를 모두 더하면 <b>${s}</b>${iyeyo(s)}.` }; }
+    case "sum": { const s = ans.reduce((t, i) => t + num(i), 0); return { t: "sum", v: s }; }
     case "has": { const a = attr(), v = cards[ans[Math.floor(rnd() * ans.length)]][a], n = ans.filter((i) => cards[i][a] === v).length;
-      return { t: "has", a, v, n, text: `${nameOf(a, v)}${a === "color" ? "" : " 모양"} 카드가 <b>${n}장</b> 있어요.` }; }
+      return { t: "has", a, v, n }; }
     case "kinds": { const a = attr(), n = new Set(ans.map((i) => cards[i][a])).size;
-      return { t: "kinds", a, n, text: `${L.pick}장에 쓰인 ${a === "color" ? "색" : "모양"}은 <b>${n}가지</b>예요.` }; }
+      return { t: "kinds", a, n }; }
     case "rankAttr": { const r = pickR(), a = attr(), v = cards[ans[r]][a];
-      return { t: "rankAttr", r, a, v, text: `${R[r]} 카드의 ${a === "color" ? "색" : "모양"}은 <b>${nameOf(a, v)}</b>${iyeyo(nameOf(a, v))}.` }; }
+      return { t: "rankAttr", r, a, v }; }
     case "rankNot": { const r = pickR(), a = attr(); const others = [0, 1, 2, 3, 4].filter((x) => x !== cards[ans[r]][a]); const v = others[Math.floor(rnd() * others.length)];
-      return { t: "rankNot", r, a, v, text: `${R[r]} 카드의 ${a === "color" ? "색" : "모양"}은 ${nameOf(a, v)}${ga(nameOf(a, v))} <b>아니에요</b>.` }; }
+      return { t: "rankNot", r, a, v }; }
     case "rankLt": { const r = pickR(), x = num(ans[r]); const lt = rnd() < 0.5; const b = lt ? x + 1 + Math.floor(rnd() * 3) : Math.max(1, x - 1 - Math.floor(rnd() * 3));
       if (!lt && b >= x) return null;
-      return { t: "rankLt", r, lt, b, text: `${R[r]} 카드의 숫자는 ${b}보다 <b>${lt ? "작아요" : "커요"}</b>.` }; }
+      return { t: "rankLt", r, lt, b }; }
     case "pairSum": case "pairDiff": case "pairProd": {
       let i = pickR(), j = pickR(); if (i === j) j = (i + 1) % L.pick; if (i > j) [i, j] = [j, i];
       const a = num(ans[i]), b = num(ans[j]);
       const v = type === "pairSum" ? a + b : type === "pairDiff" ? b - a : a * b;
       const op = type === "pairSum" ? "숫자를 더하면" : type === "pairDiff" ? "숫자 차이는" : "숫자를 곱하면";
-      return { t: type, i, j, v, text: `${R[i]} 카드와 ${R[j]} 카드의 ${op} <b>${v}</b>${iyeyo(v)}.` };
+      return { t: type, i, j, v };
     }
     case "many": { const r = pickR(), a = attr(); const v = cards[ans[r]][a]; const cnt = cards.filter((c) => c[a] === v).length;
       const sorted = [...new Set(cards.map((c) => c[a]))].map((x) => cards.filter((c) => c[a] === x).length).sort((p, q) => q - p);
       if (cnt === sorted[2]) return null;   // 가운데(5장)는 많지도 적지도 않음
       const many = cnt >= sorted[1];
-      return { t: "many", r, a, many, text: `${R[r]} 카드의 ${a === "color" ? "색" : "모양"}은 전체 카드 중 장수가 <b>${many ? "많은 편" : "적은 편"}</b>이에요. (${many ? "가장 많은 두 가지" : "가장 적은 두 가지"} 중 하나)` }; }
+      return { t: "many", r, a, many }; }
   }
   return null;
+}
+// 단서 글자 (pick = 정답 카드 수)
+export function clueText(c, pick) {
+  const R = RANK(pick), A = c.a === "color" ? "색" : "모양";
+  const nameOf = (a, v) => (a === "color" ? CODE_COLORS[v].n : CODE_SHAPES[v].n);
+  switch (c.t) {
+    case "sum": return `${pick}장의 숫자를 모두 더하면 <b>${c.v}</b>${iyeyo(c.v)}.`;
+    case "has": return `${nameOf(c.a, c.v)}${c.a === "color" ? "" : " 모양"} 카드가 <b>${c.n}장</b> 있어요.`;
+    case "kinds": return `${pick}장에 쓰인 ${A}은 <b>${c.n}가지</b>예요.`;
+    case "rankAttr": return `${R[c.r]} 카드의 ${A}은 <b>${nameOf(c.a, c.v)}</b>${iyeyo(nameOf(c.a, c.v))}.`;
+    case "rankNot": return `${R[c.r]} 카드의 ${A}은 ${nameOf(c.a, c.v)}${ga(nameOf(c.a, c.v))} <b>아니에요</b>.`;
+    case "rankLt": return `${R[c.r]} 카드의 숫자는 ${c.b}보다 <b>${c.lt ? "작아요" : "커요"}</b>.`;
+    case "pairSum": case "pairDiff": case "pairProd": {
+      const op = c.t === "pairSum" ? "숫자를 더하면" : c.t === "pairDiff" ? "숫자 차이는" : "숫자를 곱하면";
+      return `${R[c.i]} 카드와 ${R[c.j]} 카드의 ${op} <b>${c.v}</b>${iyeyo(c.v)}.`;
+    }
+    case "many": return `${R[c.r]} 카드의 ${A}은 전체 카드 중 장수가 <b>${c.many ? "많은 편" : "적은 편"}</b>이에요. (${c.many ? "가장 많은 두 가지" : "가장 적은 두 가지"} 중 하나)`;
+  }
+  return "";
+}
+// 문제 ↔ 짧은 글자 (미리 만든 문제 모음 code_pool.js에 저장)
+// "카드(색숫자모양숫자 × 장수)|정답 글자|단서;단서…", 단서 = 종류,값,…  (a: 0 색 · 1 모양)
+const CT = { sum: "S", has: "H", kinds: "K", rankAttr: "A", rankNot: "N", rankLt: "L", pairSum: "P", pairDiff: "D", pairProd: "X", many: "M" };
+const TC = Object.fromEntries(Object.entries(CT).map(([k, v]) => [v, k]));
+const ab = (a) => (a === "color" ? 0 : 1), ba = (x) => (Number(x) ? "shape" : "color");
+function encClue(c) {
+  switch (c.t) {
+    case "sum": return ["S", c.v];
+    case "has": return ["H", ab(c.a), c.v, c.n];
+    case "kinds": return ["K", ab(c.a), c.n];
+    case "rankAttr": case "rankNot": return [CT[c.t], c.r, ab(c.a), c.v];
+    case "rankLt": return ["L", c.r, c.lt ? 1 : 0, c.b];
+    case "pairSum": case "pairDiff": case "pairProd": return [CT[c.t], c.i, c.j, c.v];
+    case "many": return ["M", c.r, ab(c.a), c.many ? 1 : 0];
+  }
+}
+function decClue(s) {
+  const f = s.split(","), t = TC[f[0]], n = f.slice(1).map(Number);
+  switch (t) {
+    case "sum": return { t, v: n[0] };
+    case "has": return { t, a: ba(n[0]), v: n[1], n: n[2] };
+    case "kinds": return { t, a: ba(n[0]), n: n[1] };
+    case "rankAttr": case "rankNot": return { t, r: n[0], a: ba(n[1]), v: n[2] };
+    case "rankLt": return { t, r: n[0], lt: !!n[1], b: n[2] };
+    case "pairSum": case "pairDiff": case "pairProd": return { t, i: n[0], j: n[1], v: n[2] };
+    case "many": return { t, r: n[0], a: ba(n[1]), many: !!n[2] };
+  }
+}
+export function encodeCodeProblem(pz) {
+  return pz.cards.map((c) => `${c.color}${c.shape}`).join("") + "|" + codeStr(pz.ans) + "|" + pz.clues.map((c) => encClue(c).join(",")).join(";");
+}
+export function decodeCodeProblem(lv, str) {
+  const L = CODE_LEVELS[lv] || CODE_LEVELS[0];
+  const [cs, as, ls] = str.split("|");
+  const cards = [];
+  for (let i = 0; i < cs.length; i += 2) cards.push({ num: i / 2 + 1, color: Number(cs[i]), shape: Number(cs[i + 1]) });
+  const counts = { color: [0, 0, 0, 0, 0], shape: [0, 0, 0, 0, 0] };
+  cards.forEach((c) => { counts.color[c.color]++; counts.shape[c.shape]++; });
+  const clues = ls.split(";").map(decClue).map((c) => ({ ...c, text: clueText(c, L.pick) }));
+  return { lv, cards, ans: codeParse(as), clues, counts, show: L.show, pick: L.pick };
 }
 // 단서가 조합(작은 순 카드 번호)에 맞는지
 export function clueOk(c, cards, combo) {
@@ -120,6 +180,7 @@ export function makeCodeProblem(lv, seed) {
     let cand = all, clues = [];
     for (let k = 0; k < 60 && cand.length > 1; k++) {
       const c = makeClue(bag[Math.floor(rnd() * bag.length)], L, cards, ans, rnd);
+      if (c) c.text = clueText(c, L.pick);
       if (!c || clues.some((x) => x.text === c.text)) continue;
       const next = cand.filter((cb) => clueOk(c, cards, cb));
       if (next.length === cand.length) continue;   // 아무것도 걸러 내지 못하는 단서는 버림
