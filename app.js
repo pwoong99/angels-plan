@@ -6,17 +6,18 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.32";
-import { PRACTICE } from "./practice.js?v=v1.32";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.32";
-import * as WG from "./wallgo.js?v=v1.32";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.32";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.32";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.32";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.32";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.32";
+import { PUZZLES } from "./puzzles.js?v=v1.4";
+import { PRACTICE } from "./practice.js?v=v1.4";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.4";
+import * as WG from "./wallgo.js?v=v1.4";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.4";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.4";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.4";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.4";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.4";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.4";
 
-const VERSION = "v1.32";
+const VERSION = "v1.4";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -38,6 +39,7 @@ const GAMES = {
   sym: { name: "대칭 퍼즐", icon: "🦋", desc: "조각을 옮기고 돌려서 선대칭 모양 만들기 · 개인전 · 먼저 완성할수록 높은 등수", team: false },
   cube: { name: "큐브 세기", icon: "🧊", desc: "쌓인 큐브가 모두 몇 개인지 빨리 세기 · 개인전 · 한 판 5문제", team: false },
   flags: { name: "만국기", icon: "🚩", desc: "국기 10개를 1.5초씩 3번 보고 외운 뒤, 보기 20개 중 앞에서 본 국기 5개 고르기 · 개인전 · 모두 함께 시작 · 문제는 학생마다 다름 · 세트마다 맞힌 개수만큼 점수", team: false },
+  code: { name: "비밀 코드", icon: "🔐", desc: "단서를 보고 카드 중 비밀 코드 카드를 찾아내기 · 개인전 · 문제는 학생마다 다름 · 승부가 아니라 시간 안에 푼 문제 수만큼 점수", team: false },
   spot: { name: "달라진 그림 찾기", icon: "🔍", desc: "원래 그림을 외운 뒤, 사라지고 나온 바뀐 그림에서 바뀐 곳 찾기 · 개인전 · 다 찾으면 빨리 찾은 순서로 등수", team: false }
 };
 // 만국기: 단계 = 비슷한 국기를 섞는 정도(1 적게 · 2 보통 · 3 많이), 세트 수·국기 하나 보는 시간·보여 주는 횟수는 선생님이 정함
@@ -95,6 +97,61 @@ function flagReviewHTML(set, picks, i) {
   return `<div class="flag-rev"><h4>${i + 1}세트${picks ? ` · ${scoreFlagPicks(set, picks)}점` : ""}</h4><div class="fr-shown"><span>보여 준 국기</span>${shown}</div><div class="flag-grid small">${grid}</div></div>`;
 }
 
+// 비밀 코드: 5단계(연습 1·2 + 1~3단계), 문제 수·한 문제 시간은 선생님이 정함. 문제는 학생마다 다름(같은 단계)
+// 승부가 아니라 시간 안에 푼 문제 수만큼 점수: 모두 풀면 (기본 + 보너스) × 배율, 일부만 풀면 그 비율만큼
+const CODE_MULT = [0.6, 0.7, 0.9, 1.2, 1.5];
+const DEFAULT_CODECFG = { lv: 3, n: 2, sec: 180 };
+const CODE_WRONG_WAIT = 10;   // 틀리면 10초 동안 다시 낼 수 없음
+const codeCfgOf = (r) => ({ ...DEFAULT_CODECFG, ...((r && r.scode) || {}) });
+const CD_CACHE = new Map();
+function codeProblems(r, pid) {
+  if (!r || !r.scode) return [];
+  const C = r.scode, out = [];
+  for (let i = 0; i < C.n; i++) {
+    const k = [C.lv, C.seed, pid, i].join("|");
+    if (!CD_CACHE.has(k)) { if (CD_CACHE.size > 300) CD_CACHE.clear(); CD_CACHE.set(k, makeCodeProblem(C.lv - 1, `${C.seed}:${pid}:${i}`)); }
+    out.push(CD_CACHE.get(k));
+  }
+  return out;
+}
+// 진행 저장: edges = "라운드:ADGK/BCEF" (푼 문제의 코드를 차례로)
+function codeProg(p, round) {
+  let t = null;
+  if (p && p.sub && p.sub.round === round && typeof p.sub.edges === "string") t = p.sub.edges;
+  else if (p && typeof p.edges === "string" && p.edges.startsWith(round + ":")) t = p.edges.slice(String(round).length + 1);
+  return t ? t.split("/").filter(Boolean) : [];
+}
+// 맞게 푼 문제 수(앞에서부터 차례로)
+function codeSolved(r, prog, pid) {
+  const P = codeProblems(r, pid); let n = 0;
+  for (let i = 0; i < prog.length && i < P.length; i++) { if (P[i] && codeCorrect(P[i], codeParse(prog[i]))) n++; else break; }
+  return n;
+}
+const codeLabel = (r) => { const C = codeCfgOf(r), L = CODE_LEVELS[C.lv - 1] || CODE_LEVELS[0]; return `${L.name} · ${C.n}문제 · 한 문제 ${fmtTime(C.sec)}`; };
+// 문제 화면: 단서 + (장수 표) + 카드 + 코드 칸. sel = 고른 카드, x = ✖ 표시한 카드, check = 단서마다 맞는지, reveal = 정답 보여 주기
+function codeBoardHTML(pz, o = {}) {
+  if (!pz) return `<p class="hint">문제를 만들지 못했어요.</p>`;
+  const sel = o.sel || [], x = o.x || [], combo = [...sel].sort((a, b) => a - b), full = combo.length === pz.pick;
+  const clues = pz.clues.map((c) => {
+    const mark = o.check && full ? (clueOk(c, pz.cards, combo) ? `<i class="ok">✔</i>` : `<i class="bad">✖</i>`) : "";
+    return `<li>${mark}<span>${c.text}</span></li>`;
+  }).join("");
+  const counts = pz.show ? `<div class="cd-counts"><div>${CODE_COLORS.map((C, k) => `<span><em style="--cc:${C.c}"></em>${C.n} ${pz.counts.color[k]}</span>`).join("")}</div><div>${CODE_SHAPES.map((S, k) => `<span>${S.s} ${S.n} ${pz.counts.shape[k]}</span>`).join("")}</div></div>` : "";
+  const cards = pz.cards.map((c, i) => codeCardHTML(c, i, [sel.includes(i) ? "on" : "", x.includes(i) ? "x" : "", o.reveal && pz.ans.includes(i) ? "ans" : ""].join(" "))).join("");
+  const shown = o.reveal ? pz.ans : combo;
+  const slots = Array.from({ length: pz.pick }, (_, k) => { const i = shown[k]; return `<span class="cd-slot ${i === undefined ? "" : "on"}">${i === undefined ? "?" : letterOf(i)}</span>`; }).join("");
+  return `<div class="cd-board ${o.lock ? "locked" : ""}"><div class="cd-clues"><h4>🔎 단서 <small>(숫자 = 알파벳 순서, A=1 · B=2 …)</small></h4><ol>${clues}</ol>${counts}</div>
+    <div class="cd-right"><div class="cd-cards c${pz.cards.length}">${cards}</div><div class="cd-slots"><span>비밀 코드</span>${slots}</div></div></div>`;
+}
+// 문제마다 정답 보기
+function codeReviewHTML(r, prog, pid) {
+  return codeProblems(r, pid).map((pz, i) => {
+    if (!pz) return "";
+    const ok = prog[i] && codeCorrect(pz, codeParse(prog[i]));
+    return `<div class="cd-rev"><h4>${i + 1}번 문제 · 정답 <b>${codeStr(pz.ans)}</b> · ${ok ? "⭕ 풀었어요" : "❌ 못 풀었어요"}</h4>${codeBoardHTML(pz, { reveal: true, lock: true })}</div>`;
+  }).join("");
+}
+
 // 달라진 그림 찾기: 9단계(⭐ 세트 난이도 × 쉬움·보통·어려움), 단계별 기본 시간과 배율
 const DEFAULT_PTIMES = [90, 120, 180, 90, 150, 180, 120, 180, 240];
 const SPOT_MULT = [0.6, 0.7, 0.8, 0.8, 0.9, 1, 1.1, 1.3, 1.5];
@@ -144,7 +201,7 @@ const LEVEL_MULT = [0.6, 0.6, 0.8, 0.8, 1, 1, 1.2, 1.2, 1.5, 1.5];
 const PTS_V = 2;   // 점수 기준 판. 예전 판으로 저장된 방 설정은 무시하고 새 기본값을 씀
 // 대칭 퍼즐은 8단계라 배율표가 따로 있음
 const SYM_MULT = [0.6, 0.6, 0.8, 1, 1, 1.2, 1.2, 1.5];
-const multOf = (game, level) => (game === "sym" ? SYM_MULT : game === "spot" ? SPOT_MULT : game === "flags" ? FLAG_MULT : LEVEL_MULT)[level - 1] || 1;
+const multOf = (game, level) => (game === "sym" ? SYM_MULT : game === "spot" ? SPOT_MULT : game === "flags" ? FLAG_MULT : game === "code" ? CODE_MULT : LEVEL_MULT)[level - 1] || 1;
 function calcPoints(P, rank, level, game = "fence") {
   const bonus = Math.max(0, P.top - (rank - 1));
   const m = P.mult ? multOf(game, level) : 1;
@@ -299,6 +356,11 @@ function resultText(res) {
     if (res.n > 0) return { ok: true, big: `👍 ${res.total}개 중 ${res.n}개 맞혔어요`, sm: `+${res.points}점 · 모두 맞히면 빠른 순서 보너스도 받아요` };
     return { ok: false, big: "⏰ 시간 종료", sm: `맞힌 국기가 없어요 · 참여 점수 +${res.points || 0}점` };
   }
+  if (res.game === "code") {
+    if (res.correct) return { ok: true, big: `🎉 비밀 코드 ${res.total}개를 모두 풀었어요!`, sm: `+${res.points}점을 얻었어요` };
+    if (res.n > 0) return { ok: true, big: `👍 ${res.total}문제 중 ${res.n}문제 풀었어요`, sm: `+${res.points}점 · 푼 문제 수만큼 점수를 받아요` };
+    return { ok: false, big: "⏰ 시간 종료", sm: `푼 문제가 없어요 · 참여 점수 +${res.points || 0}점` };
+  }
   if (res.game === "spot") {
     if (res.correct) return { ok: true, big: `🎉 ${res.total}곳 모두 찾았어요! ${res.rank}등`, sm: `+${res.points}점을 얻었어요` };
     if (res.n > 0) return { ok: true, big: `👍 ${res.total}곳 중 ${res.n}곳 찾았어요`, sm: `+${res.points}점 · 다 찾으면 빠른 순서 보너스도 받아요` };
@@ -360,7 +422,8 @@ const GUIDE_IMG = {
   cube: ["guide-main", "guide-think", "guide-point", "guide-thumb"],
   sym: ["guide-main", "guide-point", "guide-think", "guide-thumb"],
   spot: ["guide-main", "guide-point", "guide-think", "guide-thumb"],
-  flags: ["guide-main", "guide-point", "guide-think", "guide-thumb"]
+  flags: ["guide-main", "guide-point", "guide-think", "guide-thumb"],
+  code: ["guide-main", "guide-book", "guide-point", "guide-think", "guide-thumb"]
 };
 const FENCE_DEMO = (() => { const L = PUZZLES[0], P = L.puzzles[0]; return { w: L.w, h: L.h, c: P.c, ans: decodeAnswer(P.a) }; })();
 const WG_DEMO = (() => {
@@ -401,7 +464,7 @@ function wallShow(m, opt = {}) {
   exWall.render(m, opt.me || null, { active: !!opt.active, showRegions: !!opt.regions });
   if (opt.sel !== undefined) { exWall.me = m.turn; exWall.sel = opt.sel; exWall.dest = opt.dest !== undefined ? opt.dest : null; exWall.draw(); }
 }
-function noBoard() { $("exFlags").style.display = "none"; $("exSpot").style.display = "none"; $("exSym").style.display = "none"; $("exFence").style.display = "none"; $("exWall").style.display = "none"; $("exCube").innerHTML = ""; $("exCube").style.display = "none"; }
+function noBoard() { $("exCode").style.display = "none"; $("exFlags").style.display = "none"; $("exSpot").style.display = "none"; $("exSym").style.display = "none"; $("exFence").style.display = "none"; $("exWall").style.display = "none"; $("exCube").innerHTML = ""; $("exCube").style.display = "none"; }
 const SYM_DEMO = SYM.levels[2].puzzles[0];
 let exSymBoard = null;
 function symShow(answer) {
@@ -409,6 +472,14 @@ function symShow(answer) {
   $("exSym").style.display = "";
   if (!exSymBoard) exSymBoard = new SymBoard($("exSym"));
   exSymBoard.load(SYM_DEMO, answer ? answerState(SYM_DEMO) : initialState(SYM_DEMO), { locked: true });
+}
+// 비밀 코드 설명용 예시(늘 같은 문제)
+const CODE_DEMO = makeCodeProblem(0, "demo");
+function codeShow(o = {}) {
+  noBoard();
+  const el = $("exCode"); el.style.display = "";
+  el.innerHTML = codeBoardHTML(CODE_DEMO, { lock: true, ...o });
+  return "";
 }
 // 만국기 설명용 예시(늘 같은 그림)
 const FLAG_DEMO = decodeFlagSet("kr.jp.it.ie.ca.br.se.ke.in.th|ie.fr.ci.th.cr.kr.ru.ca.pe.mx.cn.jp.vn.no.fi.is.br.ar.de.be");
@@ -495,6 +566,17 @@ const EXPLAIN = {
     { title: "다 함께 시작!", text: "선생님이 스타트하면 10초 뒤에 모두 함께 1세트가 시작되고, 다음 세트도 함께 넘어가요.\n국기는 친구마다 달라요. 옆 친구 화면을 봐도 소용없어요!\n세트마다 맞힌 개수가 점수예요(최대 5점).", show: () => flagShow("table") + pill("세트 점수 = 맞힌 개수", "g") },
     { title: "점수", text: "마지막 세트가 끝나면 저절로 제출돼요. 전부 맞히면 마지막 세트를 빨리 결정한 순서대로 보너스!\n일부만 맞혀도 맞힌 개수만큼 점수를 받아요. 비슷한 국기가 많을수록 점수가 커져요.",
       show: (r) => { const P = roomPts(r); flagShow("table"); return pill(`모두 맞히면 ${P.base}점`, "g") + pill(`1등 +${P.top} … ${P.top}등 +1`, "y") + pill("맞힌 개수만큼", "p") + pill(P.mult ? "비슷한 국기 많이 ×1.3" : "배율 없음"); } }
+  ],
+  code: [
+    { title: "🔐 비밀 코드란?", text: "카드마다 알파벳·숫자·색·모양이 있어요. 숫자는 알파벳 순서예요(A=1, B=2 …).\n단서를 모두 지키는 카드 몇 장이 비밀 코드예요. 단서를 보고 그 카드를 찾아내요!", show: () => codeShow() + pill("카드 = 알파벳 · 숫자 · 색 · 모양", "y") },
+    { title: "단서 읽기", text: "'가장 작은 카드'는 비밀 코드 카드 중에서 숫자가 가장 작은 카드예요.\n단서를 모두 지키는 카드 조합은 딱 하나뿐이에요! 정답을 고르면 단서마다 ✔가 붙어요.",
+      show: () => codeShow({ sel: CODE_DEMO.ans, check: true }) + pill("단서를 모두 지키면 정답", "g") },
+    { title: "고르고 열기", text: "카드를 톡 눌러 고르고, 다 고르면 [🔓 열기]를 눌러요.\n틀리면 10초 동안 다시 낼 수 없어요. [✖ 표시]로 아닌 카드를 흐리게 해 두면 생각하기 쉬워요.",
+      show: () => codeShow({ sel: CODE_DEMO.ans.slice(0, 1), x: [0, 1, 2].filter((i) => !CODE_DEMO.ans.includes(i)) }) + pill("톡 = 고르기", "y") + pill("✖ 표시 = 흐리게") + pill("틀리면 10초 기다리기", "p") },
+    { title: "문제와 시간", text: "한 게임에 문제가 여러 개 나와요. 한 문제를 풀면 바로 다음 문제!\n문제는 친구마다 달라요. 옆 친구 화면을 봐도 소용없어요.",
+      show: (r) => { noBoard(); const C = r && r.codeCfg ? { ...DEFAULT_CODECFG, ...r.codeCfg } : DEFAULT_CODECFG; return pill(`${C.n}문제`, "y") + pill(`한 문제 ${fmtTime(C.sec)} · 모두 ${fmtTime(C.n * C.sec)}`) + pill("문제는 친구마다 달라요", "p"); } },
+    { title: "점수", text: "승부를 가리는 게임이 아니에요! 정해진 시간 안에 푼 문제 수만큼 점수를 받아요.\n어려운 단계일수록 점수가 커져요.",
+      show: (r) => { noBoard(); const P = roomPts(r); return pill(`모두 풀면 ${P.base + P.top}점`, "g") + pill("푼 문제 수만큼", "y") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음") + pill(`못 풀어도 참여 ${P.part}점`, "p"); } }
   ],
   spot: [
     { title: "🔍 달라진 그림 찾기란?", text: "먼저 원래 그림을 잘 보고 외워요. 시간이 지나면 원래 그림은 사라져요!\n그다음 몇 곳이 바뀐 그림이 나오면, 외운 것과 달라진 곳을 모두 찾아요.", show: () => spotShow([], "orig") + pill("① 👀 외우기", "y") },
@@ -873,10 +955,12 @@ function renderStudent() {
     $("symArea").classList.toggle("hidden", r.game !== "sym");
     $("spotArea").classList.toggle("hidden", r.game !== "spot");
     $("flagsArea").classList.toggle("hidden", r.game !== "flags");
+    $("codeArea").classList.toggle("hidden", r.game !== "code");
     if (isWG(r.game)) renderStudentWallgo(r, me, res);
     else if (r.game === "cube") renderStudentCube(r, me, res);
     else if (r.game === "spot") renderStudentSpot(r, me, res);
     else if (r.game === "flags") renderStudentFlags(r, me, res);
+    else if (r.game === "code") renderStudentCode(r, me, res);
     else if (r.game === "sym") renderStudentSym(r, me, res);
     else renderStudentFence(r, me, res);
   } else {
@@ -902,14 +986,17 @@ function renderStudent() {
       const pk = flagProg(me, r.round).picks;
       $("stFlagsAns").innerHTML = flagTableHTML(me, r.flags.n, flagScores(r, pk, ST.name)) + flagSets(r, ST.name).map((st, i) => flagReviewHTML(st, pk[i] || [], i)).join("");
     }
+    const codeEnd = r.status === "ended" && r.round > 0 && r.game === "code" && !!r.scode;
+    $("stCodeAns").classList.toggle("hidden", !codeEnd);
+    if (codeEnd && $("stCodeAns").dataset.k !== String(r.round)) { $("stCodeAns").dataset.k = String(r.round); $("stCodeAns").innerHTML = codeReviewHTML(r, codeProg(me, r.round), ST.name); }
     const spotEnd = r.status === "ended" && r.round > 0 && r.game === "spot" && spotKey(r);
     $("stSpotAns").classList.toggle("hidden", !spotEnd);
     if (spotEnd && stSpotAnsKey !== r.round) { stSpotAnsKey = r.round; stSpotAns.load(spotKey(r), spotFound(me, r.round), { locked: true, showAll: true }); stSpotAns.setView("both"); }
     const ans = r.status === "ended" && r.round > 0 && r.game === "fence" ? answerOf(r) : null;
-    $("stAnswerCard").hidden = !ans && !cubeEnd && !symEnd && !spotEnd && !flagsEnd;
+    $("stAnswerCard").hidden = !ans && !cubeEnd && !symEnd && !spotEnd && !flagsEnd && !codeEnd;
     $("stAnswerBoard").style.display = ans ? "" : "none";
     $("stCubeAns").innerHTML = cubeEnd ? cubeReviewHTML(r, cubeMyAnswers(me, r.round)) : "";
-    $("stAnswerTitle").textContent = cubeEnd ? "✅ 이번 판 정답" : symEnd ? "✅ 정답 예시 (다른 모양도 대칭이면 정답!)" : spotEnd ? "✅ 다른 곳 (초록 = 내가 찾은 곳, 주황 = 못 찾은 곳)" : flagsEnd ? "✅ 만국기 정답 (초록 = 맞힘, 빨강 = 잘못 고름, 점선 = 놓친 정답)" : "✅ 이번 문제 정답";
+    $("stAnswerTitle").textContent = cubeEnd ? "✅ 이번 판 정답" : symEnd ? "✅ 정답 예시 (다른 모양도 대칭이면 정답!)" : spotEnd ? "✅ 다른 곳 (초록 = 내가 찾은 곳, 주황 = 못 찾은 곳)" : flagsEnd ? "✅ 만국기 정답 (초록 = 맞힘, 빨강 = 잘못 고름, 점선 = 놓친 정답)" : codeEnd ? "✅ 비밀 코드 정답 (초록 카드 = 비밀 코드)" : "✅ 이번 문제 정답";
     if (ans && stAnswerKey !== r.round) {
       stAnswerKey = r.round;
       stAnswerBoard.load(r.puzzle.w, r.puzzle.h, r.puzzle.c);
@@ -919,7 +1006,7 @@ function renderStudent() {
 }
 
 // 선생님이 끈 게임은 연습 버튼·게임 방법 버튼을 숨기고, 열려 있던 연습 창도 닫음
-const PRAC = [["practiceBtn", "practice", ["fence"]], ["wgPracBtn", "wgPractice", ["wallgo", "wallgo2"]], ["cubePracBtn", "cubePractice", ["cube"]], ["symPracBtn", "symPractice", ["sym"]]];
+const PRAC = [["practiceBtn", "practice", ["fence"]], ["wgPracBtn", "wgPractice", ["wallgo", "wallgo2"]], ["cubePracBtn", "cubePractice", ["cube"]], ["symPracBtn", "symPractice", ["sym"]], ["codePracBtn", "codePractice", ["code"]]];
 let gameOnKey = null;
 function applyGameOn(r) {
   const key = JSON.stringify((r && r.off) || []);
@@ -1361,6 +1448,96 @@ $("cbPad").addEventListener("click", (e) => {
   $("cbIn").textContent = CB.input || "?";
 });
 
+// ----- 비밀 코드 (학생) -----
+// 푼 문제의 코드는 edges 칸에 "라운드:ADGK/BCEF"로 저장(새로고침해도 이어짐), 모두 풀면 sub로 제출
+const CD = { key: null, sel: [], x: [], mode: "pick", wait: 0, timer: null };
+function renderStudentCode(r, me, res) {
+  const C = r.scode;
+  if (!C) return;
+  const P = codeProblems(r, ST.name), prog = codeProg(me, r.round), n = P.length;
+  const idx = Math.min(codeSolved(r, prog, ST.name), n);
+  const key = r.round + ":" + idx;
+  if (CD.key !== key) { CD.key = key; CD.sel = []; CD.x = []; CD.mode = "pick"; CD.wait = 0; }
+  const submitted = !!(me.sub && me.sub.round === r.round);
+  const end = endAtOf(r), timeUp = end !== null && now() > end;
+  const done = idx >= n, lock = submitted || timeUp || !!res || done;
+  $("cdLevel").textContent = `🔐 비밀 코드 · ${(CODE_LEVELS[C.lv - 1] || CODE_LEVELS[0]).name}`;
+  $("cdProg").textContent = done ? `${n}문제 모두 풀었어요!` : `${idx + 1} / ${n}번 문제`;
+  const msg = $("cdMsg");
+  msg.className = "game-msg";
+  if (res) {
+    const t = resultText(res);
+    msg.textContent = `${t.big} ${res.points ? `+${res.points}점` : "0점"}`;
+    msg.classList.add(t.ok ? "ok" : "bad");
+    $("cdTools").classList.add("hidden");
+    if ($("cdBoard").dataset.k !== "r" + r.round) { $("cdBoard").dataset.k = "r" + r.round; $("cdBoard").innerHTML = codeReviewHTML(r, prog, ST.name); }
+    celebrate(res);
+    return;
+  }
+  $("cdBoard").dataset.k = "";
+  $("cdTools").classList.toggle("hidden", lock);
+  if (done || submitted) { $("cdBoard").innerHTML = ""; msg.textContent = "🎉 모두 풀었어요! 채점 중이에요…"; msg.classList.add("ok"); return; }
+  const pz = P[idx];
+  $("cdBoard").innerHTML = codeBoardHTML(pz, { sel: CD.sel, x: CD.x, lock });
+  const waiting = CD.wait > now();
+  if (timeUp) { msg.textContent = "⏰ 시간 종료! 푼 문제까지만 점수를 받아요."; msg.classList.add("bad"); }
+  else if (waiting) { msg.textContent = `❌ 비밀 코드가 아니에요! ${Math.ceil((CD.wait - now()) / 1000)}초 뒤에 다시 열 수 있어요.`; msg.classList.add("bad"); }
+  else msg.textContent = CD.mode === "x" ? "✖ 표시: 아닌 것 같은 카드를 눌러 흐리게 해 두세요. 다시 누르면 지워져요." : `카드 ${pz ? pz.pick : 4}장을 골라 [🔓 열기]를 눌러요.`;
+  $("cdMode").textContent = CD.mode === "x" ? "✖ 표시하는 중" : "👆 고르는 중";
+  $("cdMode").classList.toggle("on", CD.mode === "x");
+  $("cdOpen").disabled = lock || !pz || CD.sel.length !== pz.pick || waiting;
+}
+function cdRedraw() {
+  const r = ST.room, me = ST.me;
+  if (!r || !me || r.game !== "code" || r.status !== "playing") return;
+  renderStudentCode(r, me, me.result && me.result.round === r.round ? me.result : null);
+}
+async function cdOpenCode() {
+  const r = ST.room, me = ST.me;
+  if (!r || !me || r.game !== "code" || r.status !== "playing" || !r.scode) return;
+  if (me.sub && me.sub.round === r.round) return;
+  const end = endAtOf(r);
+  if (end !== null && now() > end) return toast("시간이 끝났어요.");
+  if (CD.wait > now()) return;
+  const P = codeProblems(r, ST.name), prog = codeProg(me, r.round), idx = codeSolved(r, prog, ST.name), pz = P[idx];
+  if (!pz) return;
+  if (CD.sel.length !== pz.pick) return toast(`카드 ${pz.pick}장을 골라 주세요.`);
+  if (!codeCorrect(pz, CD.sel)) {
+    CD.wait = now() + CODE_WRONG_WAIT * 1000;
+    clearInterval(CD.timer);
+    CD.timer = setInterval(() => { cdRedraw(); if (CD.wait <= now()) clearInterval(CD.timer); }, 500);
+    cdRedraw();
+    return;
+  }
+  confetti();
+  const list = [...prog.slice(0, idx), codeStr(CD.sel)], txt = list.join("/"), last = list.length >= P.length;
+  ST.me = { ...me, edges: `${r.round}:${txt}` };   // 화면은 바로 다음 문제로
+  cdRedraw();
+  if (!last) toast(`🎉 정답! 비밀 코드는 ${codeStr(CD.sel.length ? CD.sel : pz.ans)} · 다음 문제!`);
+  try {
+    if (last) await updateDoc(ST.pRef, { sub: { round: r.round, edges: txt, at: serverTimestamp() }, edges: `${r.round}:${txt}` });
+    else await updateDoc(ST.pRef, { edges: `${r.round}:${txt}` });
+  } catch (e) { console.error(e); toast(last ? "제출하지 못했어요. 시간이 끝났을 수 있어요." : "답을 저장하지 못했어요. 인터넷을 확인해 주세요."); }
+}
+$("cdBoard").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cd]");
+  const r = ST.room;
+  if (!b || !r || r.status !== "playing" || r.game !== "code" || b.closest(".locked")) return;
+  const i = Number(b.dataset.cd), pz = codeProblems(r, ST.name)[Math.min(codeSolved(r, codeProg(ST.me, r.round), ST.name), r.scode.n - 1)];
+  if (CD.mode === "x") {
+    CD.x = CD.x.includes(i) ? CD.x.filter((v) => v !== i) : [...CD.x, i];
+    CD.sel = CD.sel.filter((v) => v !== i);
+  } else if (CD.sel.includes(i)) CD.sel = CD.sel.filter((v) => v !== i);
+  else {
+    if (pz && CD.sel.length >= pz.pick) return toast(`${pz.pick}장까지만 고를 수 있어요. 고른 카드를 다시 누르면 빠져요.`);
+    CD.sel = [...CD.sel, i]; CD.x = CD.x.filter((v) => v !== i);
+  }
+  cdRedraw();
+});
+$("cdMode").addEventListener("click", () => { CD.mode = CD.mode === "x" ? "pick" : "x"; cdRedraw(); });
+$("cdClear").addEventListener("click", () => { CD.sel = []; CD.x = []; cdRedraw(); });
+$("cdOpen").addEventListener("click", cdOpenCode);
+
 // ----- 나의 천사 (캐릭터 + 날개 성장) -----
 let myAngelKey = null;
 function renderMyAngel() {
@@ -1474,7 +1651,7 @@ function studentTick() {
   }
   const end = endAtOf(r);
   if (end === null) {   // 제한 시간 없음: 지난 시간만 보여 줌
-    for (const el of [$("stTimer"), $("cbTimer"), $("syTimer"), $("ptTimer"), $("fgTimer")]) {
+    for (const el of [$("stTimer"), $("cbTimer"), $("syTimer"), $("ptTimer"), $("fgTimer"), $("cdTimer")]) {
       if (spotMem && el.id === "ptTimer") continue;
       if (el.id === "fgTimer" && flagSync(r)) continue;   // 만국기는 fgTick이 표시
       const el2 = r.game === "spot" && el.id === "ptTimer" && spotMemEnd(r) !== Infinity ? Math.max(0, (now() - spotMemEnd(r)) / 1000 - SPOT_GAP) : elapsedOf(r);
@@ -1483,7 +1660,7 @@ function studentTick() {
     return;
   }
   const left = (end - now()) / 1000;
-  for (const el of [$("stTimer"), $("cbTimer"), $("syTimer"), $("ptTimer"), $("fgTimer")]) {
+  for (const el of [$("stTimer"), $("cbTimer"), $("syTimer"), $("ptTimer"), $("fgTimer"), $("cdTimer")]) {
     if (spotMem && el.id === "ptTimer") continue;
     if (el.id === "fgTimer" && flagSync(r)) continue;   // 만국기는 fgTick이 표시
     el.classList.remove("free");
@@ -1583,7 +1760,7 @@ function prLoad(lv) {
   }).join("");
 }
 function openPractice() { $("practice").classList.remove("hidden"); prLoad(PR.lv); }
-function closePractice() { $("practice").classList.add("hidden"); closeWgPractice(); const cp = document.getElementById("cubePractice"); if (cp) cp.classList.add("hidden"); const sp = document.getElementById("symPractice"); if (sp) sp.classList.add("hidden"); }
+function closePractice() { $("practice").classList.add("hidden"); closeWgPractice(); const cp = document.getElementById("cubePractice"); if (cp) cp.classList.add("hidden"); const sp = document.getElementById("symPractice"); if (sp) sp.classList.add("hidden"); $("codePractice").classList.add("hidden"); }
 $("practiceBtn").addEventListener("click", openPractice);
 $("prClose").addEventListener("click", closePractice);
 $("prLevels").addEventListener("click", (e) => { const b = e.target.closest("[data-prlv]"); if (b) prLoad(Number(b.dataset.prlv)); });
@@ -1695,6 +1872,76 @@ $("spNext").addEventListener("click", () => spLoad(SP.lv));
 $("spReset").addEventListener("click", () => spLoad(SP.lv, false));
 $("spAnswer").addEventListener("click", () => { spBoard.load(SP.pz, answerState(SP.pz), { locked: true }); $("spMsg").textContent = "이렇게 하면 돼! (다른 모양도 대칭이면 정답이야)"; $("spMsg").className = "bubble"; });
 $("spLevels").addEventListener("click", (e) => { const b = e.target.closest("[data-splv]"); if (b) spLoad(Number(b.dataset.splv)); });
+
+// =====================================================================
+// 비밀 코드 혼자 연습하기 (연습 1·2만, 점수 없음, 단서 확인·정답 보기)
+// =====================================================================
+const CX_LEVELS = CODE_LEVELS.map((L, i) => (L.tut ? i : -1)).filter((i) => i >= 0);
+const CX = { lv: 0, pz: null, sel: [], x: [], mode: "pick", check: false, done: false, n: 0 };
+const CX_INTRO = [
+  "단서를 하나씩 읽고, 단서를 모두 지키는 카드 3장을 찾아봐! 숫자는 알파벳 순서야(A=1, B=2 …).",
+  "이번엔 카드 4장! 덧셈 단서로 숫자를 좁히고, 색·모양 단서로 골라내 봐."
+];
+function cxSay(t, cls = "") { $("cxMsg").textContent = t; $("cxMsg").className = "bubble " + cls; }
+function cxLoad(lv) {
+  CX.lv = lv; CX.sel = []; CX.x = []; CX.mode = "pick"; CX.check = false; CX.done = false;
+  CX.pz = makeCodeProblem(lv, "prac:" + Math.random().toString(36).slice(2) + ":" + CX.n++);
+  $("cxMascot").src = "img/porong-oh.jpg";
+  cxSay(CX_INTRO[CX_LEVELS.indexOf(lv)] || CX_INTRO[0]);
+  cxDraw();
+}
+function cxDraw() {
+  $("cxLevels").innerHTML = CX_LEVELS.map((i) => `<button class="pr-lv ${i === CX.lv ? "active" : ""}" data-cxlv="${i}">🐣 ${CODE_LEVELS[i].name} · ${CODE_LEVELS[i].desc}</button>`).join("");
+  $("cxBoard").innerHTML = codeBoardHTML(CX.pz, { sel: CX.sel, x: CX.x, check: CX.check, reveal: CX.done, lock: CX.done });
+  $("cxMode").textContent = CX.mode === "x" ? "✖ 표시하는 중" : "👆 고르는 중";
+  $("cxMode").classList.toggle("on", CX.mode === "x");
+  $("cxCheck").textContent = CX.check ? "🔎 단서 확인 끄기" : "🔎 단서 확인";
+  ["cxMode", "cxCheck", "cxAnswer", "cxOpen", "cxClear"].forEach((id) => $(id).classList.toggle("hidden", CX.done));
+}
+function cxOpen() {
+  const pz = CX.pz;
+  if (!pz || CX.done) return;
+  if (CX.sel.length !== pz.pick) return toast(`카드 ${pz.pick}장을 골라 주세요.`);
+  if (codeCorrect(pz, CX.sel)) {
+    CX.done = true; CX.check = true;
+    $("cxMascot").src = "img/porong-trophy.jpg";
+    cxSay(`정답! 비밀 코드는 ${codeStr(pz.ans)}야. 뿅! 🎉`, "ok");
+    confetti();
+  } else {
+    CX.check = true;
+    $("cxMascot").src = "img/porong-cheerup.jpg";
+    cxSay("아쉬워! ✖가 붙은 단서를 다시 읽어 봐. 그 단서를 지키도록 카드를 바꿔 보자!", "bad");
+  }
+  cxDraw();
+}
+$("codePracBtn").addEventListener("click", () => { $("codePractice").classList.remove("hidden"); if (!CX.pz) cxLoad(CX_LEVELS[0]); else cxDraw(); });
+$("cxClose").addEventListener("click", () => $("codePractice").classList.add("hidden"));
+$("cxNext").addEventListener("click", () => cxLoad(CX.lv));
+$("cxLevels").addEventListener("click", (e) => { const b = e.target.closest("[data-cxlv]"); if (b) cxLoad(Number(b.dataset.cxlv)); });
+$("cxMode").addEventListener("click", () => { CX.mode = CX.mode === "x" ? "pick" : "x"; cxDraw(); });
+$("cxClear").addEventListener("click", () => { CX.sel = []; CX.x = []; cxDraw(); });
+$("cxCheck").addEventListener("click", () => {
+  CX.check = !CX.check;
+  if (CX.check && CX.pz && CX.sel.length !== CX.pz.pick) cxSay(`카드 ${CX.pz.pick}장을 다 고르면 단서마다 ✔(맞음) ✖(틀림)를 알려 줄게!`);
+  cxDraw();
+});
+$("cxAnswer").addEventListener("click", () => {
+  if (!CX.pz) return;
+  CX.sel = [...CX.pz.ans]; CX.done = true; CX.check = true;
+  cxSay(`비밀 코드는 ${codeStr(CX.pz.ans)}야. 단서마다 ✔가 붙은 걸 확인해 봐!`);
+  cxDraw();
+});
+$("cxOpen").addEventListener("click", cxOpen);
+$("cxBoard").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-cd]");
+  if (!b || CX.done || !CX.pz) return;
+  const i = Number(b.dataset.cd);
+  if (CX.mode === "x") { CX.x = CX.x.includes(i) ? CX.x.filter((v) => v !== i) : [...CX.x, i]; CX.sel = CX.sel.filter((v) => v !== i); }
+  else if (CX.sel.includes(i)) CX.sel = CX.sel.filter((v) => v !== i);
+  else { if (CX.sel.length >= CX.pz.pick) return toast(`${CX.pz.pick}장까지만 고를 수 있어요.`); CX.sel = [...CX.sel, i]; CX.x = CX.x.filter((v) => v !== i); }
+  if (CX.sel.length < CX.pz.pick && /아쉬워/.test($("cxMsg").textContent)) cxSay(CX_INTRO[CX_LEVELS.indexOf(CX.lv)] || CX_INTRO[0]);
+  cxDraw();
+});
 
 // =====================================================================
 // 큐브 세기 혼자 연습하기 (점수 없음, 바로 정답 확인)
@@ -1900,7 +2147,7 @@ function playerState(p, r) {
     if (m && m.phase === "done") return { cls: "wait", txt: "점수 계산 중…" };
     return { cls: "", txt: `⚔️ 대결 중`, solving: true };
   }
-  if (res && res !== "pending" && r.game !== "cube" && r.game !== "spot" && r.game !== "flags") {
+  if (res && res !== "pending" && r.game !== "cube" && r.game !== "spot" && r.game !== "flags" && r.game !== "code") {
     if (res.correct) return { cls: "ok", txt: `✅ ${res.rank}등 · +${res.points}점`, done: true, ok: true };
     if (res.reason === "wrong") return { cls: "bad", txt: "❌ 오답", done: true, bad: true };
     return { cls: "bad", txt: "⏰ 시간 초과", done: true, late: true };
@@ -1918,6 +2165,14 @@ function playerState(p, r) {
     const n = (r.flags && r.flags.n) || 0, closed = Math.min(n, flagSetsClosed(r));
     const pk = flagProg(p, r.round).picks.slice(0, closed), sc = flagScores(r, pk, p.id).reduce((a, b) => a + b, 0);
     return { cls: "", txt: closed >= n ? `🚩 ${n}세트 끝 · ${sc}개` : `🚩 ${closed + 1}/${n}세트 · ${sc}개`, solving: true };
+  }
+  if (r.game === "code" && res && res !== "pending") {
+    if (res.correct) return { cls: "ok", txt: `✅ ${res.total}/${res.total}문제 · +${res.points}점`, done: true, ok: true };
+    return { cls: res.n ? "ok" : "bad", txt: `🟡 ${res.n}/${res.total}문제 · +${res.points}점`, done: true, bad: !res.n };
+  }
+  if (r.status === "playing" && r.game === "code" && !(p.sub && p.sub.round === r.round)) {
+    const n = (r.scode && r.scode.n) || 0, k = codeSolved(r, codeProg(p, r.round), p.id);
+    return { cls: "", txt: `🔐 푸는 중 ${k}/${n}`, solving: true };
   }
   if (r.game === "spot" && res && res !== "pending") {
     if (res.correct) return { cls: "ok", txt: `✅ ${res.total}/${res.total} · ${res.rank}등 · +${res.points}점`, done: true, ok: true };
@@ -1954,6 +2209,13 @@ function renderTeacher() {
   $("symPanel").classList.toggle("hidden", game !== "sym");
   $("spotPanel").classList.toggle("hidden", game !== "spot");
   $("flagsPanel").classList.toggle("hidden", game !== "flags");
+  $("codePanel").classList.toggle("hidden", game !== "code");
+  const DC = codeCfg();
+  $("codeLevelBtns").innerHTML = CODE_LEVELS.map((L, i) => `<button class="level-btn ${L.tut ? "tut" : ""} ${i + 1 === DC.lv ? "active" : ""}" data-cdlv="${i + 1}" ${playing ? "disabled" : ""}><b>${L.tut ? "🐣 " : ""}${L.name}</b>${L.desc}${pts().mult ? `<br><small>×${CODE_MULT[i]}</small>` : ""}</button>`).join("");
+  $("cdNLabel").textContent = `${DC.n}문제`;
+  $("cdSecLabel").textContent = fmtTime(DC.sec);
+  ["cdNMinus", "cdNPlus", "cdSecMinus", "cdSecPlus"].forEach((id) => ($(id).disabled = playing));
+  $("cdTimeNote").textContent = `한 게임 ${fmtTime(DC.n * DC.sec)} (${DC.n}문제 × ${fmtTime(DC.sec)}) · 빨리 푼 학생은 남은 시간을 다음 문제에 써요`;
   const FC = flagCfg();
   $("fgNLabel").textContent = `${FC.n}세트`;
   $("fgSecLabel").textContent = `${FC.sec}초`;
@@ -2040,7 +2302,20 @@ function renderTeacher() {
   const showSym = r.round > 0 && r.game === "sym" && symPz(r);
   const showSpot = r.round > 0 && r.game === "spot" && spotKey(r);
   const showFlags = r.round > 0 && r.game === "flags" && !!r.flags;
-  $("tPuzzleCard").classList.toggle("hidden", !showPuzzle && !showCube && !showSym && !showSpot && !showFlags);
+  const showCode = r.round > 0 && r.game === "code" && !!r.scode;
+  $("tPuzzleCard").classList.toggle("hidden", !showPuzzle && !showCube && !showSym && !showSpot && !showFlags && !showCode);
+  $("tCodeView").classList.toggle("hidden", !showCode);
+  if (showCode) {
+    $("tRoundInfo").textContent = `${r.round}라운드 · 비밀 코드 · ${codeLabel(r)}${r.status === "ended" ? " · 끝" : ""}`;
+    const k = r.round + ":" + T.answer + ":" + r.status + ":" + (T.cdView || "");
+    if ($("tCodeView").dataset.k !== k) {
+      $("tCodeView").dataset.k = k;
+      $("tCodeView").innerHTML = T.answer ? codeTeacherAns(r)
+        : `<p class="hint">${r.status === "ended" ? "[✅ 정답 보기]를 누르면 학생을 골라 그 학생이 받은 문제와 정답을 볼 수 있어요." : "학생마다 다른 문제를 풀고 있어요. 정답은 라운드가 끝난 뒤 볼 수 있어요."}</p>`;
+    }
+    $("answerBtn").classList.toggle("hidden", r.status !== "ended");
+    $("answerBtn").textContent = T.answer ? "🙈 정답 숨기기" : "✅ 정답 보기";
+  }
   $("tFlags").classList.toggle("hidden", !showFlags);
   if (showFlags) {
     $("tRoundInfo").textContent = `${r.round}라운드 · 만국기 · ${flagLabel(r)}${r.status === "ended" ? " · 끝" : ""}`;
@@ -2212,7 +2487,7 @@ function teacherTick() {
 // ----- 울타리치기 채점 -----
 function gradePending() {
   const r = T.room;
-  if (!r || r.status !== "playing" || !["fence", "cube", "sym", "spot", "flags"].includes(r.game)) return;
+  if (!r || r.status !== "playing" || !["fence", "cube", "sym", "spot", "flags", "code"].includes(r.game)) return;
   const round = r.round;
   const pend = T.players
     .filter((p) => p.sub && p.sub.round === round && ms(p.sub.at) && !(p.result && p.result.round === round) && !T.graded.has(round + "|" + p.id))
@@ -2259,9 +2534,23 @@ function flagsResult(r, picks, round, late, pid) {
   else points = Math.max(P.part, Math.round(P.base * (got / (total || 1)) * (P.mult ? multOf("flags", r.level) : 1)));
   return { round, game: "flags", correct: perfect, n: got, total, sets, rank, points, reason: perfect ? "ok" : got ? "partial" : "timeout" };
 }
+// 비밀 코드 채점: 승부 없음. 푼 문제 수 비율 × (기본 + 보너스) × 배율, 못 풀면 참여 점수
+function codeResult(r, prog, round, pid) {
+  const n = (r.scode && r.scode.n) || 0, P = pts();
+  const got = codeSolved(r, prog, pid), all = n > 0 && got >= n;
+  const m = P.mult ? multOf("code", r.level) : 1;
+  const points = got ? Math.max(P.part, Math.round((P.base + P.top) * (got / n) * m)) : P.part;
+  return { round, game: "code", correct: all, n: got, total: n, rank: 0, points, reason: all ? "ok" : got ? "partial" : "timeout" };
+}
 async function gradeOne(p, round) {
   const r = T.room;
   if (!r || r.round !== round) return;
+  if (r.game === "code") {
+    const result = codeResult(r, codeProg(p, round), round, p.id);
+    T.graded.set(round + "|" + p.id, result);
+    await updateDoc(pRefOf(p.id), { result, score: increment(result.points), total: increment(result.points) });
+    return;
+  }
   if (r.game === "flags") {
     const end = endAtOf(r);
     const late = end !== null && ms(p.sub.at) > end + GRACE_MS;
@@ -2365,7 +2654,11 @@ async function endRound() {
         const has = (p.result && p.result.round === round) || T.graded.has(round + "|" + p.id);
         const sub = p.sub && p.sub.round === round;
         if (has || sub) return;
-        if (r.game === "flags") {
+        if (r.game === "code") {
+          const result = codeResult(r, codeProg(p, round), round, p.id);
+          T.graded.set(round + "|" + p.id, result);
+          batch.update(pRefOf(p.id), { result, score: increment(result.points), total: increment(result.points) });
+        } else if (r.game === "flags") {
           const result = flagsResult(r, flagProg(p, round).picks, round, true, p.id);
           T.graded.set(round + "|" + p.id, result);
           batch.update(pRefOf(p.id), { result, score: increment(result.points), total: increment(result.points) });
@@ -2440,6 +2733,23 @@ async function startFlags() {
     startAt: serverTimestamp(), duration: flagDuration(F), explain: deleteField()
   });
 }
+// 비밀 코드 설정(방 문서 codeCfg): 단계 lv(1~5), 문제 수 n(1~5), 한 문제 시간 sec(60~600초, 30초씩)
+const codeCfg = () => ({ ...DEFAULT_CODECFG, ...((T.room && T.room.codeCfg) || {}) });
+function changeCodeCfg(k, v) {
+  const D = codeCfg();
+  const lim = { lv: [1, CODE_LEVELS.length], n: [1, 5], sec: [60, 600] }[k];
+  D[k] = Math.min(lim[1], Math.max(lim[0], v));
+  updateDoc(T.roomRef, { codeCfg: D }).catch(() => toast("바꾸지 못했어요."));
+}
+async function startCode() {
+  const r = T.room, D = codeCfg();
+  const seed = Math.random().toString(36).slice(2, 10);   // 학생 id와 섞어서 학생마다 다른 문제
+  await updateDoc(T.roomRef, {
+    status: "playing", game: "code", round: (r.round || 0) + 1, level: D.lv,
+    scode: { lv: D.lv, n: D.n, sec: D.sec, seed },
+    startAt: serverTimestamp(), duration: D.n * D.sec, explain: deleteField()
+  });
+}
 async function startSpot() {
   const r = T.room;
   const lv = T.psel, L = SPOT_LEVELS[lv - 1];
@@ -2512,7 +2822,7 @@ async function startRound() {
   const r = T.room;
   if (!r || r.status === "playing") return;
   $("startBtn").disabled = true;
-  try { if (isWG(T.game)) await startWallgo(); else if (T.game === "cube") await startCube(); else if (T.game === "sym") await startSym(); else if (T.game === "spot") await startSpot(); else if (T.game === "flags") await startFlags(); else await startFence(); }
+  try { if (isWG(T.game)) await startWallgo(); else if (T.game === "cube") await startCube(); else if (T.game === "sym") await startSym(); else if (T.game === "spot") await startSpot(); else if (T.game === "flags") await startFlags(); else if (T.game === "code") await startCode(); else await startFence(); }
   catch (e) { console.error(e); toast("시작하지 못했어요. 다시 눌러 주세요."); }
   finally { $("startBtn").disabled = false; }
 }
@@ -2601,6 +2911,20 @@ $("fgRepsMinus").addEventListener("click", () => changeFlagCfg("reps", -1));
 $("fgRepsPlus").addEventListener("click", () => changeFlagCfg("reps", 1));
 $("fgPickMinus").addEventListener("click", () => changeFlagCfg("pick", -1));
 $("fgPickPlus").addEventListener("click", () => changeFlagCfg("pick", 1));
+$("codeLevelBtns").addEventListener("click", (e) => { const b = e.target.closest("[data-cdlv]"); if (b && !b.disabled) changeCodeCfg("lv", Number(b.dataset.cdlv)); });
+$("cdNMinus").addEventListener("click", () => changeCodeCfg("n", codeCfg().n - 1));
+$("cdNPlus").addEventListener("click", () => changeCodeCfg("n", codeCfg().n + 1));
+$("cdSecMinus").addEventListener("click", () => changeCodeCfg("sec", codeCfg().sec - 30));
+$("cdSecPlus").addEventListener("click", () => changeCodeCfg("sec", codeCfg().sec + 30));
+function codeTeacherAns(r) {
+  const list = T.players;
+  if (!list.length) return `<p class="hint">학생이 없어요.</p>`;
+  if (!list.some((p) => p.id === T.cdView)) T.cdView = list[0].id;
+  const p = list.find((x) => x.id === T.cdView);
+  const opts = list.map((x) => `<option value="${esc(x.id)}" ${x.id === T.cdView ? "selected" : ""}>${esc(x.name || x.id)}</option>`).join("");
+  return `<label class="fg-who">학생 고르기 <select id="cdWho">${opts}</select></label>` + codeReviewHTML(r, codeProg(p, r.round), p.id);
+}
+$("tCodeView").addEventListener("change", (e) => { if (e.target.id === "cdWho") { T.cdView = e.target.value; renderTeacher(); } });
 // 선생님 정답 보기: 학생마다 문제가 다르므로 학생을 골라서 봄
 function flagTeacherAns(r) {
   const list = T.players;
@@ -2661,12 +2985,14 @@ $("endBtn").addEventListener("click", async () => {
         ? "지금 라운드를 끝낼까요?\n다 찾지 못한 학생은 지금까지 찾은 곳만큼 점수를 받아요."
       : T.room && T.room.game === "flags"
         ? "지금 라운드를 끝낼까요?\n모든 세트를 끝내지 못한 학생은 끝낸 세트까지만 점수를 받아요."
+      : T.room && T.room.game === "code"
+        ? "지금 라운드를 끝낼까요?\n다 풀지 못한 학생은 지금까지 푼 문제 수만큼 점수를 받아요."
       : "지금 라운드를 끝낼까요?\n아직 제출하지 않은 학생은 0점이에요.";
   if (await confirmBox(msg, "끝내기")) endRound();
 });
 $("answerBtn").addEventListener("click", () => {
   const r = T.room;
-  if (r && (r.game === "cube" || r.game === "sym" || r.game === "spot" || r.game === "flags")) { T.answer = !T.answer; renderTeacher(); return; }
+  if (r && (r.game === "cube" || r.game === "sym" || r.game === "spot" || r.game === "flags" || r.game === "code")) { T.answer = !T.answer; renderTeacher(); return; }
   if (!r || !r.puzzle) return;
   const ans = answerOf(r);
   if (!ans) return toast("이 라운드의 정답을 찾을 수 없어요.");

@@ -753,3 +753,47 @@ body.st-playing #flagsArea .flag-one { width: min(90vw, calc((100 * var(--vh) - 
   body.st-playing #flagsArea .flag-grid { width: min(97vw, calc((100 * var(--vh) - 290px) * 1.05)); }
   .flag-grid.small, .flag-grid.ex { grid-template-columns: repeat(5, 1fr); width: 100%; }
 }
+
+/* ===== 비밀 코드 ===== */
+.cd-play { width: 100%; display: flex; flex-direction: column; align-items: center; }
+.cd-board { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 1.35fr); gap: 14px; align-items: start; width: min(98vw, 1120px); }
+.cd-clues { background: #fff; border: 2.5px solid var(--line); border-radius: 16px; padding: 10px 14px; }
+.cd-clues h4 { margin: 0 0 8px; font-family: "Jua"; font-size: 1.2rem; }
+.cd-clues h4 small { font-family: inherit; font-size: .8rem; color: var(--muted); font-weight: 600; }
+.cd-clues ol { margin: 0; padding-left: 24px; display: flex; flex-direction: column; gap: 8px; font-size: 1.08rem; line-height: 1.45; }
+.cd-clues li b { color: #1d4ed8; }
+.cd-clues li i { font-style: normal; font-weight: 900; margin-right: 6px; }
+.cd-clues li i.ok { color: #16a34a; } .cd-clues li i.bad { color: #dc2626; }
+.cd-counts { margin-top: 10px; padding-top: 8px; border-top: 2px dashed var(--line); font-size: .92rem; color: #475569; display: flex; flex-direction: column; gap: 4px; }
+.cd-counts div { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.cd-counts em { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--cc); margin-right: 3px; vertical-align: -1px; }
+.cd-right { display: flex; flex-direction: column; gap: 10px; }
+.cd-cards { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.cd-cards.c12 { grid-template-columns: repeat(6, 1fr); }
+.cd-cards.c16 { grid-template-columns: repeat(8, 1fr); }
+.cd-card { aspect-ratio: 4 / 5; border: 3px solid #e2e8f0; border-radius: 12px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 2px; cursor: pointer; font-family: inherit; transition: transform .1s; }
+.cd-card b { font-size: 1.05rem; color: #334155; line-height: 1; }
+.cd-card i { font-style: normal; color: var(--cc); font-size: 1.9rem; line-height: 1.05; }
+.cd-card small { font-weight: 800; color: #64748b; font-size: .9rem; line-height: 1; }
+.cd-card.on { border-color: #2563eb; background: #dbeafe; transform: translateY(-3px); box-shadow: 0 4px 0 #93c5fd; }
+.cd-card.x { opacity: .25; }
+.cd-card.ans { border-color: #16a34a; background: #dcfce7; opacity: 1; }
+.cd-board.locked .cd-card { cursor: default; transform: none; box-shadow: none; }
+.cd-slots { display: flex; gap: 8px; align-items: center; justify-content: center; font-family: "Jua"; }
+.cd-slots > span:first-child { margin-right: 4px; color: var(--muted); }
+.cd-slot { width: 46px; height: 54px; border: 3px dashed #94a3b8; border-radius: 12px; display: grid; place-items: center; font-size: 1.6rem; color: #94a3b8; background: #fff; }
+.cd-slot.on { border-style: solid; border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
+#cdMode.on, #cxMode.on { background: #fee2e2; border-color: #fca5a5; }
+.cd-rev h4 { margin: 4px 0 8px; font-family: "Jua"; font-size: 1.1rem; }
+.flags-ans .cd-board { width: 100%; grid-template-columns: 1fr; }
+.flags-ans .cd-clues ol { font-size: .95rem; }
+.flags-ans .cd-card i { font-size: 1.3rem; }
+.ex-code { width: min(820px, 100%); }
+.ex-code .cd-board { width: 100%; grid-template-columns: 1fr 1.3fr; gap: 10px; }
+.ex-code .cd-clues ol { font-size: .95rem; }
+.ex-code .cd-card i { font-size: 1.4rem; }
+#codePractice .practice-card { max-width: min(1140px, 96vw); width: 96vw; align-items: center; }
+@media (max-width: 760px) { .cd-board, .ex-code .cd-board { grid-template-columns: 1fr; } .cd-cards { grid-template-columns: repeat(6, 1fr); } }
+@media (orientation: portrait) and (min-width: 600px) { .cd-board { grid-template-columns: 1fr; width: min(96vw, 760px); } }
+.practice-card .cd-board { width: 100%; }
+.practice-card .cd-cards.c12 { max-width: 560px; justify-self: center; width: 100%; }
