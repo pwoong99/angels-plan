@@ -6,19 +6,19 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.41";
-import { PRACTICE } from "./practice.js?v=v1.41";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.41";
-import * as WG from "./wallgo.js?v=v1.41";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.41";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.41";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.41";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.41";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.41";
-import { CODE_POOL } from "./code_pool.js?v=v1.41";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.41";
+import { PUZZLES } from "./puzzles.js?v=v1.42";
+import { PRACTICE } from "./practice.js?v=v1.42";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.42";
+import * as WG from "./wallgo.js?v=v1.42";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.42";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.42";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.42";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.42";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.42";
+import { CODE_POOL } from "./code_pool.js?v=v1.42";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.42";
 
-const VERSION = "v1.41";
+const VERSION = "v1.42";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -869,6 +869,7 @@ async function joinStudent(code, name) {
   await syncClock(pRef, "lastSeen");
   localStorage.setItem("angel_student", JSON.stringify({ code, name }));
 
+  watchPlayers(false); peerAsked.clear();
   Object.assign(ST, { code, name, roomRef, pRef, room: null, me: null, players: [], round: null, joined: false, match: null, matchId: null });
   $("stName").textContent = name;
   $("stRoom").textContent = `방 ${code}`;
@@ -888,10 +889,7 @@ async function joinStudent(code, name) {
     watchMatch();
     renderStudent();
   }));
-  ST.unsubs.push(onSnapshot(collection(db, "rooms", code, "players"), (qs) => {
-    ST.players = qs.docs.map((d) => ({ id: d.id, ...d.data() }));
-    renderStudentRank();
-  }));
+  // 친구들 목록(순위)은 대기 화면·라운드가 끝났을 때만 지켜봄 → watchPlayers (renderStudent에서 켜고 끔)
   clearInterval(ST.tick);
   ST.tick = setInterval(studentTick, 250);
 }
@@ -908,8 +906,32 @@ function watchMatch() {
   ST.matchUnsub = onSnapshot(ST.matchRef, (s) => { ST.match = s.exists() ? s.data() : null; renderStudent(); });
 }
 
+// 친구들(players) 구독: 게임 중에는 끊어서, 친구가 저장할 때마다 반 전체가 읽기를 쓰지 않게 함
+// (켜 두면 한 명이 저장할 때마다 방 인원 수만큼 읽기가 생겨 무료 한도를 금방 씀)
+// 게임 중에는 마지막으로 받은 목록을 그대로 두고, 벽바둑 상대 정보는 필요할 때 한 번만 읽음
+function watchPlayers(on) {
+  if (on && !ST.playersUnsub && ST.code) {
+    ST.playersUnsub = onSnapshot(collection(db, "rooms", ST.code, "players"), (qs) => {
+      ST.players = qs.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderStudentRank();
+    });
+  } else if (!on && ST.playersUnsub) { ST.playersUnsub(); ST.playersUnsub = null; }
+}
+const peerAsked = new Set();
+function fetchPeer(nm) {
+  if (!nm || peerAsked.has(nm) || !ST.code) return;
+  peerAsked.add(nm);
+  getDoc(doc(db, "rooms", ST.code, "players", nm)).then((s) => {
+    if (!s.exists()) return;
+    const p = { id: s.id, ...s.data() }, i = ST.players.findIndex((x) => x.id === p.id);
+    if (i >= 0) ST.players[i] = p; else ST.players.push(p);
+    renderStudent();
+  }).catch(() => {});
+}
+
 function leaveStudent(msg) {
   ST.unsubs.forEach((u) => u()); ST.unsubs = [];
+  watchPlayers(false); peerAsked.clear();
   if (ST.matchUnsub) { ST.matchUnsub(); ST.matchUnsub = null; }
   ST.matchId = null;
   clearInterval(ST.tick); clearTimeout(ST.saveTimer);
@@ -954,6 +976,7 @@ function renderStudent() {
 
   applyGameOn(r);
   const playing = r.status === "playing";
+  watchPlayers(!playing);
   const res = me.result && me.result.round === r.round ? me.result : null;
   if (!res && celebrated !== null && celebrated !== r.round) porongFace("wave");
   $("stGame").classList.toggle("hidden", !playing);
@@ -1094,7 +1117,7 @@ function renderStudentWallgo(r, me, res) {
   if (!m) { status.textContent = "대결 준비 중…"; return; }
   const side = mt.side, sides = WG.sidesOf(m);
   vs.innerHTML = sides.map((sd) => {
-    const nm = m[sd], p = sd === side ? me : (ST.players.find((x) => x.id === nm) || { name: nm });
+    const nm = m[sd], p = sd === side ? me : (ST.players.find((x) => x.id === nm) || (fetchPeer(nm), { name: nm }));
     const turn = m.phase !== "done" && m.turn === sd ? " turn" : "";
     return `<span class="vs-one${turn}"><span class="vs-av">${avHTML(p)}</span><span class="wg-tag side-${sd}">${sd === side ? "나 " : ""}${esc(nm)}</span></span>`;
   }).join(`<b class="vs-x">VS</b>`);
