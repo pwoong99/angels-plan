@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>😇</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.43">
+<link rel="stylesheet" href="style.css?v=v1.44">
 </head>
 <body>
 
@@ -132,15 +132,31 @@
       </div>
     </div>
     <div class="lobby-grid">
-      <div class="card my-angel">
-        <h3 id="stAngelTitle">😇 나의 천사</h3>
-        <div class="my-angel-row">
-          <div class="my-angel-av" id="stAv"></div>
-          <div class="my-angel-info">
-            <b id="stWingName">새싹 날개</b>
-            <div class="wing-bar"><i id="stWingBar"></i></div>
-            <small id="stWingNext"></small>
-            <button class="btn sun small" id="avEditBtn">🎨 캐릭터 꾸미기</button>
+      <div class="lobby-side">
+        <div class="card my-angel">
+          <h3 id="stAngelTitle">😇 나의 천사</h3>
+          <div class="my-angel-row">
+            <div class="my-angel-av" id="stAv"></div>
+            <div class="my-angel-info">
+              <b id="stWingName">새싹 날개</b>
+              <div class="wing-bar"><i id="stWingBar"></i></div>
+              <small id="stWingNext"></small>
+              <button class="btn sun small" id="avEditBtn">🎨 캐릭터 꾸미기</button>
+            </div>
+          </div>
+        </div>
+        <div class="card how-card">
+          <h3>📖 게임 방법</h3>
+          <p class="hint">궁금한 게임을 누르면 안내 천사가 그림으로 알려 줘요.</p>
+          <div class="how-btns">
+            <button class="btn ghost how-btn" data-how="fence">🧩 울타리치기 방법</button>
+            <button class="btn ghost how-btn" data-how="wallgo">🧱 벽바둑 1 방법</button>
+            <button class="btn ghost how-btn" data-how="wallgo2">🔷 벽바둑 2 방법</button>
+            <button class="btn ghost how-btn" data-how="cube">🧊 큐브 세기 방법</button>
+            <button class="btn ghost how-btn" data-how="sym">🦋 대칭 퍼즐 방법</button>
+            <button class="btn ghost how-btn" data-how="spot">🔍 달라진 그림 찾기 방법</button>
+            <button class="btn ghost how-btn" data-how="flags">🚩 만국기 방법</button>
+            <button class="btn ghost how-btn" data-how="code">🔐 비밀 코드 방법</button>
           </div>
         </div>
       </div>
@@ -160,20 +176,6 @@
       <div class="card" id="stTeamCard" hidden>
         <h3>🚩 팀 순위 <small class="sub-note">(팀원 점수 평균)</small></h3>
         <ol id="stTeamList" class="rank-list"></ol>
-      </div>
-      <div class="card how-card">
-        <h3>📖 게임 방법</h3>
-        <p class="hint">궁금한 게임을 누르면 안내 천사가 그림으로 알려 줘요.</p>
-        <div class="how-btns">
-          <button class="btn ghost how-btn" data-how="fence">🧩 울타리치기 방법</button>
-          <button class="btn ghost how-btn" data-how="wallgo">🧱 벽바둑 1 방법</button>
-          <button class="btn ghost how-btn" data-how="wallgo2">🔷 벽바둑 2 방법</button>
-          <button class="btn ghost how-btn" data-how="cube">🧊 큐브 세기 방법</button>
-          <button class="btn ghost how-btn" data-how="sym">🦋 대칭 퍼즐 방법</button>
-          <button class="btn ghost how-btn" data-how="spot">🔍 달라진 그림 찾기 방법</button>
-          <button class="btn ghost how-btn" data-how="flags">🚩 만국기 방법</button>
-          <button class="btn ghost how-btn" data-how="code">🔐 비밀 코드 방법</button>
-        </div>
       </div>
     </div>
   </div>
@@ -705,6 +707,6 @@
 <div id="toast" class="toast"></div>
 <div id="updBar" class="upd-bar hidden"><span id="updText"></span><button class="btn primary small" id="updBtn">지금 새로고침</button></div>
 
-<script type="module" src="app.js?v=v1.43"></script>
+<script type="module" src="app.js?v=v1.44"></script>
 </body>
 </html>

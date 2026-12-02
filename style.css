@@ -124,6 +124,8 @@ h3 { margin: 0 0 10px; font-size: 1.2rem; }
 .wait-card { text-align: center; }
 .wait-mascot { display: flex; align-items: center; justify-content: center; gap: 14px; text-align: left; }
 .lobby-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+/* 왼쪽 칸: 나의 천사 아래에 게임 방법을 바로 붙여서 빈 공간 없이 */
+.lobby-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .rules ul { margin: 0; padding-left: 20px; line-height: 1.75; }
 .result { padding: 10px 0 0; }
 .result .big { font-size: 2.3rem; margin-bottom: 2px; }
