@@ -6,19 +6,19 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.45";
-import { PRACTICE } from "./practice.js?v=v1.45";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.45";
-import * as WG from "./wallgo.js?v=v1.45";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.45";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.45";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.45";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.45";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.45";
-import { CODE_POOL } from "./code_pool.js?v=v1.45";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.45";
+import { PUZZLES } from "./puzzles.js?v=v1.5";
+import { PRACTICE } from "./practice.js?v=v1.5";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.5";
+import * as WG from "./wallgo.js?v=v1.5";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.5";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.5";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.5";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.5";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.5";
+import { CODE_POOL } from "./code_pool.js?v=v1.5";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.5";
 
-const VERSION = "v1.45";
+const VERSION = "v1.5";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -37,15 +37,22 @@ const GAMES = {
   fence: { name: "울타리치기", icon: "🧩", desc: "숫자를 보고 하나의 닫힌 울타리 완성하기 · 개인전", team: false },
   wallgo: { name: "벽바둑 1", icon: "🧱", desc: "2~4명이 한 조로 대결 · 벽을 세워 내 땅 넓히기", team: false },
   wallgo2: { name: "벽바둑 2", icon: "🔷", desc: "벽바둑에 네모 말(곧게 1~2칸)·동그라미 말(ㄱ자로 꼭 2칸)이 생겼어요 · 2~4명", team: false },
-  sym: { name: "대칭 퍼즐", icon: "🦋", desc: "조각을 옮기고 돌려서 선대칭 모양 만들기 · 개인전 · 먼저 완성할수록 높은 등수", team: false },
+  sym: { name: "대칭 퍼즐", icon: "🦋", desc: "조각을 옮기고 돌려서 선대칭 모양 만들기 · 개인전", team: false },
   cube: { name: "큐브 세기", icon: "🧊", desc: "쌓인 큐브가 모두 몇 개인지 빨리 세기 · 개인전 · 한 판 5문제", team: false },
   flags: { name: "만국기", icon: "🚩", desc: "국기 10개를 1.5초씩 3번 보고 외운 뒤, 보기 20개 중 앞에서 본 국기 5개 고르기 · 개인전 · 모두 함께 시작 · 문제는 학생마다 다름 · 세트마다 맞힌 개수만큼 점수", team: false },
   code: { name: "비밀 코드", icon: "🔐", desc: "단서를 보고 카드 중 비밀 코드 카드를 찾아내기 · 개인전 · 문제는 학생마다 다름 · 승부가 아니라 시간 안에 푼 문제 수만큼 점수", team: false },
-  spot: { name: "달라진 그림 찾기", icon: "🔍", desc: "원래 그림을 외운 뒤, 사라지고 나온 바뀐 그림에서 바뀐 곳 찾기 · 개인전 · 다 찾으면 빨리 찾은 순서로 등수", team: false }
+  spot: { name: "달라진 그림 찾기", icon: "🔍", desc: "원래 그림을 외운 뒤, 사라지고 나온 바뀐 그림에서 바뀐 곳 찾기 · 개인전 · 찾은 만큼 점수", team: false }
 };
 // 만국기: 단계 = 비슷한 국기를 섞는 정도(1 적게 · 2 보통 · 3 많이), 세트 수·국기 하나 보는 시간·보여 주는 횟수는 선생님이 정함
 // 데블스 플랜 규칙: 국기 10개를 1.5초씩, 같은 순서로 3번 보여 줌. 모두 같은 시각에 함께 진행, 문제는 학생마다 다름(같은 단계)
-const FLAG_MULT = [0.8, 1, 1.3];
+// 배율(다른 게임처럼 ×0.6 ~ ×1.5): 비슷한 국기 정도 + 국기 하나를 보는 시간(초 × 횟수)이 짧을수록 더 어려움
+//   기본 설정(보통 · 1.5초 × 3번 = 4.5초) = ×1
+const FLAG_TRAP_MULT = [0.8, 1, 1.2];
+function flagMult(F) {
+  const see = (F.sec || 1.5) * (F.reps || 3);
+  const add = see <= 1.5 ? 0.3 : see <= 3 ? 0.15 : see <= 4.5 ? 0 : see <= 6 ? -0.1 : -0.2;
+  return Math.round(Math.min(1.5, Math.max(0.6, (FLAG_TRAP_MULT[(F.trap || 2) - 1] || 1) + add)) * 10) / 10;
+}
 const DEFAULT_FLAGCFG = { n: 3, sec: 1.5, reps: 3, pick: 60, trap: 2 };
 // 고르는 시간 글자: 90 → "1분 30초"
 const pickLabel = (t) => { const m = Math.floor(t / 60), x = t % 60; return (m ? `${m}분` : "") + (m && x ? " " : "") + (x ? `${x}초` : ""); };
@@ -99,7 +106,7 @@ function flagReviewHTML(set, picks, i) {
 }
 
 // 비밀 코드: 5단계(연습 1·2 + 1~3단계), 문제 수·한 문제 시간은 선생님이 정함. 문제는 학생마다 다름(같은 단계)
-// 승부가 아니라 시간 안에 푼 문제 수만큼 점수: 모두 풀면 (기본 + 보너스) × 배율, 일부만 풀면 그 비율만큼
+// 승부가 아니라 시간 안에 푼 문제 수만큼 점수: 모두 풀면 기본 × 배율, 일부만 풀면 그 비율만큼
 const CODE_MULT = [0.6, 0.7, 0.9, 1.2, 1.5];
 const DEFAULT_CODECFG = { lv: 3, n: 2, sec: 180 };
 const CODE_WRONG_WAIT = 10;   // 틀리면 10초 동안 다시 낼 수 없음
@@ -204,22 +211,23 @@ const cubeInfo = (lv) => { const L = CUBES[lv - 1] || CUBES[0]; return { name: L
 const cubeLabel = (lv) => { const i = cubeInfo(lv); return `${i.name} · ${i.size} 바닥 · 최대 ${i.max}층`; };
 // 울타리치기 단계: 연습1·연습2(3×3) → 1~8단계(4×4~7×7)
 const DEFAULT_TIMES = [60, 90, 120, 120, 180, 180, 240, 240, 360, 360];
-// 울타리치기 점수: 맞히면 기본 점수 + 빠른 순서 보너스(1등 +top … top등 +1), 단계 배율을 곱함
-const DEFAULT_PTS = { base: 15, top: 5, mult: true, part: 2 };
-// ===== 점수 기준 (모든 게임을 비슷한 크기로 맞춤, 보통 단계 1등 ≈ 20점) =====
-// 혼자 푸는 게임(울타리치기·큐브 세기·대칭 퍼즐): 정답 기본 15 + 빠른 순서 보너스(1등 +5 … 5등 +1) × 단계 배율
-//   틀리거나 시간 초과여도 참여 점수 2점. 단계 배율은 ×0.6 ~ ×1.5로 좁혀서 한 게임만 점수가 튀지 않게 함
+// ===== 점수 기준 (모든 게임을 비슷한 크기로 맞춤) =====
+// 혼자 푸는 게임: 시간 안에 다 맞히면 기본 15 × 단계 배율. 빨리 낸 순서로 더 주는 보너스는 없음(모두 같은 점수)
+//   일부만 맞히는 게임(큐브 세기·달라진 그림 찾기·만국기·비밀 코드)은 기본 × 맞힌 비율 × 배율
+//   이번 판에 참여한 학생(진행 기록이 있는 학생)은 틀리거나 시간 초과여도 참여 점수 2점, 참여하지 않으면 0점
+//   단계 배율은 ×0.6 ~ ×1.5로 좁혀서 한 게임만 점수가 튀지 않게 함
+const DEFAULT_PTS = { base: 15, mult: true, part: 2 };
 // 대결 게임(벽바둑 1·2): 1등 20 · 중간/무승부 12 · 꼴찌 5
 const LEVEL_MULT = [0.6, 0.6, 0.8, 0.8, 1, 1, 1.2, 1.2, 1.5, 1.5];
 const PTS_V = 2;   // 점수 기준 판. 예전 판으로 저장된 방 설정은 무시하고 새 기본값을 씀
 // 대칭 퍼즐은 8단계라 배율표가 따로 있음
 const SYM_MULT = [0.6, 0.6, 0.8, 1, 1, 1.2, 1.2, 1.5];
-const multOf = (game, level) => (game === "sym" ? SYM_MULT : game === "spot" ? SPOT_MULT : game === "flags" ? FLAG_MULT : game === "code" ? CODE_MULT : LEVEL_MULT)[level - 1] || 1;
-function calcPoints(P, rank, level, game = "fence") {
-  const bonus = Math.max(0, P.top - (rank - 1));
-  const m = P.mult ? multOf(game, level) : 1;
-  return Math.round((P.base + bonus) * m);
-}
+const multOf = (game, level) => (game === "sym" ? SYM_MULT : game === "spot" ? SPOT_MULT : game === "code" ? CODE_MULT : LEVEL_MULT)[level - 1] || 1;
+// 점수 = 기본 점수 × 맞힌 비율 × 배율 (다 맞히면 비율 1). 배율은 게임 단계로 정하고, 만국기는 설정(flagMult)으로 정함
+function calcPoints(P, ratio, m) { return Math.round(P.base * ratio * (P.mult ? m : 1)); }
+const gameMult = (r) => (r.game === "flags" ? flagMult(flagCfgOf(r)) : multOf(r.game, r.level));
+// 이번 판에 참여했는지: 제출했거나 진행 기록(edges가 "라운드:"로 시작)이 있으면 참여
+const joinedRound = (p, round) => !!((p.sub && p.sub.round === round) || (typeof p.edges === "string" && p.edges.startsWith(round + ":")));
 // 벽바둑 점수와 한 수 시간
 const DEFAULT_WG = { win: 20, draw: 12, lose: 5 };
 const DEFAULT_TURN = 30;
@@ -364,9 +372,10 @@ function resultText(res) {
     if (res.outcome === "draw") return { ok: true, big: `🤝 무승부${sc}`, sm: `${esc(res.vs || "")}와 비겼어요 · +${res.points}점` };
     return { ok: false, big: `😢 아쉽게 졌어요${sc}`, sm: `${esc(res.vs || "")}에게 졌지만 참여 점수 +${res.points}점` };
   }
+  if (res.reason === "absent") return { ok: false, big: "🙋 이번 판은 참여하지 않았어요", sm: "다음 판에 함께해요!" };
   if (res.game === "flags") {
-    if (res.correct) return { ok: true, big: `🎉 ${res.total}개 모두 맞혔어요! ${res.rank}등`, sm: `+${res.points}점을 얻었어요` };
-    if (res.n > 0) return { ok: true, big: `👍 ${res.total}개 중 ${res.n}개 맞혔어요`, sm: `+${res.points}점 · 모두 맞히면 빠른 순서 보너스도 받아요` };
+    if (res.correct) return { ok: true, big: `🎉 ${res.total}개 모두 맞혔어요!`, sm: `+${res.points}점을 얻었어요` };
+    if (res.n > 0) return { ok: true, big: `👍 ${res.total}개 중 ${res.n}개 맞혔어요`, sm: `+${res.points}점 · 맞힌 개수만큼 점수를 받아요` };
     return { ok: false, big: "⏰ 시간 종료", sm: `맞힌 국기가 없어요 · 참여 점수 +${res.points || 0}점` };
   }
   if (res.game === "code") {
@@ -375,17 +384,17 @@ function resultText(res) {
     return { ok: false, big: "⏰ 시간 종료", sm: `푼 문제가 없어요 · 참여 점수 +${res.points || 0}점` };
   }
   if (res.game === "spot") {
-    if (res.correct) return { ok: true, big: `🎉 ${res.total}곳 모두 찾았어요! ${res.rank}등`, sm: `+${res.points}점을 얻었어요` };
-    if (res.n > 0) return { ok: true, big: `👍 ${res.total}곳 중 ${res.n}곳 찾았어요`, sm: `+${res.points}점 · 다 찾으면 빠른 순서 보너스도 받아요` };
+    if (res.correct) return { ok: true, big: `🎉 ${res.total}곳 모두 찾았어요!`, sm: `+${res.points}점을 얻었어요` };
+    if (res.n > 0) return { ok: true, big: `👍 ${res.total}곳 중 ${res.n}곳 찾았어요`, sm: `+${res.points}점 · 찾은 만큼 점수를 받아요` };
     return { ok: false, big: "⏰ 시간 종료", sm: `다른 곳을 찾지 못했어요 · 참여 점수 +${res.points || 0}점` };
   }
   if (res.game === "cube") {
-    if (res.correct) return { ok: true, big: `🎉 ${res.total}문제 모두 정답! ${res.rank}등`, sm: `+${res.points}점을 얻었어요` };
+    if (res.correct) return { ok: true, big: `🎉 ${res.total}문제 모두 정답!`, sm: `+${res.points}점을 얻었어요` };
     if (res.reason === "timeout") return { ok: false, big: "⏰ 시간 초과", sm: `시간 안에 답을 하나도 내지 못했어요 · 참여 점수 +${res.points || 0}점` };
-    if (res.n > 0) return { ok: true, big: `👍 ${res.total}문제 중 ${res.n}개 정답`, sm: `+${res.points}점 · 다 맞히면 빠른 순서 보너스도 받아요` };
+    if (res.n > 0) return { ok: true, big: `👍 ${res.total}문제 중 ${res.n}개 정답`, sm: `+${res.points}점 · 맞힌 만큼 점수를 받아요` };
     return { ok: false, big: "😢 맞힌 문제가 없어요", sm: `보이지 않는 아래쪽 큐브도 세어 봐요 · 참여 점수 +${res.points || 0}점` };
   }
-  if (res.correct) return { ok: true, big: `🎉 정답! ${res.rank}등`, sm: `+${res.points}점을 얻었어요` };
+  if (res.correct) return { ok: true, big: "🎉 정답!", sm: `+${res.points}점을 얻었어요` };
   const pp = res.points ? ` · 참여 점수 +${res.points}점` : "";
   if (res.reason === "late") return { ok: false, big: "⏰ 시간 초과", sm: "제한 시간이 지난 뒤에 제출됐어요" + pp };
   if (res.reason === "timeout") return { ok: false, big: "⏰ 시간 초과", sm: "시간 안에 제출하지 못했어요" + pp };
@@ -537,8 +546,8 @@ const EXPLAIN = {
       } },
     { title: "하나로 닫힌 울타리", text: "울타리는 끊기지 않고 하나로 닫혀야 해요.\n두 개로 나뉘면 안 되고, 모든 점을 쓸 필요는 없어요.", show: () => fenceShow(FENCE_DEMO.ans, { fill: true }) },
     { title: "울타리 치는 법", text: "점과 점 사이를 톡 누르거나, 점을 따라 쭉 그어요.\n[지우기]를 켜고 울타리를 누르면 지워져요.", show: () => fenceShow(new Set([...FENCE_DEMO.ans].slice(0, Math.ceil(FENCE_DEMO.ans.size / 2)))) },
-    { title: "점수", text: "제출은 딱 한 번! 틀리면 0점이에요.\n맞히면 기본 점수, 빨리 맞힐수록 보너스, 어려운 단계일수록 점수가 커져요.",
-      show: (r) => { noBoard(); const P = roomPts(r); return pill(`맞히면 ${P.base}점`, "g") + pill(`1등 +${P.top} … ${P.top}등 +1`, "y") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음", "p") + pill(`틀려도 참여 ${P.part}점`); } }
+    { title: "점수", text: "제출은 딱 한 번! 시간 안에 맞히면 모두 같은 점수예요. 빨리 낸다고 더 주지 않으니 차분히 확인하고 내요.\n어려운 단계일수록 점수가 커져요.",
+      show: (r) => { noBoard(); const P = roomPts(r); return pill(`맞히면 ${P.base}점`, "g") + pill("빨리 내도 점수는 같아요", "y") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음", "p") + pill(`틀려도 참여 ${P.part}점`); } }
   ],
   wallgo: [
     { title: "🧱 벽바둑 1이란?", text: "친구들과 2~4명이 겨루는 땅따먹기 게임이에요. 7×7 판을 써요.\n2명이면 말 4개씩, 3~4명이면 말 2개씩!", show: () => wallShow(WG_DEMO.init) },
@@ -568,8 +577,8 @@ const EXPLAIN = {
     { title: "🦋 대칭 퍼즐이란?", text: "흩어진 조각들을 모아서 선대칭 모양을 만드는 퍼즐이에요.\n선대칭: 한 줄을 따라 접으면 양쪽이 꼭 겹치는 모양!", show: () => symShow(false) },
     { title: "옮기고 돌리기", text: "조각을 손가락으로 끌면 옮겨져요.\n조각을 한 번 톡 누르면 오른쪽으로 90° 돌아가요. (뒤집기는 안 돼요)", show: () => { symShow(false); return pill("끌기 = 옮기기", "y") + pill("톡 = 돌리기", "g"); } },
     { title: "완성하면 저절로 제출!", text: "조각을 모두 겹치지 않게 붙여서 선대칭 모양을 만들면 바로 제출돼요.\n대칭축은 세로·가로·대각선 어느 쪽이든 괜찮아요. 정답 모양이 여러 개일 수도 있어요!", show: () => { symShow(true); return pill("점선 = 대칭축", "p"); } },
-    { title: "점수", text: "먼저 완성할수록 높은 등수!\n어려운 단계일수록 점수가 커져요.",
-      show: (r) => { noBoard(); const P = roomPts(r); return pill(`완성 ${P.base}점`, "g") + pill(`1등 +${P.top} … ${P.top}등 +1`, "y") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음") + pill(`틀려도 참여 ${P.part}점`); } }
+    { title: "점수", text: "시간 안에 완성하면 모두 같은 점수예요!\n어려운 단계일수록 점수가 커져요.",
+      show: (r) => { noBoard(); const P = roomPts(r); return pill(`완성 ${P.base}점`, "g") + pill("빨리 해도 점수는 같아요", "y") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음") + pill(`틀려도 참여 ${P.part}점`); } }
   ],
   flags: [
     { title: "🚩 만국기란?", text: "국기 10개가 1.5초씩 하나씩 나와요. 같은 순서로 3번 보여 줄 테니 잘 외워 두세요!\n그다음 국기 20개가 한꺼번에 나오면, 그중 앞에서 본 국기 5개를 골라요.", show: () => flagShow("one") + pill("① 👀 10개 × 1.5초 × 3번", "y") },
@@ -577,8 +586,8 @@ const EXPLAIN = {
       show: () => flagShow("pick") + pill("② 🔎 5개 고르기", "y") + pill("다시 누르면 취소") },
     { title: "😈 비슷한 국기 조심!", text: "색과 줄무늬가 비슷한 국기가 섞여 나와요. 이탈리아와 아일랜드, 코트디부아르처럼요!\n색의 순서와 가운데 무늬까지 꼼꼼히 외워야 해요.", show: () => flagShow("grid") + pill("비슷한 국기 = 함정", "p") },
     { title: "다 함께 시작!", text: "선생님이 스타트하면 10초 뒤에 모두 함께 1세트가 시작되고, 다음 세트도 함께 넘어가요.\n국기는 친구마다 달라요. 옆 친구 화면을 봐도 소용없어요!\n세트마다 맞힌 개수가 점수예요(최대 5점).", show: () => flagShow("table") + pill("세트 점수 = 맞힌 개수", "g") },
-    { title: "점수", text: "마지막 세트가 끝나면 저절로 제출돼요. 전부 맞히면 마지막 세트를 빨리 결정한 순서대로 보너스!\n일부만 맞혀도 맞힌 개수만큼 점수를 받아요. 비슷한 국기가 많을수록 점수가 커져요.",
-      show: (r) => { const P = roomPts(r); flagShow("table"); return pill(`모두 맞히면 ${P.base}점`, "g") + pill(`1등 +${P.top} … ${P.top}등 +1`, "y") + pill("맞힌 개수만큼", "p") + pill(P.mult ? "비슷한 국기 많이 ×1.3" : "배율 없음"); } }
+    { title: "점수", text: "마지막 세트가 끝나면 저절로 제출돼요. 맞힌 국기 개수만큼 점수를 받아요.\n비슷한 국기가 많고, 국기를 보는 시간이 짧을수록 점수가 커져요.",
+      show: (r) => { const P = roomPts(r); flagShow("table"); const m = flagMult(flagCfgOf({ flags: (r && r.flagCfg) || (r && r.flags) })); return pill(`모두 맞히면 ${P.base}점`, "g") + pill("맞힌 개수만큼", "p") + pill(P.mult ? `이번 설정 ×${m}` : "배율 없음"); } }
   ],
   code: [
     { title: "🔐 비밀 코드란?", text: "카드마다 알파벳·숫자·색·모양이 있어요. 숫자는 알파벳 순서예요(A=1, B=2 …).\n단서를 모두 지키는 카드 몇 장이 비밀 코드예요. 단서를 보고 그 카드를 찾아내요!", show: () => codeShow() + pill("카드 = 알파벳 · 숫자 · 색 · 모양", "y") },
@@ -589,7 +598,7 @@ const EXPLAIN = {
     { title: "문제와 시간", text: "한 게임에 문제가 여러 개 나와요. 한 문제를 풀면 바로 다음 문제!\n문제는 친구마다 달라요. 옆 친구 화면을 봐도 소용없어요.",
       show: (r) => { noBoard(); const C = r && r.codeCfg ? { ...DEFAULT_CODECFG, ...r.codeCfg } : DEFAULT_CODECFG; return pill(`${C.n}문제`, "y") + pill(`한 문제 ${fmtTime(C.sec)} · 모두 ${fmtTime(C.n * C.sec)}`) + pill("문제는 친구마다 달라요", "p"); } },
     { title: "점수", text: "승부를 가리는 게임이 아니에요! 정해진 시간 안에 푼 문제 수만큼 점수를 받아요.\n어려운 단계일수록 점수가 커져요.",
-      show: (r) => { noBoard(); const P = roomPts(r); return pill(`모두 풀면 ${P.base + P.top}점`, "g") + pill("푼 문제 수만큼", "y") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음") + pill(`못 풀어도 참여 ${P.part}점`, "p"); } }
+      show: (r) => { noBoard(); const P = roomPts(r); return pill(`모두 풀면 ${P.base}점`, "g") + pill("푼 문제 수만큼", "y") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음") + pill(`못 풀어도 참여 ${P.part}점`, "p"); } }
   ],
   spot: [
     { title: "🔍 달라진 그림 찾기란?", text: "먼저 원래 그림을 잘 보고 외워요. 시간이 지나면 원래 그림은 사라져요!\n그다음 몇 곳이 바뀐 그림이 나오면, 외운 것과 달라진 곳을 모두 찾아요.", show: () => spotShow([], "orig") + pill("① 👀 외우기", "y") },
@@ -600,15 +609,15 @@ const EXPLAIN = {
     { title: "찾으면 톡!", text: "원래 그림은 사라지고 바뀐 그림만 나와요.\n외운 것과 달라진 곳을 톡 눌러요. 맞으면 ⭕, 틀리면 ✕!\n기회를 다 쓰거나 모두 찾으면 저절로 제출돼요.",
       show: () => spotShow([0, 1], "chg") + pill("② 🔍 찾기", "y") + pill("맞으면 ⭕", "g") + pill("틀리면 ✕ · 기회 −1", "p") },
     { title: "🔍 크게 보기", text: "작은 곳이 잘 안 보이면 [🔍 크게]를 눌러요.\n크게 본 채로 그림을 끌면 둘러볼 수 있어요.", show: () => spotShow([], "chg") + pill("🔍 크게 / 작게", "y") + pill("끌기 = 둘러보기") },
-    { title: "점수", text: "바뀐 곳을 모두 찾으면 저절로 제출! 먼저 찾을수록 높은 등수예요.\n일부만 찾아도 찾은 만큼 점수를 받아요. ⭐가 많고 어려운 단계일수록 점수가 커져요.",
-      show: (r) => { const P = roomPts(r); return spotShow([0, 1, 2, 3, 4], "both") + pill(`모두 찾으면 ${P.base}점`, "g") + pill(`1등 +${P.top} … ${P.top}등 +1`, "y") + pill("일부만 찾으면 찾은 만큼", "p") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음"); } }
+    { title: "점수", text: "바뀐 곳을 모두 찾으면 저절로 제출! 시간 안에 찾으면 빨리 찾아도 늦게 찾아도 같은 점수예요.\n일부만 찾아도 찾은 만큼 점수를 받아요. ⭐가 많고 어려운 단계일수록 점수가 커져요.",
+      show: (r) => { const P = roomPts(r); return spotShow([0, 1, 2, 3, 4], "both") + pill(`모두 찾으면 ${P.base}점`, "g") + pill("일부만 찾으면 찾은 만큼", "p") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음"); } }
   ],
   cube: [
     { title: "🧊 큐브 세기란?", text: "쌓여 있는 큐브가 모두 몇 개인지 세는 게임이에요.\n한 판에 5문제! 정확하게, 그리고 빠르게 세어 봐요.", show: () => cubeShow(false) },
     { title: "보이지 않는 큐브도 세요", text: "큐브는 공중에 떠 있지 않아요. 위에 큐브가 보이면 그 아래에도 큐브가 있어요.\n칸마다 몇 층인지 세어서 모두 더하면 돼요!", show: () => { cubeShow(true); return pill(`이 모양은 모두 ${cubeCount(CUBE_DEMO.key)}개`, "g"); } },
     { title: "답 입력하기", text: "숫자 버튼으로 개수를 누르고 [확인]을 눌러요.\n확인하면 바로 다음 문제로 넘어가고, 앞 문제는 고칠 수 없어요.", show: () => { cubeShow(false); return pill("숫자 누르기 → 확인", "y") + pill("⌫ 로 지우기"); } },
-    { title: "점수", text: "5문제를 모두 맞히면 기본 점수 + 빨리 끝낸 순서 보너스!\n일부만 맞혀도 맞힌 만큼 점수를 받아요. 어려운 단계일수록 점수가 커져요.",
-      show: (r) => { noBoard(); const P = roomPts(r); return pill(`모두 맞히면 ${P.base}점`, "g") + pill(`1등 +${P.top} … ${P.top}등 +1`, "y") + pill("일부만 맞히면 맞힌 만큼", "p") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음"); } }
+    { title: "점수", text: "5문제를 모두 맞히면 기본 점수! 빨리 끝내도 점수는 같으니 차분히 세어요.\n일부만 맞혀도 맞힌 만큼 점수를 받아요. 어려운 단계일수록 점수가 커져요.",
+      show: (r) => { noBoard(); const P = roomPts(r); return pill(`모두 맞히면 ${P.base}점`, "g") + pill("일부만 맞히면 맞힌 만큼", "p") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음"); } }
   ]
 };
 let exKey = null;
@@ -1539,6 +1548,11 @@ async function cdOpenCode() {
   if (!pz) return;
   if (CD.sel.length !== pz.pick) return toast(`카드 ${pz.pick}장을 골라 주세요.`);
   if (!codeCorrect(pz, CD.sel)) {
+    // 처음 틀렸을 때 한 번만 "이번 판 참여" 기록을 남김 → 못 풀어도 참여 점수를 받음
+    if (!(typeof me.edges === "string" && me.edges.startsWith(r.round + ":"))) {
+      ST.me = { ...me, edges: `${r.round}:${prog.join("/")}` };
+      updateDoc(ST.pRef, { edges: ST.me.edges }).catch(console.warn);
+    }
     CD.wait = now() + CODE_WRONG_WAIT * 1000;
     clearInterval(CD.timer);
     CD.timer = setInterval(() => { cdRedraw(); if (CD.wait <= now()) clearInterval(CD.timer); }, 500);
@@ -2164,7 +2178,7 @@ const ptimes = () => { const t = T.room && T.room.ptimes; return Array.isArray(t
 const roomPts = (r) => {
   const p = (r && r.ptsV === PTS_V && r.pts) || {};
   const n = (v, d) => (Number.isFinite(v) ? v : d);
-  return { base: n(p.base, DEFAULT_PTS.base), top: n(p.top, DEFAULT_PTS.top), mult: typeof p.mult === "boolean" ? p.mult : DEFAULT_PTS.mult, part: n(p.part, DEFAULT_PTS.part) };
+  return { base: n(p.base, DEFAULT_PTS.base), mult: typeof p.mult === "boolean" ? p.mult : DEFAULT_PTS.mult, part: n(p.part, DEFAULT_PTS.part) };
 };
 const roomWg = (r) => ({ ...DEFAULT_WG, ...((r && r.ptsV === PTS_V && r.wg) || {}) });
 const pts = () => roomPts(T.room);
@@ -2187,18 +2201,19 @@ function playerState(p, r) {
     if (m && m.phase === "done") return { cls: "wait", txt: "점수 계산 중…" };
     return { cls: "", txt: `⚔️ 대결 중`, solving: true };
   }
+  if (res && res !== "pending" && res.reason === "absent") return { cls: "", txt: "🙋 참여 안 함 · 0점", done: true };
   if (res && res !== "pending" && r.game !== "cube" && r.game !== "spot" && r.game !== "flags" && r.game !== "code") {
-    if (res.correct) return { cls: "ok", txt: `✅ ${res.rank}등 · +${res.points}점`, done: true, ok: true };
+    if (res.correct) return { cls: "ok", txt: `✅ 정답 · +${res.points}점`, done: true, ok: true };
     if (res.reason === "wrong") return { cls: "bad", txt: "❌ 오답", done: true, bad: true };
     return { cls: "bad", txt: "⏰ 시간 초과", done: true, late: true };
   }
   if (r.game === "cube" && res && res !== "pending") {
-    if (res.correct) return { cls: "ok", txt: `✅ ${res.total}/${res.total} · ${res.rank}등 · +${res.points}점`, done: true, ok: true };
+    if (res.correct) return { cls: "ok", txt: `✅ ${res.total}/${res.total} · +${res.points}점`, done: true, ok: true };
     if (res.reason === "timeout") return { cls: "bad", txt: "⏰ 시간 초과", done: true, late: true };
     return { cls: res.n ? "ok" : "bad", txt: `🟡 ${res.n}/${res.total} 정답 · +${res.points}점`, done: true, bad: !res.n };
   }
   if (r.game === "flags" && res && res !== "pending") {
-    if (res.correct) return { cls: "ok", txt: `✅ ${res.total}/${res.total} · ${res.rank}등 · +${res.points}점`, done: true, ok: true };
+    if (res.correct) return { cls: "ok", txt: `✅ ${res.total}/${res.total} · +${res.points}점`, done: true, ok: true };
     return { cls: res.n ? "ok" : "bad", txt: `🟡 ${res.n}/${res.total}개 · +${res.points}점`, done: true, bad: !res.n };
   }
   if (r.status === "playing" && r.game === "flags" && !(p.sub && p.sub.round === r.round)) {
@@ -2215,7 +2230,7 @@ function playerState(p, r) {
     return { cls: "", txt: `🔐 푸는 중 ${k}/${n}`, solving: true };
   }
   if (r.game === "spot" && res && res !== "pending") {
-    if (res.correct) return { cls: "ok", txt: `✅ ${res.total}/${res.total} · ${res.rank}등 · +${res.points}점`, done: true, ok: true };
+    if (res.correct) return { cls: "ok", txt: `✅ ${res.total}/${res.total} · +${res.points}점`, done: true, ok: true };
     return { cls: res.n ? "ok" : "bad", txt: `🟡 ${res.n}/${res.total}곳 · +${res.points}점`, done: true, bad: !res.n };
   }
   if (p.sub && p.sub.round === r.round) return { cls: "wait", txt: "📮 채점 중…" };
@@ -2261,8 +2276,9 @@ function renderTeacher() {
   $("fgSecLabel").textContent = `${FC.sec}초`;
   $("fgRepsLabel").textContent = `${FC.reps}번`;
   $("fgPickLabel").textContent = pickLabel(FC.pick);
-  $("fgTrapBtns").innerHTML = [1, 2, 3].map((t) => `<button class="level-btn ${t === FC.trap ? "active" : ""}" data-trap="${t}" ${playing ? "disabled" : ""}><b>비슷한 국기 ${TRAP_NAMES[t]}</b>${["", "엉뚱한 국기가 많아요", "절반쯤 비슷한 국기", "거의 다 비슷한 국기"][t]}${pts().mult ? `<br><small>×${FLAG_MULT[t - 1]}</small>` : ""}</button>`).join("");
+  $("fgTrapBtns").innerHTML = [1, 2, 3].map((t) => `<button class="level-btn ${t === FC.trap ? "active" : ""}" data-trap="${t}" ${playing ? "disabled" : ""}><b>비슷한 국기 ${TRAP_NAMES[t]}</b>${["", "엉뚱한 국기가 많아요", "절반쯤 비슷한 국기", "거의 다 비슷한 국기"][t]}</button>`).join("");
   ["fgNMinus", "fgNPlus", "fgSecMinus", "fgSecPlus", "fgRepsMinus", "fgRepsPlus", "fgPickMinus", "fgPickPlus"].forEach((id) => ($(id).disabled = playing));
+  $("fgMultNote").textContent = pts().mult ? `🎯 지금 설정의 점수 배율 ×${flagMult(FC)} (비슷한 국기가 많고 국기 보는 시간(초 × 횟수)이 짧을수록 커짐, ×0.6 ~ ×1.5)` : "";
   $("fgTimeNote").textContent = `한 게임 약 ${fmtTime(flagDuration(FC))} (준비 ${FLAG_LEAD}초 + 세트마다 국기 보기 ${Math.round(flagTimes(FC).show)}초 + 고르기 ${pickLabel(FC.pick)} + 쉬는 시간)`;
   $("spotLevelBtns").innerHTML = SPOT_LEVELS.map((L, i) => {
     const lv = i + 1, t = ptimes()[i];
@@ -2537,49 +2553,36 @@ function gradePending() {
     T.queue = T.queue.then(() => gradeOne(p, round)).catch((e) => { console.error(e); T.graded.delete(round + "|" + p.id); });
   }
 }
-function correctCount(round) {
-  const names = new Set();
-  T.players.forEach((p) => { if (p.result && p.result.round === round && p.result.correct) names.add(p.id); });
-  T.graded.forEach((v, k) => { if (v && v.correct && k.startsWith(round + "|")) names.add(k.slice(k.indexOf("|") + 1)); });
-  return names.size;
-}
-// 큐브 세기 채점: 모두 맞히면 끝낸 순서로 등수·보너스, 일부만 맞히면 맞힌 비율만큼
+// 큐브 세기 채점: 맞힌 비율만큼 (다 맞히면 기본 점수 × 배율, 순서 보너스 없음)
 function cubeResult(r, answers, round, late) {
   const qs = r.cube.qs, P = pts();
   const n = qs.reduce((a, key, i) => a + (answers[i] !== undefined && Number(answers[i]) === cubeCount(key) ? 1 : 0), 0);
   const perfect = !late && n === qs.length;
-  let rank = 0, points;
-  if (perfect) { rank = correctCount(round) + 1; points = calcPoints(P, rank, r.level); }
-  else points = Math.max(P.part, Math.round(P.base * (n / qs.length) * (P.mult ? (LEVEL_MULT[r.level - 1] || 1) : 1)));
-  return { round, game: "cube", correct: perfect, n, total: qs.length, rank, points, reason: perfect ? "ok" : answers.length ? "partial" : "timeout" };
+  const points = Math.max(P.part, calcPoints(P, n / qs.length, gameMult(r)));
+  return { round, game: "cube", correct: perfect, n, total: qs.length, rank: 0, points, reason: perfect ? "ok" : answers.length ? "partial" : "timeout" };
 }
-// 달라진 그림 찾기 채점: 모두 찾으면 찾은 순서로 등수·보너스, 일부만 찾으면 찾은 비율만큼
+// 달라진 그림 찾기 채점: 찾은 비율만큼
 function spotResult(r, found, round, late) {
   const total = spotBoxes(spotKey(r)).length, P = pts();
   const n = found.filter((i) => i < total).length;
   const perfect = !late && total > 0 && n >= total;
-  let rank = 0, points;
-  if (perfect) { rank = correctCount(round) + 1; points = calcPoints(P, rank, r.level, "spot"); }
-  else points = Math.max(P.part, Math.round(P.base * (n / (total || 1)) * (P.mult ? multOf("spot", r.level) : 1)));
-  return { round, game: "spot", correct: perfect, n, total, rank, points, reason: perfect ? "ok" : n ? "partial" : "timeout" };
+  const points = Math.max(P.part, calcPoints(P, n / (total || 1), gameMult(r)));
+  return { round, game: "spot", correct: perfect, n, total, rank: 0, points, reason: perfect ? "ok" : n ? "partial" : "timeout" };
 }
-// 만국기 채점: 모든 세트를 다 맞히면 끝낸 순서로 등수·보너스, 아니면 맞힌 개수 비율만큼
+// 만국기 채점: 맞힌 국기 개수 비율만큼, 배율은 만국기 설정(flagMult)
 function flagsResult(r, picks, round, late, pid) {
   const n = (r.flags && r.flags.n) || 0, total = n * FLAG_PICK, P = pts();
   const sets = flagScores(r, picks.slice(0, n), pid);
   const got = sets.reduce((a, b) => a + b, 0);
   const perfect = !late && total > 0 && got >= total;
-  let rank = 0, points;
-  if (perfect) { rank = correctCount(round) + 1; points = calcPoints(P, rank, r.level, "flags"); }
-  else points = Math.max(P.part, Math.round(P.base * (got / (total || 1)) * (P.mult ? multOf("flags", r.level) : 1)));
-  return { round, game: "flags", correct: perfect, n: got, total, sets, rank, points, reason: perfect ? "ok" : got ? "partial" : "timeout" };
+  const points = Math.max(P.part, calcPoints(P, got / (total || 1), gameMult(r)));
+  return { round, game: "flags", correct: perfect, n: got, total, sets, rank: 0, points, reason: perfect ? "ok" : got ? "partial" : "timeout" };
 }
-// 비밀 코드 채점: 승부 없음. 푼 문제 수 비율 × (기본 + 보너스) × 배율, 못 풀면 참여 점수
+// 비밀 코드 채점: 푼 문제 수 비율만큼, 못 풀면 참여 점수
 function codeResult(r, prog, round, pid) {
   const n = (r.scode && r.scode.n) || 0, P = pts();
   const got = codeSolved(r, prog, pid), all = n > 0 && got >= n;
-  const m = P.mult ? multOf("code", r.level) : 1;
-  const points = got ? Math.max(P.part, Math.round((P.base + P.top) * (got / n) * m)) : P.part;
+  const points = got ? Math.max(P.part, calcPoints(P, got / n, gameMult(r))) : P.part;
   return { round, game: "code", correct: all, n: got, total: n, rank: 0, points, reason: all ? "ok" : got ? "partial" : "timeout" };
 }
 async function gradeOne(p, round) {
@@ -2620,9 +2623,8 @@ async function gradeOne(p, round) {
     const late = end !== null && ms(p.sub.at) > end + GRACE_MS;
     const pz = symPz(r);
     const ok = !late && !!pz && checkSym(pz, decodeState(p.sub.edges, pz.p.length)).ok;
-    let rank = 0, points = pts().part;
-    if (ok) { rank = correctCount(round) + 1; points = calcPoints(pts(), rank, r.level, "sym"); }
-    const result = { round, game: "sym", correct: ok, rank, points, reason: ok ? "ok" : late ? "late" : "wrong" };
+    const points = ok ? calcPoints(pts(), 1, gameMult(r)) : pts().part;
+    const result = { round, game: "sym", correct: ok, rank: 0, points, reason: ok ? "ok" : late ? "late" : "wrong" };
     T.graded.set(round + "|" + p.id, result);
     await updateDoc(pRefOf(p.id), { result, score: increment(points), total: increment(points) });
     return;
@@ -2630,9 +2632,8 @@ async function gradeOne(p, round) {
   const end = endAtOf(r);
   const late = end !== null && ms(p.sub.at) > end + GRACE_MS;
   const ok = !late && checkSolution(r.puzzle.w, r.puzzle.h, r.puzzle.c, decodeEdges(p.sub.edges));
-  let rank = 0, points = pts().part;
-  if (ok) { rank = correctCount(round) + 1; points = calcPoints(pts(), rank, r.level); }
-  const result = { round, game: "fence", correct: ok, rank, points, reason: ok ? "ok" : late ? "late" : "wrong" };
+  const points = ok ? calcPoints(pts(), 1, gameMult(r)) : pts().part;
+  const result = { round, game: "fence", correct: ok, rank: 0, points, reason: ok ? "ok" : late ? "late" : "wrong" };
   T.graded.set(round + "|" + p.id, result);
   await updateDoc(pRefOf(p.id), { result, score: increment(points), total: increment(points) });
 }
@@ -2694,6 +2695,13 @@ async function endRound() {
         const has = (p.result && p.result.round === round) || T.graded.has(round + "|" + p.id);
         const sub = p.sub && p.sub.round === round;
         if (has || sub) return;
+        // 이번 판에 아무 진행 기록이 없는 학생(결석·안 함)은 참여 점수 없이 0점
+        if (!joinedRound(p, round)) {
+          const result = { round, game: r.game, correct: false, rank: 0, points: 0, reason: "absent" };
+          T.graded.set(round + "|" + p.id, result);
+          batch.update(pRefOf(p.id), { result });
+          return;
+        }
         if (r.game === "code") {
           const result = codeResult(r, codeProg(p, round), round, p.id);
           T.graded.set(round + "|" + p.id, result);
@@ -3081,29 +3089,28 @@ $("rankTabs").addEventListener("click", (e) => {
 // 점수 설정
 $("tPtsBtn").addEventListener("click", () => {
   const P = pts(), W = wgPts();
-  $("ptsBase").value = P.base; $("ptsTop").value = P.top; $("ptsMult").checked = P.mult; $("ptsPart").value = P.part;
+  $("ptsBase").value = P.base; $("ptsMult").checked = P.mult; $("ptsPart").value = P.part;
   $("wgWin").value = W.win; $("wgDraw").value = W.draw; $("wgLose").value = W.lose;
   ptsPreview();
   $("ptsModal").classList.remove("hidden");
 });
 $("ptsCancel").addEventListener("click", () => $("ptsModal").classList.add("hidden"));
 $("ptsDefault").addEventListener("click", () => {
-  $("ptsBase").value = DEFAULT_PTS.base; $("ptsTop").value = DEFAULT_PTS.top; $("ptsMult").checked = DEFAULT_PTS.mult; $("ptsPart").value = DEFAULT_PTS.part;
+  $("ptsBase").value = DEFAULT_PTS.base; $("ptsMult").checked = DEFAULT_PTS.mult; $("ptsPart").value = DEFAULT_PTS.part;
   $("wgWin").value = DEFAULT_WG.win; $("wgDraw").value = DEFAULT_WG.draw; $("wgLose").value = DEFAULT_WG.lose; ptsPreview();
 });
-function readPts() { return { base: Math.round(Number($("ptsBase").value)), top: Math.round(Number($("ptsTop").value)), mult: $("ptsMult").checked, part: Math.round(Number($("ptsPart").value)) }; }
+function readPts() { return { base: Math.round(Number($("ptsBase").value)), mult: $("ptsMult").checked, part: Math.round(Number($("ptsPart").value)) }; }
 function readWg() { return { win: Math.round(Number($("wgWin").value)), draw: Math.round(Number($("wgDraw").value)), lose: Math.round(Number($("wgLose").value)) }; }
 function ptsPreview() {
   const P = readPts();
-  if (!(P.base >= 1 && P.top >= 0)) { $("ptsPreview").textContent = ""; return; }
+  if (!(P.base >= 1)) { $("ptsPreview").textContent = ""; return; }
   const lv = T.sel || 3, I = levelInfo(lv);
-  const ranks = [1, 2, 3, P.top + 1].filter((v, k, a) => a.indexOf(v) === k);
-  $("ptsPreview").textContent = `예) 울타리치기 ${I.name}: ` + ranks.map((r) => `${r === P.top + 1 ? `${r}등부터` : `${r}등`} ${calcPoints(P, r, lv)}점`).join(" · ") + ` · 오답 ${P.part}점`;
+  $("ptsPreview").textContent = `예) 울타리치기 ${I.name}: 맞히면 ${calcPoints(P, 1, multOf("fence", lv))}점 · 오답 ${P.part}점 · 참여 안 함 0점`;
 }
-["ptsBase", "ptsTop", "ptsMult", "ptsPart"].forEach((id) => $(id).addEventListener("input", ptsPreview));
+["ptsBase", "ptsMult", "ptsPart"].forEach((id) => $(id).addEventListener("input", ptsPreview));
 $("ptsSave").addEventListener("click", async () => {
   const P = readPts(), W = readWg();
-  if (!(P.base >= 1 && P.base <= 100 && P.top >= 0 && P.top <= 30 && P.part >= 0 && P.part <= 50)) return toast("혼자 푸는 게임: 기본 점수 1~100, 보너스 등수 0~30, 참여 점수 0~50으로 정해 주세요.");
+  if (!(P.base >= 1 && P.base <= 100 && P.part >= 0 && P.part <= 50)) return toast("혼자 푸는 게임: 기본 점수 1~100, 참여 점수 0~50으로 정해 주세요.");
   if (![W.win, W.draw, W.lose].every((v) => v >= 0 && v <= 100)) return toast("벽바둑 점수는 0~100으로 정해 주세요.");
   try { await updateDoc(T.roomRef, { pts: P, wg: W, ptsV: PTS_V }); $("ptsModal").classList.add("hidden"); toast("점수 설정을 저장했어요."); }
   catch (e) { toast("저장하지 못했어요."); }

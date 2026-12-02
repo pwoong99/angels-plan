@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>😇</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.45">
+<link rel="stylesheet" href="style.css?v=v1.5">
 </head>
 <body>
 
@@ -420,8 +420,8 @@
             <button class="btn round" id="stimePlus">＋</button>
             <button class="btn ghost small free-btn" id="stimeFree">♾️ 제한 없음</button>
           </div>
-          <p class="hint free-note hidden" id="stimeNote">♾️ 시간 제한이 없어요. 모두 완성하면 자동으로 끝나요. 오래 걸리면 [라운드 끝내기]를 누르세요. 완성한 학생만 점수를 받아요(먼저 완성한 순서대로 등수).</p>
-          <p class="hint">스타트를 누르면 고른 단계에서 아직 안 나온 문제 하나가 모두에게 똑같이 나가요. 선대칭이 되는 순간 저절로 제출되고, 먼저 완성한 순서대로 등수가 정해져요. 대칭축 방향이나 모양이 정답 예시와 달라도 선대칭이면 정답이에요.</p>
+          <p class="hint free-note hidden" id="stimeNote">♾️ 시간 제한이 없어요. 모두 완성하면 자동으로 끝나요. 오래 걸리면 [라운드 끝내기]를 누르세요. 완성한 학생은 모두 같은 점수, 못 한 학생은 참여 점수를 받아요.</p>
+          <p class="hint">스타트를 누르면 고른 단계에서 아직 안 나온 문제 하나가 모두에게 똑같이 나가요. 선대칭이 되는 순간 저절로 제출돼요. 시간 안에 완성하면 모두 같은 점수예요. 대칭축 방향이나 모양이 정답 예시와 달라도 선대칭이면 정답이에요.</p>
         </div>
         <div id="codePanel" class="hidden">
           <div id="codeLevelBtns" class="level-btns"></div>
@@ -439,7 +439,7 @@
             <small>(30초씩)</small>
           </div>
           <p class="hint" id="cdTimeNote"></p>
-          <p class="hint">게임 방법: 단서를 모두 지키는 카드(연습 1은 3장, 나머지는 4장)를 찾아 [🔓 열기]. 틀리면 10초 동안 다시 열 수 없어요. 문제는 학생마다 다르고(같은 단계), 정답은 단 하나뿐이에요. 승부를 가리지 않고 시간 안에 푼 문제 수만큼 점수를 받아요(모두 풀면 기본+보너스 점수 × 단계 배율). 학생 혼자 연습은 연습 1·2단계만 할 수 있어요.</p>
+          <p class="hint">게임 방법: 단서를 모두 지키는 카드(연습 1은 3장, 나머지는 4장)를 찾아 [🔓 열기]. 틀리면 10초 동안 다시 열 수 없어요. 문제는 학생마다 다르고(같은 단계), 정답은 단 하나뿐이에요. 승부를 가리지 않고 시간 안에 푼 문제 수만큼 점수를 받아요(모두 풀면 기본 점수 × 단계 배율). 학생 혼자 연습은 연습 1·2단계만 할 수 있어요.</p>
         </div>
         <div id="flagsPanel" class="hidden">
           <div class="time-row">
@@ -467,8 +467,9 @@
             <button class="btn round" id="fgPickPlus">＋</button>
           </div>
           <div id="fgTrapBtns" class="level-btns"></div>
+          <p class="hint" id="fgMultNote"></p>
           <p class="hint" id="fgTimeNote"></p>
-          <p class="hint">데블스 플랜 규칙: 한 세트에 국기 10개를 1.5초씩, 같은 순서로 3번 보여 준 뒤 보기 20개(그중 5개만 앞에서 나온 국기) 중 5개를 정해진 시간(기본 1분, 30초~5분) 안에 골라요. 스타트를 누르면 10초 뒤 모든 학생이 함께 1세트를 시작하고, 다음 세트도 함께 넘어가요. 국기는 학생마다 다르게 나오지만 단계(비슷한 국기 정도)는 모두 같아요. 세트마다 맞힌 개수가 점수(최대 5점), 마지막 세트가 끝나면 저절로 제출돼요. 다 맞히면 마지막 세트를 빨리 결정한 순서대로 보너스, 아니면 맞힌 개수 비율만큼 점수를 받아요.</p>
+          <p class="hint">데블스 플랜 규칙: 한 세트에 국기 10개를 1.5초씩, 같은 순서로 3번 보여 준 뒤 보기 20개(그중 5개만 앞에서 나온 국기) 중 5개를 정해진 시간(기본 1분, 30초~5분) 안에 골라요. 스타트를 누르면 10초 뒤 모든 학생이 함께 1세트를 시작하고, 다음 세트도 함께 넘어가요. 국기는 학생마다 다르게 나오지만 단계(비슷한 국기 정도)는 모두 같아요. 세트마다 맞힌 개수가 점수(최대 5점), 마지막 세트가 끝나면 저절로 제출돼요. 점수는 맞힌 개수 비율만큼(다 맞히면 기본 점수 × 배율)이고, 빨리 고른다고 더 주지 않아요.</p>
         </div>
         <div id="spotPanel" class="hidden">
           <div id="spotLevelBtns" class="level-btns"></div>
@@ -486,7 +487,7 @@
             <button class="btn ghost small free-btn" id="ptimeFree">♾️ 제한 없음</button>
           </div>
           <p class="hint free-note hidden" id="ptimeNote">♾️ 시간 제한이 없어요. 모든 학생이 다 찾으면 자동으로 끝나요. 오래 걸리면 [라운드 끝내기]를 누르세요. 그때까지 찾은 곳만큼 점수를 받아요.</p>
-          <p class="hint">게임 방법: ① 👀 외우는 시간 동안 원래 그림만 보여요(학생은 [✅ 다 외웠어요]로 먼저 넘어갈 수 있어요) → ② 원래 그림은 사라지고 바뀐 그림만 나오면, 바뀐 곳을 찾아 톡! 누를 기회는 바뀐 곳 개수만큼이고 틀리면 기회가 하나 줄어요(기회를 다 쓰면 저절로 제출). 혼자 연습은 없어요. ⭐ 개수는 그림 속 장면의 크기예요(⭐ 가까이서 본 작은 장면 → ⭐⭐⭐ 멀리서 본 넓은 장면). 스타트를 누르면 고른 단계에서 아직 안 나온 그림 하나가 모두에게 똑같이 나가요. 다 찾으면 저절로 제출되고 먼저 찾은 순서대로 보너스, 일부만 찾으면 찾은 만큼 점수를 받아요. 외우는 시간·찾는 시간은 단계마다 따로 정해요.</p>
+          <p class="hint">게임 방법: ① 👀 외우는 시간 동안 원래 그림만 보여요(학생은 [✅ 다 외웠어요]로 먼저 넘어갈 수 있어요) → ② 원래 그림은 사라지고 바뀐 그림만 나오면, 바뀐 곳을 찾아 톡! 누를 기회는 바뀐 곳 개수만큼이고 틀리면 기회가 하나 줄어요(기회를 다 쓰면 저절로 제출). 혼자 연습은 없어요. ⭐ 개수는 그림 속 장면의 크기예요(⭐ 가까이서 본 작은 장면 → ⭐⭐⭐ 멀리서 본 넓은 장면). 스타트를 누르면 고른 단계에서 아직 안 나온 그림 하나가 모두에게 똑같이 나가요. 다 찾으면 저절로 제출되고, 찾은 만큼 점수를 받아요(빨리 찾아도 점수는 같아요). 외우는 시간·찾는 시간은 단계마다 따로 정해요.</p>
         </div>
         <div id="cubePanel" class="hidden">
           <div id="cubeLevelBtns" class="level-btns"></div>
@@ -497,8 +498,8 @@
             <button class="btn round" id="ctimePlus">＋</button>
             <button class="btn ghost small free-btn" id="ctimeFree">♾️ 제한 없음</button>
           </div>
-          <p class="hint free-note hidden" id="ctimeNote">♾️ 시간 제한이 없어요. 모든 학생이 5문제를 다 풀면 자동으로 끝나요. 오래 걸리는 학생이 있으면 [라운드 끝내기]를 누르세요. 그때까지 푼 문제만 채점하고, 다 맞힌 학생의 등수 보너스는 끝낸 순서대로 그대로 받아요.</p>
-          <p class="hint">스타트를 누르면 고른 단계에서 아직 안 나온 문제 5개가 모든 학생에게 똑같이 나가요. 5개를 모두 맞히면 끝낸 순서대로 보너스, 일부만 맞히면 맞힌 만큼 점수를 받아요.</p>
+          <p class="hint free-note hidden" id="ctimeNote">♾️ 시간 제한이 없어요. 모든 학생이 5문제를 다 풀면 자동으로 끝나요. 오래 걸리는 학생이 있으면 [라운드 끝내기]를 누르세요. 그때까지 푼 문제만 채점해요.</p>
+          <p class="hint">스타트를 누르면 고른 단계에서 아직 안 나온 문제 5개가 모든 학생에게 똑같이 나가요. 5개를 모두 맞히면 기본 점수 × 단계 배율, 일부만 맞히면 맞힌 만큼 점수를 받아요(빨리 끝내도 점수는 같아요).</p>
         </div>
         <div id="wgPanel" class="hidden">
           <div class="time-row">
@@ -652,15 +653,14 @@
 <div id="ptsModal" class="overlay hidden">
   <div class="modal wide">
     <h3>⚙️ 점수 설정</h3>
-    <p class="hint">모든 게임이 비슷한 크기의 점수를 주도록 맞춰 두었어요. 보통 단계에서 1등은 약 20점, 틀려도 참여 점수를 받아요.</p>
-    <h4>🧩 혼자 푸는 게임 (울타리치기 · 큐브 세기 · 대칭 퍼즐)</h4>
-    <p class="hint">맞히면 <b>기본 점수</b>, 빨리 맞힌 학생은 <b>보너스</b>를 더 받아요 (5등까지면 1등 +5 … 5등 +1).<br>
-      큐브 세기는 5문제를 다 맞혀야 보너스, 일부만 맞히면 기본 점수 × 맞힌 비율이에요.</p>
-    <label>기본 점수 (맞히면) <input id="ptsBase" type="number" min="1" max="100"></label>
-    <label>보너스 받는 등수 (몇 등까지) <input id="ptsTop" type="number" min="0" max="30"></label>
-    <label>참여 점수 (틀리거나 시간 초과여도) <input id="ptsPart" type="number" min="0" max="50"></label>
+    <p class="hint">모든 게임이 비슷한 크기의 점수를 주도록 맞춰 두었어요. 시간 안에 맞히면 빨리 내든 늦게 내든 모두 같은 점수예요.</p>
+    <h4>🧩 혼자 푸는 게임 (울타리치기 · 대칭 퍼즐 · 큐브 세기 · 달라진 그림 찾기 · 만국기 · 비밀 코드)</h4>
+    <p class="hint">다 맞히면 <b>기본 점수 × 단계 배율</b>. 여러 문제·여러 곳을 푸는 게임은 맞힌 비율만큼 받아요.<br>
+      이번 판에 참여한 학생은 틀려도 참여 점수를 받고, 아무것도 하지 않은 학생(결석 등)은 0점이에요.</p>
+    <label>기본 점수 (다 맞히면) <input id="ptsBase" type="number" min="1" max="100"></label>
+    <label>참여 점수 (참여했지만 틀리거나 시간 초과) <input id="ptsPart" type="number" min="0" max="50"></label>
     <label class="check"><input id="ptsMult" type="checkbox"> 단계 배율 쓰기
-      <small>연습 ×0.6 · 쉬운 단계 ×0.8 · 보통 ×1 · 어려운 단계 ×1.2 · 가장 어려운 단계 ×1.5</small></label>
+      <small>연습 ×0.6 · 쉬운 단계 ×0.8 · 보통 ×1 · 어려운 단계 ×1.2 · 가장 어려운 단계 ×1.5 (만국기는 설정에 따라 ×0.6 ~ ×1.5)</small></label>
     <p class="hint" id="ptsPreview"></p>
     <h4>🧱 대결 게임 (벽바둑 1 · 2)</h4>
     <div class="wg-pts">
@@ -707,6 +707,6 @@
 <div id="toast" class="toast"></div>
 <div id="updBar" class="upd-bar hidden"><span id="updText"></span><button class="btn primary small" id="updBtn">지금 새로고침</button></div>
 
-<script type="module" src="app.js?v=v1.45"></script>
+<script type="module" src="app.js?v=v1.5"></script>
 </body>
 </html>
