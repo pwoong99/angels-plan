@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>😇</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.5">
+<link rel="stylesheet" href="style.css?v=v1.6">
 </head>
 <body>
 
@@ -126,6 +126,7 @@
       <div class="prac-btns">
         <button class="btn sun big-ish" id="practiceBtn">🧩 울타리치기 연습</button>
         <button class="btn sun big-ish" id="wgPracBtn">🧱 벽바둑 AI와 연습</button>
+        <button class="btn sun big-ish" id="jgPracBtn">🐾 카드 장기 AI와 연습</button>
         <button class="btn sun big-ish" id="cubePracBtn">🧊 큐브 세기 연습</button>
         <button class="btn sun big-ish" id="symPracBtn">🦋 대칭 퍼즐 연습</button>
         <button class="btn sun big-ish" id="codePracBtn">🔐 비밀 코드 연습</button>
@@ -152,6 +153,7 @@
             <button class="btn ghost how-btn" data-how="fence">🧩 울타리치기 방법</button>
             <button class="btn ghost how-btn" data-how="wallgo">🧱 벽바둑 1 방법</button>
             <button class="btn ghost how-btn" data-how="wallgo2">🔷 벽바둑 2 방법</button>
+            <button class="btn ghost how-btn" data-how="janggi">🐾 카드 장기 방법</button>
             <button class="btn ghost how-btn" data-how="cube">🧊 큐브 세기 방법</button>
             <button class="btn ghost how-btn" data-how="sym">🦋 대칭 퍼즐 방법</button>
             <button class="btn ghost how-btn" data-how="spot">🔍 달라진 그림 찾기 방법</button>
@@ -264,6 +266,22 @@
     <p id="wgStatus" class="wg-status"></p>
     <div class="board-wrap" id="wgBoardWrap"><svg id="wgBoard" class="board wg"></svg></div>
    </div>
+   <div id="jgArea" class="game-area hidden">
+    <div class="game-top">
+      <span class="wg-vs" id="jgVs"></span>
+      <span class="timer" id="jgTimer"></span>
+    </div>
+    <p id="jgStatus" class="wg-status"></p>
+    <div class="jg-side" id="jgPlay">
+      <div class="jg-boardcol"><div id="jgBoard"></div></div>
+      <div class="jg-cardcol">
+        <div class="jg-label">상대 카드 <small>(지금 카드만 보여요)</small></div>
+        <div id="jgOpp"></div>
+        <div class="jg-label">내 카드 <small>(왼쪽부터 순서대로 써요)</small></div>
+        <div id="jgMine"></div>
+      </div>
+    </div>
+   </div>
   </div>
 </section>
 
@@ -367,6 +385,31 @@
     </div>
     <div class="board-wrap"><svg id="wpBoard" class="board wg pr"></svg></div>
     <div class="tools"><button class="btn sun" id="wpNew">🔄 새 판 시작</button></div>
+  </div>
+</div>
+
+<!-- ===== 카드 장기 AI와 연습 ===== -->
+<div id="jgPractice" class="overlay hidden">
+  <div class="practice-card">
+    <div class="pr-head">
+      <h2>🐾 카드 장기 AI와 연습</h2>
+      <button class="btn ghost small" id="jpClose">닫기 ✕</button>
+    </div>
+    <div class="pr-levels" id="jpLevels"></div>
+    <div class="pr-coach">
+      <img class="porong" id="jpFace" src="img/porong-wave.jpg" alt="포롱이">
+      <div class="bubble" id="jpMsg"></div>
+    </div>
+    <div class="jg-side" id="jpPlay">
+      <div class="jg-boardcol"><div id="jpBoard"></div></div>
+      <div class="jg-cardcol">
+        <div class="jg-label">AI 카드 <small>(지금 카드만 보여요)</small></div>
+        <div id="jpOpp"></div>
+        <div class="jg-label">내 카드 <small>(왼쪽부터 순서대로 써요)</small></div>
+        <div id="jpMine"></div>
+      </div>
+    </div>
+    <div class="tools"><button class="btn sun" id="jpNew">🔄 새 판 시작</button></div>
   </div>
 </div>
 
@@ -509,9 +552,15 @@
             <button class="btn round" id="turnPlus">＋</button>
             <small>(5초씩)</small>
           </div>
+          <div class="wg-only">
           <div class="time-row"><span>👥 몇 명씩</span><div id="wgSizeBtns" class="tc-btns"></div></div>
           <p class="hint" id="wgSizeNote"></p>
           <p class="hint">스타트를 누르면 방에 있는 학생들이 무작위로 조가 짜여요. 딱 나누어떨어지지 않으면 몇 조만 한 명 많거나 적게(2~4명) 짜서 모두 참여해요.</p>
+          </div>
+          <div class="jg-only">
+          <p class="hint">스타트를 누르면 방에 있는 학생들이 무작위로 2명씩 짝이 돼요. 한 명이 남으면 그 학생은 AI와 대결해요(AI의 수는 선생님 화면이 대신 두니, 경기가 끝날 때까지 선생님 화면을 켜 두세요).</p>
+          <p class="hint">규칙: 판 5×6칸, 각자 큰 말 1개 + 작은 말 3개. 시작 전에 카드 5장(쥐·원숭이·코끼리·기린·말)의 순서를 몰래 정하고, 공개된 카드대로 번갈아 말을 움직여요. 상대 큰 말을 잡거나 내 큰 말이 상대 큰 말의 시작 칸에 들어가면 승리. 카드 순서는 처음 1분, 카드를 다 쓰고 다시 정할 때는 40초 안에 정해요. 둘이 합쳐 100수 동안 승부가 안 나면 무승부예요.</p>
+          </div>
         </div>
         <button class="btn sun big" id="explainBtn">📖 게임 설명 시작</button>
         <button class="btn primary big" id="startBtn">▶ 스타트</button>
@@ -579,6 +628,7 @@
           <div id="exSpot" class="spot-small" style="display:none"></div>
           <div id="exFlags" style="display:none"></div>
           <div id="exCode" class="ex-code" style="display:none"></div>
+          <div id="exJanggi" class="ex-jg" style="display:none"></div>
           <div id="exExtra" class="ex-extra"></div>
         </div>
       </div>
@@ -662,13 +712,13 @@
     <label class="check"><input id="ptsMult" type="checkbox"> 단계 배율 쓰기
       <small>연습 ×0.6 · 쉬운 단계 ×0.8 · 보통 ×1 · 어려운 단계 ×1.2 · 가장 어려운 단계 ×1.5 (만국기는 설정에 따라 ×0.6 ~ ×1.5)</small></label>
     <p class="hint" id="ptsPreview"></p>
-    <h4>🧱 대결 게임 (벽바둑 1 · 2)</h4>
+    <h4>🧱 대결 게임 (벽바둑 1 · 2 · 카드 장기)</h4>
     <div class="wg-pts">
       <label>1등(승리) <input id="wgWin" type="number" min="0" max="100"></label>
       <label>중간·무승부 <input id="wgDraw" type="number" min="0" max="100"></label>
       <label>꼴찌(패배) <input id="wgLose" type="number" min="0" max="100"></label>
     </div>
-    <p class="hint">3~4명 조에서는 1등이 승리 점수, 꼴찌가 패배(참여) 점수, 그 사이 등수가 중간 점수를 받아요. 모두 같은 땅이면 무승부예요.</p>
+    <p class="hint">3~4명 조에서는 1등이 승리 점수, 꼴찌가 패배(참여) 점수, 그 사이 등수가 중간 점수를 받아요. 모두 같은 땅이면 무승부예요. 카드 장기는 승리·무승부·패배 점수를 받아요.</p>
     <div class="modal-btns">
       <button class="btn ghost" id="ptsDefault">기본값으로</button>
       <button class="btn ghost" id="ptsCancel">취소</button>
@@ -707,6 +757,6 @@
 <div id="toast" class="toast"></div>
 <div id="updBar" class="upd-bar hidden"><span id="updText"></span><button class="btn primary small" id="updBtn">지금 새로고침</button></div>
 
-<script type="module" src="app.js?v=v1.5"></script>
+<script type="module" src="app.js?v=v1.6"></script>
 </body>
 </html>
