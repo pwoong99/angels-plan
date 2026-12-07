@@ -120,8 +120,9 @@ service cloud.firestore {
         );
       }
 
-      // 대결(벽바둑 2~4명 · 카드 장기 2명): 선생님이 만들고, 그 대결에 들어간 학생만 수를 둘 수 있어요
+      // 대결(벽바둑 2~4명 · 카드 장기·컬러 링크 2명): 선생님이 만들고, 그 대결에 들어간 학생만 수를 둘 수 있어요
       // 카드 장기 칸: board(판) · step(단계 번호) · oa·ob(카드 순서) · ua·ub(쓴 장 수) · ca·cb(이번 묶음 장 수) · why(승부 이유)
+      // 컬러 링크 칸: board · step · turnNo(놓은 차례 수) · declarer·prover(불가능 선언·증명하는 쪽) · proof(증명한 길 문자열)
       match /matches/{mid} {
         allow read: if signedIn();
         allow create, delete: if canManage();
@@ -132,7 +133,8 @@ service cloud.firestore {
               || ('d' in resource.data && playerUid(resource.data.d) == request.auth.uid))
           && request.resource.data.diff(resource.data).affectedKeys()
                .hasOnly(['stones', 'walls', 'turn', 'phase', 'placeNo', 'moveNo', 'deadline', 'last', 'scoreA', 'scoreB', 'scores', 'ranks', 'winner', 'endedAt',
-                         'board', 'step', 'oa', 'ob', 'ua', 'ub', 'ca', 'cb', 'why'])
+                         'board', 'step', 'oa', 'ob', 'ua', 'ub', 'ca', 'cb', 'why',
+                         'turnNo', 'declarer', 'prover', 'proof'])
           && resource.data.phase != 'done'
         );
       }

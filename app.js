@@ -6,20 +6,21 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.6";
-import { PRACTICE } from "./practice.js?v=v1.6";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.6";
-import * as WG from "./wallgo.js?v=v1.6";
-import * as JG from "./janggi.js?v=v1.6";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.6";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.6";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.6";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.6";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.6";
-import { CODE_POOL } from "./code_pool.js?v=v1.6";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.6";
+import { PUZZLES } from "./puzzles.js?v=v1.7";
+import { PRACTICE } from "./practice.js?v=v1.7";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.7";
+import * as WG from "./wallgo.js?v=v1.7";
+import * as JG from "./janggi.js?v=v1.7";
+import * as CL from "./colorlink.js?v=v1.7";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.7";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.7";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.7";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.7";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.7";
+import { CODE_POOL } from "./code_pool.js?v=v1.7";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.7";
 
-const VERSION = "v1.6";
+const VERSION = "v1.7";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -38,6 +39,7 @@ const GAMES = {
   fence: { name: "울타리치기", icon: "🧩", desc: "숫자를 보고 하나의 닫힌 울타리 완성하기 · 개인전", team: false },
   wallgo: { name: "벽바둑 1", icon: "🧱", desc: "2~4명이 한 조로 대결 · 벽을 세워 내 땅 넓히기", team: false },
   wallgo2: { name: "벽바둑 2", icon: "🔷", desc: "벽바둑에 네모 말(곧게 1~2칸)·동그라미 말(ㄱ자로 꼭 2칸)이 생겼어요 · 2~4명", team: false },
+  colorlink: { name: "컬러 링크", icon: "🔗", desc: "같은 색 말끼리 6칸 이상 길로 이을 수 있게 번갈아 말 놓기, 불가능하면 선언·증명 · 2명 대결", team: false },
   janggi: { name: "카드 장기", icon: "🐾", desc: "카드 5장의 순서를 몰래 정하고 그 순서대로 말을 움직여 상대 큰 말 잡기 · 2명 대결", team: false },
   sym: { name: "대칭 퍼즐", icon: "🦋", desc: "조각을 옮기고 돌려서 선대칭 모양 만들기 · 개인전", team: false },
   cube: { name: "큐브 세기", icon: "🧊", desc: "쌓인 큐브가 모두 몇 개인지 빨리 세기 · 개인전 · 한 판 5문제", team: false },
@@ -198,7 +200,15 @@ function spotFound(p, round) {
 function spotTaps(p, round) { const m = spotText(p, round).match(/;t(\d+)/); return m ? Number(m[1]) : spotFound(p, round).length; }
 const isWG = (g) => g === "wallgo" || g === "wallgo2";
 // 대결 게임(대결 문서 matches를 쓰는 게임): 벽바둑 1·2, 카드 장기
-const isDuel = (g) => isWG(g) || g === "janggi";
+const isDuel = (g) => isWG(g) || g === "janggi" || g === "colorlink";
+// 1:1 짝 대결 게임(카드 장기·컬러 링크): 짝 짓기·시간·대신 두기·AI·채점을 같은 방식으로
+//   sec(m) = 지금 단계의 제한 시간(초), bot = AI 한 수, why = 승부 이유 문구
+const PAIR = {
+  janggi: { E: JG, timer: "jgTimer", sec: (m) => (JG.needArrange(m).length ? (m.phase === "arrange" ? JG_ARRANGE_FIRST : JG_ARRANGE) : (m.turnSec || DEFAULT_TURN)), bot: (x, sd) => JG.botAction(x, sd, "normal") },
+  colorlink: { E: CL, timer: "clTimer", sec: (m) => (m.phase === "proof" ? CL.PROOF_SEC : (m.turnSec || DEFAULT_TURN)), bot: (x, sd) => CL.botAction(x, sd, "normal") }
+};
+const isPair = (g) => !!PAIR[g];
+const pairOfMatch = (m) => (m && m.v === "cl" ? PAIR.colorlink : PAIR.janggi);
 // 카드 장기: 짝이 없는 학생의 상대(AI). AI의 수는 선생님 화면이 대신 둠
 const JG_AI = "🤖 AI";
 const JG_ARRANGE_FIRST = 60, JG_ARRANGE = 40;   // 카드 순서 정하는 시간(처음 / 다시 정할 때)
@@ -366,8 +376,8 @@ function teamRanking(players, count) {
 
 function resultText(res) {
   if (!res) return null;
-  if (res.game === "janggi") {
-    const why = JG.WHY_TEXT[res.why] || "", vs = esc(res.vs || "");
+  if (isPair(res.game)) {
+    const why = PAIR[res.game].E.WHY_TEXT[res.why] || "", vs = esc(res.vs || "");
     if (res.outcome === "win") return { ok: true, big: "🏆 승리!", sm: `${vs}에게 이겼어요${why ? ` (${why})` : ""} · +${res.points}점` };
     if (res.outcome === "draw") return { ok: true, big: "🤝 무승부", sm: `${why ? why + " · " : ""}+${res.points}점` };
     return { ok: false, big: "😢 아쉽게 졌어요", sm: `${vs}에게 졌지만 참여 점수 +${res.points}점` };
@@ -459,7 +469,8 @@ const GUIDE_IMG = {
   spot: ["guide-main", "guide-point", "guide-think", "guide-thumb"],
   flags: ["guide-main", "guide-point", "guide-think", "guide-thumb"],
   code: ["guide-main", "guide-book", "guide-point", "guide-think", "guide-thumb"],
-  janggi: ["guide-main", "guide-book", "guide-point", "guide-think", "guide-three", "guide-bow"]
+  janggi: ["guide-main", "guide-book", "guide-point", "guide-think", "guide-three", "guide-bow"],
+  colorlink: ["guide-main", "guide-book", "guide-point", "guide-think", "guide-three", "guide-bow"]
 };
 const FENCE_DEMO = (() => { const L = PUZZLES[0], P = L.puzzles[0]; return { w: L.w, h: L.h, c: P.c, ans: decodeAnswer(P.a) }; })();
 const WG_DEMO = (() => {
@@ -500,7 +511,7 @@ function wallShow(m, opt = {}) {
   exWall.render(m, opt.me || null, { active: !!opt.active, showRegions: !!opt.regions });
   if (opt.sel !== undefined) { exWall.me = m.turn; exWall.sel = opt.sel; exWall.dest = opt.dest !== undefined ? opt.dest : null; exWall.draw(); }
 }
-function noBoard() { $("exJanggi").style.display = "none"; $("exCode").style.display = "none"; $("exFlags").style.display = "none"; $("exSpot").style.display = "none"; $("exSym").style.display = "none"; $("exFence").style.display = "none"; $("exWall").style.display = "none"; $("exCube").innerHTML = ""; $("exCube").style.display = "none"; }
+function noBoard() { $("exColor").style.display = "none"; $("exJanggi").style.display = "none"; $("exCode").style.display = "none"; $("exFlags").style.display = "none"; $("exSpot").style.display = "none"; $("exSym").style.display = "none"; $("exFence").style.display = "none"; $("exWall").style.display = "none"; $("exCube").innerHTML = ""; $("exCube").style.display = "none"; }
 const SYM_DEMO = SYM.levels[2].puzzles[0];
 let exSymBoard = null;
 function symShow(answer) {
@@ -525,6 +536,23 @@ const JG_DEMO_WIN = (() => {   // 큰 말이 앞으로 나와서 🏁(상대 시
   const bd = JG.INIT.split("");
   bd[2] = "."; bd[8] = "A"; bd[27] = "."; bd[17] = "B";
   return { board: bd.join(""), last: null };
+})();
+// 컬러 링크 설명용 예시
+function clShow(html) {
+  noBoard();
+  const el = $("exColor"); el.style.display = ""; el.innerHTML = html;
+  return "";
+}
+const CL_DEMO = (() => {   // 7×7 판에 몇 색이 놓인 모습과 그 풀이
+  const bd = ".".repeat(49).split("");
+  bd[8] = "A"; bd[12] = "A"; bd[22] = "B"; bd[40] = "B"; bd[23] = "C"; bd[30] = "H";
+  const m = { board: bd.join(""), w: 7, h: 7, last: { cells: "40,30" } };
+  const r = CL.solve(m.board, 7, 7, 40000);
+  return { m, paths: r.paths || {} };
+})();
+const CL_ADJ = (() => {   // 붙어 있는 같은 색도 돌아서 6칸 이상이면 OK
+  const bd = ".".repeat(49).split(""); bd[16] = "E"; bd[17] = "E";
+  return { m: { board: bd.join(""), w: 7, h: 7 }, paths: { E: [16, 9, 2, 3, 10, 17] } };
 })();
 // 비밀 코드 설명용 예시(늘 같은 문제)
 const CODE_DEMO = decodeCodeProblem(0, CODE_POOL[0][0]);
@@ -619,6 +647,20 @@ const EXPLAIN = {
     { title: "다 함께 시작!", text: "선생님이 스타트하면 10초 뒤에 모두 함께 1세트가 시작되고, 다음 세트도 함께 넘어가요.\n국기는 친구마다 달라요. 옆 친구 화면을 봐도 소용없어요!\n세트마다 맞힌 개수가 점수예요(최대 5점).", show: () => flagShow("table") + pill("세트 점수 = 맞힌 개수", "g") },
     { title: "점수", text: "마지막 세트가 끝나면 저절로 제출돼요. 맞힌 국기 개수만큼 점수를 받아요.\n비슷한 국기가 많고, 국기를 보는 시간이 짧을수록 점수가 커져요.",
       show: (r) => { const P = roomPts(r); flagShow("table"); const m = flagMult(flagCfgOf({ flags: (r && r.flagCfg) || (r && r.flags) })); return pill(`모두 맞히면 ${P.base}점`, "g") + pill("맞힌 개수만큼", "p") + pill(P.mult ? `이번 설정 ×${m}` : "배율 없음"); } }
+  ],
+  colorlink: [
+    { title: "🔗 컬러 링크란?", text: "둘이 번갈아 판에 색깔 말을 놓는 대결이에요. 14가지 색 말이 2개씩 있고 둘이 함께 써요.\n판 위의 같은 색 두 말은 언제나 길로 이어질 수 있어야 해요.",
+      show: () => clShow(CL.boardHTML(CL_DEMO.m, { small: true })) + pill("2명 대결", "y") + pill("14색 × 2개 함께 쓰기") },
+    { title: "말 놓기", text: "선공의 첫 차례는 말 1개, 그 뒤로는 차례마다 서로 다른 색 말 2개를 빈 칸에 놓아요.\n놓을 때는 정말 이어질 수 있는지 검사하지 않아요. 그래서 상대를 속이는 수(블러핑)도 돼요!",
+      show: () => clShow(CL.trayHTML(CL_DEMO.m.board, { mode: "place" }).replace(/data-ck=/g, "data-x=")) + pill("① 색 고르기", "y") + pill("② 빈 칸 누르기", "g") + pill("한 차례에 같은 색 2개 X", "p") },
+    { title: "🔗 잇는 규칙", text: "같은 색 두 말은 상하좌우로 이어진 길로 이어야 하고, 길은 양 끝 말까지 세어 6칸 이상!\n길끼리 겹치거나 다른 말을 지나가면 안 돼요. 바로 붙은 같은 색도 빙 돌아 6칸이면 돼요.",
+      show: () => clShow(CL.boardHTML(CL_DEMO.m, { small: true, paths: CL_DEMO.paths, partner: new Set(["C", "H"]) }) + CL.boardHTML(CL_ADJ.m, { small: true, paths: CL_ADJ.paths })) + pill("6칸 이상", "g") + pill("겹치기 X", "p") + pill("짝 없는 말은 길 끝에 짝", "y") },
+    { title: "🚫 불가능 선언", text: "상대가 놓은 판이 절대 다 이어질 수 없다고 생각하면, 내 차례에 놓는 대신 「불가능 선언」!\n놓을 빈 칸이나 남은 색이 모자라면 꼭 선언해야 해요.",
+      show: () => { noBoard(); return pill("🚫 내 차례에 선언", "p") + pill("상대가 놓은 다음부터") + pill("못 놓으면 꼭 선언", "y"); } },
+    { title: "✍️ 증명하기", text: "선언을 받으면 바로 전에 놓은 사람이 3분 안에 증명해요. 말을 누르고 이웃 칸을 차례로 누르거나 끌어서 모든 색의 길을 그려요.\n짝 없는 말은 6칸 이상 길을 그리면 길 끝에 짝이 놓여요. 증명하면 증명한 사람이, 못 하면 선언한 사람이 이겨요.",
+      show: () => clShow(CL.boardHTML(CL_DEMO.m, { small: true, paths: CL_DEMO.paths, partner: new Set(["C", "H"]) })) + pill("증명 성공 = 증명한 사람 승", "g") + pill("포기·시간 초과 = 선언한 사람 승", "p") },
+    { title: "시간과 점수", text: "한 차례(말 놓기)를 정해진 시간 안에 해요. 시간이 지나면 아무 곳에나 저절로 놓여요.\n오래 끌어서 끝나지 않거나 선생님이 라운드를 끝내면 무승부예요.",
+      show: (r) => { noBoard(); const W = roomWg(r); return pill(`한 차례 ${(r && r.turnSec) || DEFAULT_TURN}초`) + pill(`증명 ${CL.PROOF_SEC / 60}분`) + pill(`승리 ${W.win}점`, "g") + pill(`무승부 ${W.draw}점`, "y") + pill(`패배 ${W.lose}점`, "p"); } }
   ],
   janggi: [
     { title: "🐾 카드 장기란?", text: "가로 5칸, 세로 6칸 판에서 둘이 겨루는 장기예요. 각자 큰 말 👑 1개와 작은 말 3개!\n어떻게 움직일지는 내가 미리 정해 둔 카드 순서가 정해요.",
@@ -1042,6 +1084,7 @@ function renderStudent() {
     $("fenceArea").classList.toggle("hidden", r.game !== "fence");
     $("wgArea").classList.toggle("hidden", !isWG(r.game));
     $("jgArea").classList.toggle("hidden", r.game !== "janggi");
+    $("clArea").classList.toggle("hidden", r.game !== "colorlink");
     $("cubeArea").classList.toggle("hidden", r.game !== "cube");
     $("symArea").classList.toggle("hidden", r.game !== "sym");
     $("spotArea").classList.toggle("hidden", r.game !== "spot");
@@ -1049,6 +1092,7 @@ function renderStudent() {
     $("codeArea").classList.toggle("hidden", r.game !== "code");
     if (isWG(r.game)) renderStudentWallgo(r, me, res);
     else if (r.game === "janggi") renderStudentJanggi(r, me, res);
+    else if (r.game === "colorlink") renderStudentColorlink(r, me, res);
     else if (r.game === "cube") renderStudentCube(r, me, res);
     else if (r.game === "spot") renderStudentSpot(r, me, res);
     else if (r.game === "flags") renderStudentFlags(r, me, res);
@@ -1098,7 +1142,7 @@ function renderStudent() {
 }
 
 // 선생님이 끈 게임은 연습 버튼·게임 방법 버튼을 숨기고, 열려 있던 연습 창도 닫음
-const PRAC = [["practiceBtn", "practice", ["fence"]], ["wgPracBtn", "wgPractice", ["wallgo", "wallgo2"]], ["jgPracBtn", "jgPractice", ["janggi"]], ["cubePracBtn", "cubePractice", ["cube"]], ["symPracBtn", "symPractice", ["sym"]], ["codePracBtn", "codePractice", ["code"]]];
+const PRAC = [["practiceBtn", "practice", ["fence"]], ["wgPracBtn", "wgPractice", ["wallgo", "wallgo2"]], ["jgPracBtn", "jgPractice", ["janggi"]], ["clPracBtn", "clPractice", ["colorlink"]], ["cubePracBtn", "cubePractice", ["cube"]], ["symPracBtn", "symPractice", ["sym"]], ["codePracBtn", "codePractice", ["code"]]];
 let gameOnKey = null;
 function applyGameOn(r) {
   const key = JSON.stringify((r && r.off) || []);
@@ -1108,7 +1152,7 @@ function applyGameOn(r) {
     const on = games.some((g) => gameOn(r, g));
     $(btn).classList.toggle("hidden", !on);
     if (!on && !$(ov).classList.contains("hidden")) {
-      if (ov === "wgPractice") closeWgPractice(); else if (ov === "jgPractice") closeJgPractice(); else $(ov).classList.add("hidden");
+      if (ov === "wgPractice") closeWgPractice(); else if (ov === "jgPractice") closeJgPractice(); else if (ov === "clPractice") closeClPractice(); else $(ov).classList.add("hidden");
       toast("선생님이 이 게임을 껐어요.");
     }
   }
@@ -1259,11 +1303,11 @@ function jgTap(e, m, me, S, act, redraw) {
   redraw();
 }
 // 카드 장기 시간: 이 기기가 새 단계(step)를 처음 본 때부터 셈. 순서 정하기는 처음 60초 · 다시 40초
-function jgSecOf(m) { return JG.needArrange(m).length ? (m.phase === "arrange" ? JG_ARRANGE_FIRST : JG_ARRANGE) : (m.turnSec || DEFAULT_TURN); }
-function jgLeft(m, id) {
+// 1:1 짝 대결 시간: 이 기기가 새 단계(step)를 처음 본 때부터 셈
+function pairLeft(m, id) {
   const key = id + ":j" + (m.step || 0);
   if (!turnClock.has(key)) turnClock.set(key, Date.now());
-  return jgSecOf(m) - (Date.now() - turnClock.get(key)) / 1000;
+  return pairOfMatch(m).sec(m) - (Date.now() - turnClock.get(key)) / 1000;
 }
 const JS = { pick: "", sel: -1, step: null, passTry: null };
 function jgStAct(fn) {
@@ -1316,6 +1360,193 @@ function renderStudentJanggi(r, me, res) {
     toast(`${JG.CARDS[JG.curCard(m, side)].name} 카드로 움직일 수 있는 말이 없어서 차례를 넘겨요.`);
     jgStAct((x) => JG.applyPass(x, side));
   }
+}
+
+// ----- 컬러 링크 (학생 대결 · 혼자 연습 함께 씀) -----
+// S = { pend: 놓는 중인 말 [{c, k}], pick: 고른 색, paths: 증명 중 그린 길 {색: [칸]}, cur: 그리는 색, err: 증명 오류 }
+const clNewS = () => ({ pend: [], pick: "", paths: {}, cur: "", err: "", errK: "" });
+const clCn = (k) => (CL.COLORS[k] ? CL.COLORS[k][0] : k);
+function clDraw(ids, m, me, S, canAct) {
+  const myPlace = canAct && m.phase === "place" && m.turn === me;
+  const myProof = canAct && m.phase === "proof" && m.prover === me;
+  if (!myPlace) { S.pend = []; S.pick = ""; }
+  let paths = {};
+  if (myProof) paths = S.paths;
+  else if (m.phase === "done" && m.proof) paths = CL.decodePaths(m.proof);
+  const pcs = CL.piecesOf(m.board), single = new Set(Object.keys(pcs).filter((k) => pcs[k].length === 1));
+  $(ids.board).innerHTML = CL.boardHTML(m, { active: myPlace || myProof, pend: S.pend, paths, pick: myProof ? S.cur : S.pick, partner: single });
+  let side = "";
+  if (myPlace) {
+    const need = CL.needCount(m), used = new Set(S.pend.map((p) => p.k));
+    if (CL.canPlace(m)) {
+      side += `<div class="jg-label">① 색 고르기 → ② 빈 칸 누르기 <small>(${need === 1 ? "첫 차례는 1개" : "서로 다른 색 2개"})</small></div>`;
+      side += CL.trayHTML(m.board, { mode: "place", pick: S.pick, used });
+      side += `<div class="jg-btns"><button class="btn ghost small" data-ca="undo" type="button">↺ 다시 놓기</button><button class="btn primary" data-ca="place" type="button" ${S.pend.length === need ? "" : "disabled"}>✅ 놓기 확정 (${S.pend.length}/${need})</button></div>`;
+    } else side += `<p class="jg-note">놓을 빈 칸이나 남은 색이 모자라요. 불가능을 선언해야 해요!</p>`;
+    if (CL.canDeclare(m)) side += `<div class="jg-btns"><button class="btn danger" data-ca="declare" type="button">🚫 불가능 선언</button></div><p class="jg-note">상대가 놓은 뒤의 판이 절대 다 이어질 수 없다고 생각하면 선언! 상대가 증명하지 못하면 내가 이겨요.</p>`;
+  } else if (myProof) {
+    const done = new Set(Object.keys(pcs).filter((k) => clPathOk(m, k, S.paths[k])));
+    side += `<div class="jg-label">증명하기: 색마다 길 그리기 <small>(말을 누르고 이웃 칸을 차례로 누르거나 끌어요)</small></div>`;
+    side += CL.trayHTML(m.board, { mode: "proof", pick: S.cur, done });
+    side += `<p class="jg-note">같은 색 두 말을 6칸 이상 길로 이어요. 짝이 없는 말은 6칸 이상 길을 그리면 길 끝에 짝이 놓여요. 길은 서로 겹치면 안 돼요.</p>`;
+    if (S.err) side += `<p class="jg-note bad">❗ ${esc(S.err)}</p>`;
+    side += `<div class="jg-btns"><button class="btn ghost small" data-ca="clear" type="button" ${S.cur ? "" : "disabled"}>↺ ${S.cur ? clCn(S.cur) + " 길 지우기" : "길 지우기"}</button><button class="btn primary" data-ca="proof" type="button">✅ 증명 제출</button><button class="btn ghost small" data-ca="giveup" type="button">🏳 포기</button></div>`;
+  } else {
+    const n = CL.placedCount(m.board), left = CL.POOL.filter((k) => (n[k] || 0) < 2).length;
+    side += `<div class="jg-label">남은 말</div>` + CL.trayHTML(m.board, { mode: "place" }).replace(/data-ck=/g, "data-x=");
+    side += `<p class="jg-note">빈 칸 ${CL.emptyCount(m.board)}개 · 남은 색 ${left}가지</p>`;
+  }
+  $(ids.side).innerHTML = side;
+}
+// 증명 중인 한 색의 길이 규칙에 맞는지(다른 색과 겹침은 제출할 때 검사)
+function clPathOk(m, k, path) { return !!path && CL.checkProof(m.board, m.w, m.h, { [k]: path }, k).ok; }
+function clStatusText(m, me, S, oppName) {
+  if (m.phase === "proof") {
+    if (m.prover === me) return `🚫 ${oppName}이(가) 불가능을 선언했어요! 3분 안에 모든 색의 길을 그려 증명하면 내가 이겨요.`;
+    return `🚫 불가능 선언! ${oppName}이(가) 증명하는 중… 증명하지 못하면 내가 이겨요.`;
+  }
+  if (m.turn === me) {
+    if (!CL.canPlace(m)) return "더 놓을 수 없어요. 🚫 불가능 선언을 눌러요.";
+    const need = CL.needCount(m);
+    return S.pend.length >= need ? "이대로 놓으려면 [✅ 놓기 확정]!" : `내 차례! ${need === 1 ? "말 1개" : "서로 다른 색 말 2개"}를 놓아요. 모든 색이 6칸 이상 길로 이어질 수 있어야 해요.`;
+  }
+  return `${oppName} 차례… 상대가 놓은 뒤에 다 이을 수 없을 것 같으면 내 차례에 불가능 선언!`;
+}
+// 누르기(칸·색·버튼). 칸은 끌기(clDrag)로도 이어 그림
+function clTap(e, m, me, S, act, redraw) {
+  if (!m || m.phase === "done") return;
+  const col = e.target.closest("[data-ck]"), btn = e.target.closest("[data-ca]");
+  if (m.phase === "place" && m.turn === me) {
+    if (col) { S.pick = S.pick === col.dataset.ck ? "" : col.dataset.ck; return redraw(); }
+    if (!btn) return;
+    const a = btn.dataset.ca;
+    if (a === "undo") { S.pend = []; return redraw(); }
+    if (a === "place") { const pend = S.pend; act((x) => CL.applyPlace(x, me, pend.map((p) => p.c), pend.map((p) => p.k))); S.pend = []; return; }
+    if (a === "declare" && confirm("정말 불가능을 선언할까요?\n상대가 모든 색을 이어 증명하면 상대가 이기고, 증명하지 못하면 내가 이겨요.")) act((x) => CL.applyDeclare(x, me));
+    return;
+  }
+  if (m.phase === "proof" && m.prover === me) {
+    if (col) { S.cur = col.dataset.ck; S.paths[S.cur] = [CL.piecesOf(m.board)[S.cur][0]]; return redraw(); }
+    if (!btn) return;
+    const a = btn.dataset.ca;
+    if (a === "clear" && S.cur) { delete S.paths[S.cur]; return redraw(); }
+    if (a === "giveup" && confirm("증명을 포기할까요? 상대가 이겨요.")) act((x) => CL.applyGiveUp(x, me));
+    if (a === "proof") {
+      const r = CL.checkProof(m.board, m.w, m.h, S.paths);
+      if (!r.ok) { S.err = r.err; S.cur = r.color || S.cur; return redraw(); }
+      const proof = CL.encodePaths(S.paths);
+      act((x) => CL.applyProof(x, me, proof));
+    }
+  }
+}
+// 판 칸 누르기·끌기: 놓기 차례면 말 놓기/빼기, 증명이면 길 잇기
+function clCell(i, m, me, S, redraw, drag) {
+  if (!m || m.phase === "done") return;
+  const ch = m.board[i];
+  if (m.phase === "place" && m.turn === me) {
+    if (drag) return;
+    const at = S.pend.findIndex((p) => p.c === i);
+    if (at >= 0) { S.pend.splice(at, 1); return redraw(); }
+    if (ch !== ".") return;
+    const need = CL.needCount(m);
+    if (S.pend.length >= need) return toast(`이번 차례는 ${need}개만 놓아요. 다시 놓으려면 놓은 말을 눌러 빼요.`);
+    if (!S.pick) return toast("먼저 오른쪽에서 놓을 색을 골라요.");
+    if (S.pend.some((p) => p.k === S.pick)) return toast("한 차례에 같은 색을 2개 놓을 수 없어요.");
+    S.pend.push({ c: i, k: S.pick }); S.pick = ""; return redraw();
+  }
+  if (m.phase !== "proof" || m.prover !== me) return;
+  S.err = "";
+  // 말 칸: 그리는 길이 짝 말 바로 옆까지 왔으면 길 완성, 아니면(누를 때) 그 색 길을 새로 시작
+  if (CL.isPiece(ch)) {
+    const path = S.cur === ch ? S.paths[ch] : null;
+    if (path && path.length && !path.includes(i) && CL.piecesOf(m.board)[ch].length === 2 && clAdj(path[path.length - 1], i, m.w)) { path.push(i); return redraw(); }
+    if (drag) return;
+    S.cur = ch; S.paths[ch] = [i]; return redraw();
+  }
+  if (!S.cur) return;
+  const path = S.paths[S.cur] || (S.paths[S.cur] = []);
+  if (!path.length) return;
+  const at = path.indexOf(i);
+  if (at >= 0) { if (at < path.length - 1) { path.length = at + 1; redraw(); } return; }   // 지나온 칸을 누르면 거기까지 되돌림
+  const end = path[path.length - 1], pcs = CL.piecesOf(m.board)[S.cur];
+  if (pcs.length === 2 && path.length > 1 && end === (path[0] === pcs[0] ? pcs[1] : pcs[0])) return;   // 이미 완성
+  if (!clAdj(end, i, m.w)) return drag ? undefined : toast("길 끝 바로 옆 칸(상하좌우)을 눌러요.");
+  if (ch !== ".") return drag ? undefined : toast("다른 말이 있는 칸은 지나갈 수 없어요.");
+  for (const [k, p] of Object.entries(S.paths)) if (k !== S.cur && p.includes(i)) return drag ? undefined : toast(`${clCn(k)} 길과 겹쳐요.`);
+  path.push(i); redraw();
+}
+const clAdj = (a, b, w) => (Math.abs(a - b) === 1 && Math.floor(a / w) === Math.floor(b / w)) || Math.abs(a - b) === w;
+// 판에서 손가락으로 끌어 길 그리기 (누르기도 여기서 처리)
+function clBindBoard(boardId, get) {
+  const el = $(boardId);
+  let down = false, lastCell = -1;
+  const cellAt = (e) => { const t = document.elementFromPoint(e.clientX, e.clientY); const b = t && t.closest && t.closest("[data-cc]"); return b && el.contains(b) ? Number(b.dataset.cc) : -1; };
+  el.addEventListener("pointerdown", (e) => {
+    const c = cellAt(e); if (c < 0) return;
+    const g = get(); if (!g) return;
+    down = true; lastCell = c; e.preventDefault();
+    clCell(c, g.m, g.me, g.S, g.redraw, false);
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (!down) return;
+    const c = cellAt(e); if (c < 0 || c === lastCell) return;
+    lastCell = c;
+    const g = get(); if (!g || g.m.phase !== "proof") return;
+    clCell(c, g.m, g.me, g.S, g.redraw, true);
+  });
+  const up = () => { down = false; lastCell = -1; };
+  el.addEventListener("pointerup", up); el.addEventListener("pointercancel", up); el.addEventListener("pointerleave", up);
+}
+const CS = clNewS();
+CS.step = null;
+function clStAct(fn) {
+  const m = ST.match;
+  if (!m) return;
+  const exp = m.step || 0;
+  wgAct(ST.matchRef, (x) => ((x.step || 0) === exp ? fn(x) : null)).then((r) => { const msg = wgFailMsg(r); if (msg) toast(msg); else if (!r.ok && !r.err) toast("그렇게는 할 수 없어요. 판이 바뀌었는지 확인해요."); });
+}
+$("clArea").addEventListener("click", (e) => {
+  const side = ST.me && ST.me.mt && ST.me.mt.side;
+  if (!side || e.target.closest("[data-cc]")) return;
+  clTap(e, ST.match, side, CS, clStAct, () => renderStudent());
+});
+clBindBoard("clBoard", () => {
+  const side = ST.me && ST.me.mt && ST.me.mt.side;
+  return side && ST.match ? { m: ST.match, me: side, S: CS, redraw: () => renderStudent() } : null;
+});
+function renderStudentColorlink(r, me, res) {
+  ST.round = r.round;
+  const mt = me.mt && me.mt.round === r.round ? me.mt : null;
+  const status = $("clStatus"), vs = $("clVs");
+  status.className = "wg-status";
+  $("clPlay").classList.toggle("hidden", !(mt && mt.id && ST.match));
+  if (!mt) {
+    vs.textContent = `${GAMES.colorlink.icon} ${GAMES.colorlink.name}`;
+    status.textContent = "이번 대결은 이미 시작됐어요. 다음 게임에 함께해요!";
+    $("clTimer").textContent = "";
+    return;
+  }
+  const m = ST.match;
+  if (!m) { status.textContent = "대결 준비 중…"; return; }
+  const side = mt.side, os = CL.other(side), oppName = m[os] || "상대";
+  vs.innerHTML = CL.SIDES.map((sd) => {
+    const nm = m[sd], bot = m.bot === sd;
+    const p = sd === side ? me : bot ? null : (ST.players.find((x) => x.id === nm) || (fetchPeer(nm), { name: nm }));
+    const turn = m.phase !== "done" && CL.actorsOf(m).includes(sd) ? " turn" : "";
+    return `<span class="vs-one${turn}"><span class="vs-av">${p ? avHTML(p) : "🤖"}</span><span class="wg-tag side-${sd}">${sd === side ? "나 " : ""}${esc(nm)}${m.first === sd ? " · 선공" : ""}</span></span>`;
+  }).join(`<b class="vs-x">VS</b>`);
+  if (CS.step !== (m.step || 0)) { const keep = m.phase === "proof" && CS.phase === "proof"; CS.step = m.step || 0; CS.phase = m.phase; CS.pend = []; CS.pick = ""; if (!keep) { CS.paths = {}; CS.cur = ""; CS.err = ""; } }
+  clDraw({ board: "clBoard", side: "clSide" }, m, side, CS, m.phase !== "done");
+  if (m.phase === "done") {
+    const t = res ? resultText(res) : null, o = CL.outcomeOf(m, side);
+    status.innerHTML = t ? `${esc(t.big)} <small>${t.sm}</small>` : `경기 끝! ${o === "win" ? "이겼어요" : o === "lose" ? "졌어요" : "비겼어요"} · 점수 계산 중…`;
+    status.classList.add(o === "lose" ? "bad" : "ok");
+    $("clTimer").textContent = "";
+    if (res) celebrate(res);
+    return;
+  }
+  status.textContent = clStatusText(m, side, CS, oppName);
+  if (CL.actorsOf(m).includes(side)) status.classList.add("my");
 }
 
 // ----- 대칭 퍼즐 (학생) -----
@@ -1829,19 +2060,21 @@ let stWasUp = false;
 function studentTick() {
   const r = ST.room;
   if (!r || r.status !== "playing") return;
-  if (r.game === "janggi") {
-    const m = ST.match, mt = ST.me && ST.me.mt;
-    if (!m || !mt || m.phase === "done" || mt.round !== r.round) { $("jgTimer").textContent = ""; return; }
-    const left = jgLeft(m, mt.id), el = $("jgTimer");
+  if (isPair(r.game)) {
+    const P = PAIR[r.game], E = P.E, m = ST.match, mt = ST.me && ST.me.mt;
+    if (!m || !mt || m.phase === "done" || mt.round !== r.round) { $(P.timer).textContent = ""; return; }
+    const left = pairLeft(m, mt.id), el = $(P.timer);
     el.textContent = fmtTime(left);
     el.classList.toggle("warn", left <= 8 && left > 0);
-    // 시간이 지나면 대신 하기: 내 몫(순서 정하기·한 수)은 바로, 상대 기기가 멈춰 있으면 6초 뒤 내가 대신. 실패하면 3초마다 다시
-    const mine = JG.actorsOf(m).includes(mt.side);
+    // 시간이 지나면 대신 하기: 내 몫은 바로, 상대 기기가 멈춰 있으면 6초 뒤 내가 대신. 실패하면 3초마다 다시
+    const mine = E.actorsOf(m).includes(mt.side);
     if (left <= (mine ? 0 : -6) && Date.now() - (ST.autoTry || 0) > 3000) {
       ST.autoTry = Date.now();
       const exp = m.step || 0;
-      wgAct(ST.matchRef, (x) => ((x.step || 0) === exp ? JG.randomAction(x, mine ? mt.side : undefined) : null))
-        .then((res) => { if (res.ok && mine) toast(JG.needArrange(m).includes(mt.side) ? "⏰ 시간이 지나서 카드 순서를 아무렇게나 정했어요." : "⏰ 시간이 지나서 아무 곳에나 두었어요."); else if (res.err) toast(wgFailMsg(res)); });
+      const msg = r.game === "janggi" ? (JG.needArrange(m).includes(mt.side) ? "⏰ 시간이 지나서 카드 순서를 아무렇게나 정했어요." : "⏰ 시간이 지나서 아무 곳에나 두었어요.")
+        : m.phase === "proof" ? "⏰ 증명 시간이 끝났어요." : "⏰ 시간이 지나서 아무 곳에나 놓았어요.";
+      wgAct(ST.matchRef, (x) => ((x.step || 0) === exp ? E.randomAction(x, mine ? mt.side : undefined) : null))
+        .then((res) => { if (res.ok && mine) toast(msg); else if (res.err) toast(wgFailMsg(res)); });
     }
     return;
   }
@@ -1987,7 +2220,7 @@ function prLoad(lv) {
   }).join("");
 }
 function openPractice() { $("practice").classList.remove("hidden"); prLoad(PR.lv); }
-function closePractice() { $("practice").classList.add("hidden"); closeWgPractice(); closeJgPractice(); const cp = document.getElementById("cubePractice"); if (cp) cp.classList.add("hidden"); const sp = document.getElementById("symPractice"); if (sp) sp.classList.add("hidden"); $("codePractice").classList.add("hidden"); }
+function closePractice() { $("practice").classList.add("hidden"); closeWgPractice(); closeJgPractice(); closeClPractice(); const cp = document.getElementById("cubePractice"); if (cp) cp.classList.add("hidden"); const sp = document.getElementById("symPractice"); if (sp) sp.classList.add("hidden"); $("codePractice").classList.add("hidden"); }
 $("practiceBtn").addEventListener("click", openPractice);
 $("prClose").addEventListener("click", closePractice);
 $("prLevels").addEventListener("click", (e) => { const b = e.target.closest("[data-prlv]"); if (b) prLoad(Number(b.dataset.prlv)); });
@@ -2130,6 +2363,64 @@ function closeJgPractice() { clearTimeout(JP.timer); JP.busy = false; $("jgPract
 $("jpNew").addEventListener("click", jpNew);
 $("jpClose").addEventListener("click", closeJgPractice);
 $("jgPracBtn").addEventListener("click", () => { $("jgPractice").classList.remove("hidden"); jpNew(); });
+
+// =====================================================================
+// 컬러 링크 AI와 연습 (점수 없음, 내 기기에서만)
+// =====================================================================
+const CLP = { m: null, level: "easy", size: 7, me: "b", busy: false, timer: null, S: clNewS() };
+function cpNew() {
+  clearTimeout(CLP.timer); CLP.busy = false;
+  CLP.me = Math.random() < 0.5 ? "a" : "b";
+  CLP.m = CL.newMatch({ size: CLP.size });
+  CLP.S = clNewS();
+  $("clpLevels").innerHTML = WP_LEVELS.map(([k, n]) => `<button class="pr-lv ${k === CLP.level ? "active" : ""}" data-cplv="${k}">AI ${n}</button>`).join("")
+    + [7, 9].map((z) => `<button class="pr-lv ${z === CLP.size ? "active" : ""}" data-cpsz="${z}">${z}×${z}${z === 9 ? " 고정 말" : ""}</button>`).join("");
+  $("clpFace").src = "img/porong-wave.jpg";
+  cpRender(); cpBot();
+}
+function cpAct(fn) {
+  if (!CLP.m || CLP.busy) return;
+  const d = fn(CLP.m);
+  if (!d) return toast("그렇게는 할 수 없어요.");
+  CLP.m = { ...CLP.m, ...d }; CLP.S.pend = []; CLP.S.pick = "";
+  if (CLP.m.phase !== "proof") { CLP.S.paths = {}; CLP.S.cur = ""; CLP.S.err = ""; }
+  cpRender(); cpBot();
+}
+function cpBot() {
+  const m = CLP.m, bot = CL.other(CLP.me);
+  if (!m || m.phase === "done" || !CL.actorsOf(m).includes(bot)) return;
+  CLP.busy = true; cpRender();
+  CLP.timer = setTimeout(() => {
+    const d = CL.botAction(CLP.m, bot, CLP.level);
+    if (d) CLP.m = { ...CLP.m, ...d };
+    CLP.S.paths = {}; CLP.S.cur = "";
+    CLP.busy = false; cpRender(); cpBot();
+  }, 700);
+}
+function cpRender() {
+  const m = CLP.m, me = CLP.me, el = $("clpMsg");
+  clDraw({ board: "clpBoard", side: "clpSide" }, m, me, CLP.S, !CLP.busy && m.phase !== "done");
+  if (m.phase === "done") {
+    const o = CL.outcomeOf(m, me), why = CL.WHY_TEXT[m.why] || "";
+    el.textContent = `${o === "win" ? "🏆 이겼어!" : o === "draw" ? "🤝 비겼어!" : "😢 AI가 이겼어."} ${why}. ${m.why === "proof" ? "그려진 길이 증명이야. " : ""}[새 판 시작]으로 다시 해 봐!`;
+    $("clpFace").src = `img/porong-${o === "win" ? "trophy" : o === "draw" ? "cheer" : "cheerup"}.jpg`;
+    if (o === "win") confetti();
+    return;
+  }
+  el.textContent = (CLP.busy ? (m.phase === "proof" ? "AI가 증명하는 중… " : "AI가 생각하는 중… ") : "") + `(나는 ${m.first === me ? "선공" : "후공"}) ` + clStatusText(m, me, CLP.S, "AI");
+}
+$("clPractice").addEventListener("click", (e) => {
+  const lv = e.target.closest("[data-cplv]"), sz = e.target.closest("[data-cpsz]");
+  if (lv) { CLP.level = lv.dataset.cplv; return cpNew(); }
+  if (sz) { CLP.size = Number(sz.dataset.cpsz); return cpNew(); }
+  if (CLP.busy || e.target.closest("[data-cc]")) return;
+  clTap(e, CLP.m, CLP.me, CLP.S, cpAct, cpRender);
+});
+clBindBoard("clpBoard", () => (CLP.m && !CLP.busy ? { m: CLP.m, me: CLP.me, S: CLP.S, redraw: cpRender } : null));
+function closeClPractice() { clearTimeout(CLP.timer); CLP.busy = false; $("clPractice").classList.add("hidden"); }
+$("clpNew").addEventListener("click", cpNew);
+$("clpClose").addEventListener("click", closeClPractice);
+$("clPracBtn").addEventListener("click", () => { $("clPractice").classList.remove("hidden"); cpNew(); });
 
 // =====================================================================
 // 대칭 퍼즐 혼자 연습하기 (점수 없음)
@@ -2495,7 +2786,9 @@ function renderTeacher() {
   $("gameDesc").textContent = GAMES[game].desc;
   $("fencePanel").classList.toggle("hidden", game !== "fence");
   $("wgPanel").classList.toggle("hidden", !isDuel(game));
-  $("wgPanel").querySelector(".wg-only").classList.toggle("hidden", game === "janggi");
+  $("wgPanel").querySelector(".wg-only").classList.toggle("hidden", !isWG(game));
+  $("wgPanel").querySelector(".cl-only").classList.toggle("hidden", game !== "colorlink");
+  $("clSizeBtns").innerHTML = [7, 9].map((z) => `<button class="tc-btn ${clSize() === z ? "active" : ""}" data-clsz="${z}">${z}×${z}${z === 9 ? " · 고정 말 X·Y" : ""}</button>`).join("");
   $("wgPanel").querySelector(".jg-only").classList.toggle("hidden", game !== "janggi");
   $("cubePanel").classList.toggle("hidden", game !== "cube");
   $("symPanel").classList.toggle("hidden", game !== "sym");
@@ -2702,7 +2995,7 @@ function renderMatches() {
   const show = r && r.round > 0 && isDuel(r.game);
   $("tMatchesWrap").classList.toggle("hidden", !show);
   if (!show) return;
-  if (r.game === "janggi") return renderJgMatches(r);
+  if (isPair(r.game)) return renderJgMatches(r);
   const ms_ = roundMatches().sort((a, b) => Number(a.id.split("-")[1]) - Number(b.id.split("-")[1]));
   const byes = T.players.filter((p) => p.mt && p.mt.round === r.round && p.mt.bye);
   $("tMatchInfo").textContent = `${r.round}라운드 · ${GAMES[r.game].name} · 한 수 ${r.turnSec || DEFAULT_TURN}초${r.status === "ended" ? " · 끝" : ""}`;
@@ -2724,13 +3017,15 @@ function renderMatches() {
 
 function renderJgMatches(r) {
   const ms_ = roundMatches().sort((a, b) => Number(a.id.split("-")[1]) - Number(b.id.split("-")[1]));
-  $("tMatchInfo").textContent = `${r.round}라운드 · ${GAMES.janggi.name} · 한 수 ${r.turnSec || DEFAULT_TURN}초${r.status === "ended" ? " · 끝" : ""}`;
+  const E = PAIR[r.game].E;
+  $("tMatchInfo").textContent = `${r.round}라운드 · ${GAMES[r.game].name} · 한 ${r.game === "colorlink" ? "차례" : "수"} ${r.turnSec || DEFAULT_TURN}초${r.status === "ended" ? " · 끝" : ""}`;
   $("tMatches").innerHTML = ms_.map((m, i) => {
     let st, cls = "";
     if (m.phase === "done") {
-      st = m.winner ? `끝 · 🏆 <b>${esc(m[m.winner])}</b> 승 (${JG.WHY_TEXT[m.why] || ""})` : `끝 · 🤝 무승부 (${JG.WHY_TEXT[m.why] || ""})`;
+      st = m.winner ? `끝 · 🏆 <b>${esc(m[m.winner])}</b> 승 (${E.WHY_TEXT[m.why] || ""})` : `끝 · 🤝 무승부 (${E.WHY_TEXT[m.why] || ""})`;
       cls = "done";
-    } else if (JG.needArrange(m).length) st = `🃏 ${JG.needArrange(m).map((sd) => esc(m[sd])).join(", ")} 카드 순서 정하는 중`;
+    } else if (r.game === "colorlink") st = m.phase === "proof" ? `🚫 ${esc(m[m.declarer])} 불가능 선언 → ${esc(m[m.prover])} 증명 중` : `${(m.turnNo || 0) + 1}번째 차례 · ${esc(m[m.turn] || "")} 놓는 중`;
+    else if (JG.needArrange(m).length) st = `🃏 ${JG.needArrange(m).map((sd) => esc(m[sd])).join(", ")} 카드 순서 정하는 중`;
     else st = `경기 중 · ${(m.moveNo || 0) + 1}수째 · ${esc(m[m.turn] || "")} 차례`;
     const ps = JG.SIDES.map((sd) => `<span class="mc-p side-${sd} ${m.phase === "done" && m.winner === sd ? "win" : ""}">${esc(m[sd])}</span>`).join(`<span class="mc-vs">vs</span>`);
     return `<div class="mc ${cls}"><span class="mc-no">${i + 1}</span>${ps}<span class="mc-st">${st}</span></div>`;
@@ -2759,19 +3054,20 @@ function renderBigRank() {
 function teacherTick() {
   const r = T.room;
   if (!r || r.status !== "playing") return;
-  if (r.game === "janggi") {
+  if (isPair(r.game)) {
     $("tTimer").textContent = "";
+    const P = PAIR[r.game], E = P.E;
     for (const m of roundMatches()) {
       if (m.phase === "done") continue;
-      const left = jgLeft(m, m.id), acts = JG.actorsOf(m);
-      const bot = m.bot && acts.includes(m.bot) && jgSecOf(m) - left > 1.2;   // AI 차례: 1.2초 뒤에 둠
+      const left = pairLeft(m, m.id), acts = E.actorsOf(m);
+      const bot = m.bot && acts.includes(m.bot) && P.sec(m) - left > 1.2;   // AI 차례: 1.2초 뒤에 둠
       if (!bot && left > -9) continue;                                     // 두 기기가 다 멈추면 9초 뒤 대신 둠
       const lastTry = T.autoTry.get(m.id) || 0;
       if (Date.now() - lastTry < (bot ? 1500 : 4000)) continue;
       T.autoTry.set(m.id, Date.now());
       const exp = m.step || 0;
-      wgAct(mRefOf(m.id), (x) => ((x.step || 0) !== exp || x.phase === "done" ? null : bot ? JG.botAction(x, m.bot, "normal") : JG.randomAction(x)))
-        .then((res) => { if (res.err === "permission-denied") toast("카드 장기 대결 저장이 보안 규칙에 막혔어요. angels-plan 보안 규칙을 다시 게시해 주세요."); });
+      wgAct(mRefOf(m.id), (x) => ((x.step || 0) !== exp || x.phase === "done" ? null : bot ? P.bot(x, m.bot) : E.randomAction(x)))
+        .then((res) => { if (res.err === "permission-denied") toast(`${GAMES[r.game].name} 대결 저장이 보안 규칙에 막혔어요. angels-plan 보안 규칙을 다시 게시해 주세요.`); });
     }
     gradeMatches();
     const ms_ = roundMatches();
@@ -2921,13 +3217,13 @@ function wgResult(m, side, round) {
   return { round, game: "wallgo", outcome: o, points: P[o], rank: ranks[side], n: sides.length, my: sc[side] || 0,
     opp: Math.max(...others.map((sd) => sc[sd] || 0)), vs: others.map((sd) => m[sd]).join(", ") };
 }
-// 카드 장기 점수: 승리·무승부·패배 (벽바둑과 같은 점수 설정)
-function jgResult(m, side, round) {
-  const o = JG.outcomeOf(m, side) || "draw";
-  return { round, game: "janggi", outcome: o, points: wgPts()[o], n: 2, vs: m[JG.other(side)] || "", why: m.why || "" };
+// 1:1 짝 대결 점수: 승리·무승부·패배 (벽바둑과 같은 점수 설정)
+function pairResult(game, m, side, round) {
+  const E = PAIR[game].E, o = E.outcomeOf(m, side) || "draw";
+  return { round, game, outcome: o, points: wgPts()[o], n: 2, vs: m[E.other(side)] || "", why: m.why || "" };
 }
-const duelSides = (r, m) => (r.game === "janggi" ? JG.SIDES.filter((sd) => sd !== m.bot) : WG.sidesOf(m));
-const duelResult = (r, m, side, round) => (r.game === "janggi" ? jgResult(m, side, round) : wgResult(m, side, round));
+const duelSides = (r, m) => (isPair(r.game) ? ["a", "b"].filter((sd) => sd !== m.bot) : WG.sidesOf(m));
+const duelResult = (r, m, side, round) => (isPair(r.game) ? pairResult(r.game, m, side, round) : wgResult(m, side, round));
 function gradeMatches() {
   const r = T.room;
   if (!r || r.status !== "playing" || !isDuel(r.game)) return;
@@ -2958,7 +3254,7 @@ async function endRound() {
       await T.queue;
       for (const m of roundMatches()) {
         let mm = m;
-        if (m.phase !== "done") { const f = r.game === "janggi" ? JG.forceFinish(m) : WG.forceFinish(m); batch.update(mRefOf(m.id), { ...f, endedAt: now() }); mm = { ...m, ...f }; }
+        if (m.phase !== "done") { const f = isPair(r.game) ? PAIR[r.game].E.forceFinish(m) : WG.forceFinish(m); batch.update(mRefOf(m.id), { ...f, endedAt: now() }); mm = { ...m, ...f }; }
         for (const side of duelSides(r, mm)) {
           const name = mm[side], key = round + "|" + name;
           const p = T.players.find((x) => x.id === name);
@@ -3146,8 +3442,16 @@ async function startWallgo() {
   await batch.commit();
 }
 
-// 카드 장기: 무작위로 2명씩 짝, 한 명이 남으면 AI와 대결
-async function startJanggi() {
+// 컬러 링크 판 크기(방 설정): 7×7 빈 판(기본) / 9×9 고정 말 X·Y
+const clSize = () => (T.room && T.room.clSize === 9 ? 9 : 7);
+$("clSizeBtns").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-clsz]");
+  if (!b || !T.roomRef) return;
+  updateDoc(T.roomRef, { clSize: Number(b.dataset.clsz) }).catch((err) => toast("저장하지 못했어요: " + err.message));
+});
+// 1:1 짝 대결(카드 장기·컬러 링크): 무작위로 2명씩 짝, 한 명이 남으면 AI와 대결
+async function startPairs(game) {
+  const E = PAIR[game].E;
   const r = T.room;
   const list = [...T.players];
   if (!list.length) return toast("학생이 들어와야 시작할 수 있어요.");
@@ -3155,15 +3459,16 @@ async function startJanggi() {
   const round = (r.round || 0) + 1, sec = turnSec();
   const batch = writeBatch(db);
   for (let gi = 0; gi * 2 < list.length; gi++) {
-    const pair = list.slice(gi * 2, gi * 2 + 2), id = `${round}-${gi + 1}`, m = JG.newMatch({ round, turnSec: sec });
+    const extra = game === "colorlink" ? { size: clSize() } : {};
+    const pair = list.slice(gi * 2, gi * 2 + 2), id = `${round}-${gi + 1}`, m = E.newMatch({ round, turnSec: sec, ...extra });
     if (pair.length === 1) {   // 짝 없는 학생: AI와 (AI 자리는 무작위)
-      const bot = Math.random() < 0.5 ? "a" : "b", me = JG.other(bot);
+      const bot = Math.random() < 0.5 ? "a" : "b", me = E.other(bot);
       m[bot] = JG_AI; m.bot = bot; m[me] = pair[0].id;
       batch.update(pRefOf(pair[0].id), { mt: { round, id, side: me } });
-    } else JG.SIDES.forEach((sd, k) => { m[sd] = pair[k].id; batch.update(pRefOf(pair[k].id), { mt: { round, id, side: sd } }); });
+    } else ["a", "b"].forEach((sd, k) => { m[sd] = pair[k].id; batch.update(pRefOf(pair[k].id), { mt: { round, id, side: sd } }); });
     batch.set(mRefOf(id), m);
   }
-  batch.update(T.roomRef, { status: "playing", game: "janggi", round, startAt: serverTimestamp(), turnSec: sec, explain: deleteField() });
+  batch.update(T.roomRef, { status: "playing", game, round, startAt: serverTimestamp(), turnSec: sec, ...(game === "colorlink" ? { clSize: clSize() } : {}), explain: deleteField() });
   await batch.commit();
 }
 
@@ -3171,7 +3476,7 @@ async function startRound() {
   const r = T.room;
   if (!r || r.status === "playing") return;
   $("startBtn").disabled = true;
-  try { if (isWG(T.game)) await startWallgo(); else if (T.game === "janggi") await startJanggi(); else if (T.game === "cube") await startCube(); else if (T.game === "sym") await startSym(); else if (T.game === "spot") await startSpot(); else if (T.game === "flags") await startFlags(); else if (T.game === "code") await startCode(); else await startFence(); }
+  try { if (isWG(T.game)) await startWallgo(); else if (isPair(T.game)) await startPairs(T.game); else if (T.game === "cube") await startCube(); else if (T.game === "sym") await startSym(); else if (T.game === "spot") await startSpot(); else if (T.game === "flags") await startFlags(); else if (T.game === "code") await startCode(); else await startFence(); }
   catch (e) { console.error(e); toast("시작하지 못했어요. 다시 눌러 주세요."); }
   finally { $("startBtn").disabled = false; }
 }
@@ -3328,7 +3633,7 @@ document.querySelectorAll("[data-how]").forEach((b) => b.addEventListener("click
 $("endBtn").addEventListener("click", async () => {
   const msg = T.room && isWG(T.room.game)
     ? "지금 라운드를 끝낼까요?\n아직 끝나지 않은 대결은 지금까지 만든 땅 넓이로 승부를 정해요."
-    : T.room && T.room.game === "janggi"
+    : T.room && isPair(T.room.game)
       ? "지금 라운드를 끝낼까요?\n아직 끝나지 않은 대결은 무승부로 해요."
     : T.room && T.room.game === "cube"
       ? "지금 라운드를 끝낼까요?\n다 풀지 못한 학생은 지금까지 푼 문제만 채점해요."
