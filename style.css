@@ -903,3 +903,44 @@ body.st-playing #flagsArea .flag-one { width: min(90vw, calc((100 * var(--vh) - 
 .jg-note.bad { color: #d23; font-weight: 700; }
 .ex-cl { gap: 14px; }
 .ex-cl .cl-tray { width: min(440px, 80vw); }
+
+/* ===== 수식 신호등 ===== */
+/* 태블릿 가로: 왼쪽에 내 추측 기록 + 키패드, 오른쪽에 내 비밀 수식·상대 추측 */
+.eq-side { --ec: min(calc((100 * var(--vh) - 470px) / 10), 40px); display: flex; gap: 18px; align-items: flex-start; justify-content: center; width: 100%; }
+.eq-main { flex: none; display: flex; flex-direction: column; gap: 8px; align-items: center; }
+.eq-sub { flex: 0 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.eq-sub .eq-board, .eq-sub .eq-row { --ec: 30px; }
+@media (max-aspect-ratio: 1/1) {
+  .eq-side { --ec: min(calc((100vw - 80px) / 9), calc((100 * var(--vh) - 780px) / 10), 52px); flex-direction: column; align-items: center; }
+  .eq-sub { flex: none; width: min(560px, 96vw); }
+}
+.eq-board { display: flex; flex-direction: column; gap: 4px; }
+.eq-row { display: grid; grid-template-columns: repeat(9, var(--ec, 40px)); gap: 4px; }
+.eq-cell { height: var(--ec, 40px); border-radius: 8px; background: #fff; border: 2px solid #d9e0ec; display: flex; align-items: center; justify-content: center;
+  font-family: "Jua"; font-size: calc(var(--ec, 40px) * .58); color: #333; }
+.eq-row.eq-empty .eq-cell { background: #f4f6fb; border-style: dashed; }
+.eq-row.eq-in .eq-cell { border-color: #8fb0f0; }
+.eq-row.eq-in .eq-cell.cur { border-color: #ffb300; box-shadow: 0 0 0 3px rgba(255, 179, 0, .3); }
+.eq-row.eq-secret .eq-cell { border-color: #c9b48a; background: #fff6df; }
+.eq-cell.g { background: #3fb950; border-color: #2f9a40; color: #fff; }
+.eq-cell.y { background: #f2c230; border-color: #d4a514; color: #fff; }
+.eq-cell.r { background: #e5534b; border-color: #c43c35; color: #fff; }
+.eq-row.eq-secret .eq-cell.g { background: #fff6df; border-color: #c9b48a; color: #333; }
+.eq-row.eq-skiprow { grid-template-columns: 1fr; }
+.eq-skip { height: var(--ec, 40px); display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: .85rem; background: #f4f6fb; border-radius: 8px; }
+/* 키패드 */
+.eq-keys { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.eq-krow { display: flex; gap: 6px; justify-content: center; }
+.eq-key { min-width: 46px; height: 46px; border-radius: 10px; border: 2px solid #d9e0ec; background: #fff; font-family: "Jua"; font-size: 1.3rem; color: #333; cursor: pointer; box-shadow: 0 3px 0 #c8d0de; }
+.eq-key:active { transform: translateY(2px); box-shadow: 0 1px 0 #c8d0de; }
+.eq-key.wide { min-width: 110px; font-size: 1rem; }
+.eq-key.wide2 { min-width: 140px; font-size: 1rem; }
+.eq-key.g { background: #3fb950; border-color: #2f9a40; color: #fff; }
+.eq-key.y { background: #f2c230; border-color: #d4a514; color: #fff; }
+.eq-key.r { background: #b8bfcb; border-color: #a2a9b6; color: #fff; }
+.eq-ok { min-width: 170px; }
+#eqPractice .practice-card { max-width: min(1080px, 96vw); width: 96vw; }
+#eqPractice .eq-side { --ec: min(calc((100 * var(--vh) - 560px) / 10), 36px); }
+@media (max-aspect-ratio: 1/1) { #eqPractice .eq-side { --ec: min(calc((92vw - 80px) / 9), calc((100 * var(--vh) - 860px) / 10), 46px); } }
+.ex-eq { flex-direction: column; gap: 6px; }
+.ex-eq .eq-row, .ex-eq .eq-board { --ec: 34px; }

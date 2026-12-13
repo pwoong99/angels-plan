@@ -6,21 +6,22 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.7";
-import { PRACTICE } from "./practice.js?v=v1.7";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.7";
-import * as WG from "./wallgo.js?v=v1.7";
-import * as JG from "./janggi.js?v=v1.7";
-import * as CL from "./colorlink.js?v=v1.7";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.7";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.7";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.7";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.7";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.7";
-import { CODE_POOL } from "./code_pool.js?v=v1.7";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.7";
+import { PUZZLES } from "./puzzles.js?v=v1.8";
+import { PRACTICE } from "./practice.js?v=v1.8";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.8";
+import * as WG from "./wallgo.js?v=v1.8";
+import * as JG from "./janggi.js?v=v1.8";
+import * as CL from "./colorlink.js?v=v1.8";
+import * as EQ from "./equation.js?v=v1.8";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.8";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.8";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.8";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.8";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.8";
+import { CODE_POOL } from "./code_pool.js?v=v1.8";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.8";
 
-const VERSION = "v1.7";
+const VERSION = "v1.8";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -39,6 +40,7 @@ const GAMES = {
   fence: { name: "울타리치기", icon: "🧩", desc: "숫자를 보고 하나의 닫힌 울타리 완성하기 · 개인전", team: false },
   wallgo: { name: "벽바둑 1", icon: "🧱", desc: "2~4명이 한 조로 대결 · 벽을 세워 내 땅 넓히기", team: false },
   wallgo2: { name: "벽바둑 2", icon: "🔷", desc: "벽바둑에 네모 말(곧게 1~2칸)·동그라미 말(ㄱ자로 꼭 2칸)이 생겼어요 · 2~4명", team: false },
+  equation: { name: "수식 신호등", icon: "🚦", desc: "9칸 비밀 수식을 정하고, 초록·노랑·빨강 신호로 상대 수식을 먼저 맞히기 · 2명 대결", team: false },
   colorlink: { name: "컬러 링크", icon: "🔗", desc: "같은 색 말끼리 6칸 이상 길로 이을 수 있게 번갈아 말 놓기, 불가능하면 선언·증명 · 2명 대결", team: false },
   janggi: { name: "카드 장기", icon: "🐾", desc: "카드 5장의 순서를 몰래 정하고 그 순서대로 말을 움직여 상대 큰 말 잡기 · 2명 대결", team: false },
   sym: { name: "대칭 퍼즐", icon: "🦋", desc: "조각을 옮기고 돌려서 선대칭 모양 만들기 · 개인전", team: false },
@@ -200,15 +202,17 @@ function spotFound(p, round) {
 function spotTaps(p, round) { const m = spotText(p, round).match(/;t(\d+)/); return m ? Number(m[1]) : spotFound(p, round).length; }
 const isWG = (g) => g === "wallgo" || g === "wallgo2";
 // 대결 게임(대결 문서 matches를 쓰는 게임): 벽바둑 1·2, 카드 장기
-const isDuel = (g) => isWG(g) || g === "janggi" || g === "colorlink";
+const isDuel = (g) => isWG(g) || g === "janggi" || g === "colorlink" || g === "equation";
 // 1:1 짝 대결 게임(카드 장기·컬러 링크): 짝 짓기·시간·대신 두기·AI·채점을 같은 방식으로
 //   sec(m) = 지금 단계의 제한 시간(초), bot = AI 한 수, why = 승부 이유 문구
 const PAIR = {
   janggi: { E: JG, timer: "jgTimer", sec: (m) => (JG.needArrange(m).length ? (m.phase === "arrange" ? JG_ARRANGE_FIRST : JG_ARRANGE) : (m.turnSec || DEFAULT_TURN)), bot: (x, sd) => JG.botAction(x, sd, "normal") },
-  colorlink: { E: CL, timer: "clTimer", sec: (m) => (m.phase === "proof" ? CL.PROOF_SEC : (m.turnSec || DEFAULT_TURN)), bot: (x, sd) => CL.botAction(x, sd, "normal") }
+  colorlink: { E: CL, timer: "clTimer", sec: (m) => (m.phase === "proof" ? CL.PROOF_SEC : (m.turnSec || DEFAULT_TURN)), bot: (x, sd) => CL.botAction(x, sd, "normal") },
+  // 수식 신호등: 시간은 수식 정하기 2분 · 추측 한 차례 90초(정해진 값). 수업 대결의 AI는 '쉬움'(5차례쯤에 맞힘)
+  equation: { E: EQ, timer: "eqTimer", sec: (m) => (m.phase === "write" ? EQ.WRITE_SEC : EQ.GUESS_SEC), bot: (x, sd) => EQ.botAction(x, sd, "easy") }
 };
 const isPair = (g) => !!PAIR[g];
-const pairOfMatch = (m) => (m && m.v === "cl" ? PAIR.colorlink : PAIR.janggi);
+const pairOfMatch = (m) => (m && m.v === "cl" ? PAIR.colorlink : m && m.v === "eq" ? PAIR.equation : PAIR.janggi);
 // 카드 장기: 짝이 없는 학생의 상대(AI). AI의 수는 선생님 화면이 대신 둠
 const JG_AI = "🤖 AI";
 const JG_ARRANGE_FIRST = 60, JG_ARRANGE = 40;   // 카드 순서 정하는 시간(처음 / 다시 정할 때)
@@ -470,7 +474,8 @@ const GUIDE_IMG = {
   flags: ["guide-main", "guide-point", "guide-think", "guide-thumb"],
   code: ["guide-main", "guide-book", "guide-point", "guide-think", "guide-thumb"],
   janggi: ["guide-main", "guide-book", "guide-point", "guide-think", "guide-three", "guide-bow"],
-  colorlink: ["guide-main", "guide-book", "guide-point", "guide-think", "guide-three", "guide-bow"]
+  colorlink: ["guide-main", "guide-book", "guide-point", "guide-think", "guide-three", "guide-bow"],
+  equation: ["guide-main", "guide-book", "guide-point", "guide-think", "guide-three", "guide-bow"]
 };
 const FENCE_DEMO = (() => { const L = PUZZLES[0], P = L.puzzles[0]; return { w: L.w, h: L.h, c: P.c, ans: decodeAnswer(P.a) }; })();
 const WG_DEMO = (() => {
@@ -511,7 +516,7 @@ function wallShow(m, opt = {}) {
   exWall.render(m, opt.me || null, { active: !!opt.active, showRegions: !!opt.regions });
   if (opt.sel !== undefined) { exWall.me = m.turn; exWall.sel = opt.sel; exWall.dest = opt.dest !== undefined ? opt.dest : null; exWall.draw(); }
 }
-function noBoard() { $("exColor").style.display = "none"; $("exJanggi").style.display = "none"; $("exCode").style.display = "none"; $("exFlags").style.display = "none"; $("exSpot").style.display = "none"; $("exSym").style.display = "none"; $("exFence").style.display = "none"; $("exWall").style.display = "none"; $("exCube").innerHTML = ""; $("exCube").style.display = "none"; }
+function noBoard() { $("exEq").style.display = "none"; $("exColor").style.display = "none"; $("exJanggi").style.display = "none"; $("exCode").style.display = "none"; $("exFlags").style.display = "none"; $("exSpot").style.display = "none"; $("exSym").style.display = "none"; $("exFence").style.display = "none"; $("exWall").style.display = "none"; $("exCube").innerHTML = ""; $("exCube").style.display = "none"; }
 const SYM_DEMO = SYM.levels[2].puzzles[0];
 let exSymBoard = null;
 function symShow(answer) {
@@ -537,6 +542,14 @@ const JG_DEMO_WIN = (() => {   // 큰 말이 앞으로 나와서 🏁(상대 시
   bd[2] = "."; bd[8] = "A"; bd[27] = "."; bd[17] = "B";
   return { board: bd.join(""), last: null };
 })();
+// 수식 신호등 설명용 예시 (정답 12+3×4=24)
+function eqShow(html) {
+  noBoard();
+  const el = $("exEq"); el.style.display = ""; el.innerHTML = html;
+  return "";
+}
+const EQ_DEMO_ANS = "12+3*4=24";
+const EQ_DEMO = ["7+230=237", "13+2*4=21", "12+3*4=24"].map((g) => [g, EQ.signal(g, EQ_DEMO_ANS)]);
 // 컬러 링크 설명용 예시
 function clShow(html) {
   noBoard();
@@ -647,6 +660,20 @@ const EXPLAIN = {
     { title: "다 함께 시작!", text: "선생님이 스타트하면 10초 뒤에 모두 함께 1세트가 시작되고, 다음 세트도 함께 넘어가요.\n국기는 친구마다 달라요. 옆 친구 화면을 봐도 소용없어요!\n세트마다 맞힌 개수가 점수예요(최대 5점).", show: () => flagShow("table") + pill("세트 점수 = 맞힌 개수", "g") },
     { title: "점수", text: "마지막 세트가 끝나면 저절로 제출돼요. 맞힌 국기 개수만큼 점수를 받아요.\n비슷한 국기가 많고, 국기를 보는 시간이 짧을수록 점수가 커져요.",
       show: (r) => { const P = roomPts(r); flagShow("table"); const m = flagMult(flagCfgOf({ flags: (r && r.flagCfg) || (r && r.flags) })); return pill(`모두 맞히면 ${P.base}점`, "g") + pill("맞힌 개수만큼", "p") + pill(P.mult ? `이번 설정 ×${m}` : "배율 없음"); } }
+  ],
+  equation: [
+    { title: "🚦 수식 신호등이란?", text: "둘이 각자 9칸짜리 비밀 수식을 정하고, 상대의 수식을 먼저 맞히는 대결이에요.\n추측을 내면 칸마다 신호등 색으로 힌트가 나와요.",
+      show: () => eqShow(EQ.rowHTML(EQ_DEMO_ANS, "GGGGGGGGG", { cls: "eq-secret" })) + pill("2명 대결", "y") + pill("9칸 비밀 수식") },
+    { title: "✍️ 비밀 수식 정하기", text: "0~9와 + − × ÷ = 로 9칸을 꽉 채운 참인 수식을 정해요. 등호는 하나 이상!\n기호를 연달아 쓰거나, 05처럼 0으로 시작하는 수, 곱셈 기호 생략은 안 돼요. ×·÷를 먼저 계산해요.",
+      show: () => eqShow(["12+3*4=24", "9-0=3*3=9", "7+230=237"].map((g) => EQ.rowHTML(g, "", { cls: "eq-secret" })).join("")) + pill("× ÷ 먼저 계산", "y") + pill("등호 2개도 OK", "g") + pill("제곱은 없어요", "p") },
+    { title: "🚦 신호 보기", text: "추측도 참인 9칸 수식으로 내요. 🟢 초록은 자리까지 맞음, 🟡 노랑은 정답에 있지만 자리가 다름, 🔴 빨강은 정답에 없는 문자예요.\n노랑은 그 문자가 정답에 몇 번 나오는지는 알려 주지 않아요.",
+      show: () => eqShow(EQ.boardHTML(EQ_DEMO, null, { rows: 3 })) + pill("🟢 자리까지", "g") + pill("🟡 있지만 다른 자리", "y") + pill("🔴 없음", "p") },
+    { title: "🏁 이기는 방법", text: "차례마다 둘이 함께 추측을 내고, 둘 다 내면 신호가 함께 열려요. 모든 칸이 초록이면 승리!\n같은 차례에 둘 다 맞히면 수식을 새로 정해서 재경기해요.",
+      show: () => { noBoard(); return pill("먼저 다 초록 = 승리", "g") + pill("같은 차례에 둘 다 = 재경기", "y"); } },
+    { title: "⌨️ 입력하기", text: "아래 키를 눌러 9칸을 채우고 [✅ 내기]를 눌러요. 키 색은 지금까지 나온 가장 좋은 신호예요.\n수식 정하기에서는 🎲 예시 수식으로 아무 수식이나 받아서 고쳐 써도 돼요.",
+      show: () => eqShow(EQ.keypadHTML(EQ_DEMO.slice(0, 2), { ready: false })) },
+    { title: "시간과 점수", text: "수식 정하기는 2분, 추측은 한 차례 90초예요. 시간이 지나면 수식은 아무거나 정해지고, 추측은 그 차례를 건너뛰어요.\n10차례까지 못 맞히면 마지막 추측의 초록이 많은 사람이 이겨요.",
+      show: (r) => { noBoard(); const W = roomWg(r); return pill(`정하기 ${EQ.WRITE_SEC / 60}분`) + pill(`추측 ${EQ.GUESS_SEC}초`) + pill(`최대 ${EQ.MAX_TURNS}차례`) + pill(`승리 ${W.win}점`, "g") + pill(`무승부 ${W.draw}점`, "y") + pill(`패배 ${W.lose}점`, "p"); } }
   ],
   colorlink: [
     { title: "🔗 컬러 링크란?", text: "둘이 번갈아 판에 색깔 말을 놓는 대결이에요. 14가지 색 말이 2개씩 있고 둘이 함께 써요.\n판 위의 같은 색 두 말은 언제나 길로 이어질 수 있어야 해요.",
@@ -1085,6 +1112,7 @@ function renderStudent() {
     $("wgArea").classList.toggle("hidden", !isWG(r.game));
     $("jgArea").classList.toggle("hidden", r.game !== "janggi");
     $("clArea").classList.toggle("hidden", r.game !== "colorlink");
+    $("eqArea").classList.toggle("hidden", r.game !== "equation");
     $("cubeArea").classList.toggle("hidden", r.game !== "cube");
     $("symArea").classList.toggle("hidden", r.game !== "sym");
     $("spotArea").classList.toggle("hidden", r.game !== "spot");
@@ -1093,6 +1121,7 @@ function renderStudent() {
     if (isWG(r.game)) renderStudentWallgo(r, me, res);
     else if (r.game === "janggi") renderStudentJanggi(r, me, res);
     else if (r.game === "colorlink") renderStudentColorlink(r, me, res);
+    else if (r.game === "equation") renderStudentEquation(r, me, res);
     else if (r.game === "cube") renderStudentCube(r, me, res);
     else if (r.game === "spot") renderStudentSpot(r, me, res);
     else if (r.game === "flags") renderStudentFlags(r, me, res);
@@ -1142,7 +1171,7 @@ function renderStudent() {
 }
 
 // 선생님이 끈 게임은 연습 버튼·게임 방법 버튼을 숨기고, 열려 있던 연습 창도 닫음
-const PRAC = [["practiceBtn", "practice", ["fence"]], ["wgPracBtn", "wgPractice", ["wallgo", "wallgo2"]], ["jgPracBtn", "jgPractice", ["janggi"]], ["clPracBtn", "clPractice", ["colorlink"]], ["cubePracBtn", "cubePractice", ["cube"]], ["symPracBtn", "symPractice", ["sym"]], ["codePracBtn", "codePractice", ["code"]]];
+const PRAC = [["practiceBtn", "practice", ["fence"]], ["wgPracBtn", "wgPractice", ["wallgo", "wallgo2"]], ["jgPracBtn", "jgPractice", ["janggi"]], ["clPracBtn", "clPractice", ["colorlink"]], ["eqPracBtn", "eqPractice", ["equation"]], ["cubePracBtn", "cubePractice", ["cube"]], ["symPracBtn", "symPractice", ["sym"]], ["codePracBtn", "codePractice", ["code"]]];
 let gameOnKey = null;
 function applyGameOn(r) {
   const key = JSON.stringify((r && r.off) || []);
@@ -1152,7 +1181,7 @@ function applyGameOn(r) {
     const on = games.some((g) => gameOn(r, g));
     $(btn).classList.toggle("hidden", !on);
     if (!on && !$(ov).classList.contains("hidden")) {
-      if (ov === "wgPractice") closeWgPractice(); else if (ov === "jgPractice") closeJgPractice(); else if (ov === "clPractice") closeClPractice(); else $(ov).classList.add("hidden");
+      if (ov === "wgPractice") closeWgPractice(); else if (ov === "jgPractice") closeJgPractice(); else if (ov === "clPractice") closeClPractice(); else if (ov === "eqPractice") closeEqPractice(); else $(ov).classList.add("hidden");
       toast("선생님이 이 게임을 껐어요.");
     }
   }
@@ -1547,6 +1576,104 @@ function renderStudentColorlink(r, me, res) {
   }
   status.textContent = clStatusText(m, side, CS, oppName);
   if (CL.actorsOf(m).includes(side)) status.classList.add("my");
+}
+
+// ----- 수식 신호등 (학생 대결 · 혼자 연습 함께 씀) -----
+// S = { input: 쓰는 중인 9칸, err: 검사 오류 }
+const eqNewS = () => ({ input: "", err: "" });
+// ids: mine(내 추측 기록·입력), opp(상대 추측 기록), keys(키패드), secret(내 수식)
+function eqDraw(ids, m, me, S, canAct) {
+  const os = EQ.other(me), acting = canAct && EQ.actorsOf(m).includes(me);
+  const myPairs = EQ.historyPairs(m, me), oppPairs = EQ.historyPairs(m, os);
+  if (m.phase === "write") {
+    $(ids.mine).innerHTML = m["s" + me]
+      ? `<div class="jg-label">내 비밀 수식</div>${EQ.rowHTML(m["s" + me], "GGGGGGGGG", { cls: "eq-secret" })}<p class="jg-note">상대가 수식을 정하기를 기다려요…</p>`
+      : `<div class="jg-label">내 비밀 수식 정하기 <small>(9칸 · 참인 수식 · 상대에게 안 보여요)</small></div>${EQ.rowHTML(S.input, "", { cls: "eq-in", cursor: S.input.length < EQ.LEN ? S.input.length : -1 })}${S.err ? `<p class="jg-note bad">❗ ${esc(S.err)}</p>` : `<p class="jg-note">예: 12+3×4=24 · 9−0=3×3=9 · 7+230=237</p>`}`;
+    $(ids.opp).innerHTML = m.last && m.last.rematch ? `<p class="jg-note">🔁 지난 판에서 둘 다 같은 차례에 맞혀서 재경기예요! (지난 수식: ${esc(EQ.show(m.last["s" + me]))} / ${esc(EQ.show(m.last["s" + os]))})</p>` : "";
+    $(ids.keys).innerHTML = acting ? EQ.keypadHTML([], { dice: true, ready: S.input.length === EQ.LEN, okText: "✅ 이 수식으로 정하기" }) : "";
+    return;
+  }
+  const done = m.phase === "done", myG = m["g" + me];
+  const input = acting ? S.input : (!done && myG && myG !== "-" ? myG : null);
+  $(ids.mine).innerHTML = `<div class="jg-label">내 추측 <small>(상대 수식 맞히기 · ${Math.min(m.turnNo || 1, EQ.MAX_TURNS)}/${EQ.MAX_TURNS}차례)</small></div>`
+    + EQ.boardHTML(myPairs, input) + (S.err ? `<p class="jg-note bad">❗ ${esc(S.err)}</p>` : "");
+  $(ids.opp).innerHTML = `<div class="jg-label">내 비밀 수식</div>${EQ.rowHTML(m["s" + me], "", { cls: "eq-secret" })}`
+    + `<div class="jg-label">상대의 추측 <small>(내 수식을 얼마나 맞혔는지)</small></div>${EQ.boardHTML(oppPairs, null, { small: true, rows: Math.max(oppPairs.length, 1) })}`
+    + (done ? `<div class="jg-label">상대 수식</div>${EQ.rowHTML(m["s" + os], "GGGGGGGGG", { cls: "eq-secret" })}` : "");
+  $(ids.keys).innerHTML = acting ? EQ.keypadHTML(myPairs, { ready: S.input.length === EQ.LEN, okText: "✅ 추측 내기" }) : "";
+}
+function eqStatusText(m, me, S, oppName) {
+  const os = EQ.other(me);
+  if (m.phase === "write") return m["s" + me] ? `${oppName}이(가) 수식을 정하는 중… 기다려요.` : "✍️ 상대가 맞힐 9칸 비밀 수식을 정해요. 참인 수식이어야 해요!";
+  if (!m["g" + me]) return `${m.turnNo}차례! 상대 수식을 추측해서 9칸 참인 수식을 내요. 🟢 자리까지 맞음 · 🟡 있지만 자리가 다름 · 🔴 없음`;
+  return `내 추측을 냈어요. ${oppName}이(가) 추측을 내면 신호가 함께 열려요…`;
+}
+// 키 누르기
+function eqTap(e, m, me, S, act, redraw) {
+  const k = e.target.closest("[data-ek]");
+  if (!k || !m || m.phase === "done" || !EQ.actorsOf(m).includes(me)) return;
+  const c = k.dataset.ek;
+  S.err = "";
+  if (c === "back") S.input = S.input.slice(0, -1);
+  else if (c === "dice") S.input = EQ.randomEquation() || "";
+  else if (c === "ok") {
+    const r = EQ.check(S.input);
+    if (!r.ok) { S.err = r.err; return redraw(); }
+    const v = S.input;
+    if (m.phase === "write") act((x) => EQ.applySecret(x, me, v));
+    else act((x) => EQ.applyGuess(x, me, v));
+    S.input = "";
+    return;
+  } else if (S.input.length < EQ.LEN) S.input += c;
+  redraw();
+}
+const ES = eqNewS();
+ES.step = null;
+function eqStAct(fn) {
+  const m = ST.match;
+  if (!m) return;
+  const exp = m.step || 0;
+  wgAct(ST.matchRef, (x) => ((x.step || 0) === exp ? fn(x) : null)).then((r) => { const msg = wgFailMsg(r); if (msg) toast(msg); });
+}
+$("eqArea").addEventListener("click", (e) => {
+  const side = ST.me && ST.me.mt && ST.me.mt.side;
+  if (side) eqTap(e, ST.match, side, ES, eqStAct, () => renderStudent());
+});
+function renderStudentEquation(r, me, res) {
+  ST.round = r.round;
+  const mt = me.mt && me.mt.round === r.round ? me.mt : null;
+  const status = $("eqStatus"), vs = $("eqVs");
+  status.className = "wg-status";
+  $("eqPlay").classList.toggle("hidden", !(mt && mt.id && ST.match));
+  if (!mt) {
+    vs.textContent = `${GAMES.equation.icon} ${GAMES.equation.name}`;
+    status.textContent = "이번 대결은 이미 시작됐어요. 다음 게임에 함께해요!";
+    $("eqTimer").textContent = "";
+    return;
+  }
+  const m = ST.match;
+  if (!m) { status.textContent = "대결 준비 중…"; return; }
+  const side = mt.side, os = EQ.other(side), oppName = m[os] || "상대";
+  vs.innerHTML = EQ.SIDES.map((sd) => {
+    const nm = m[sd], bot = m.bot === sd;
+    const p = sd === side ? me : bot ? null : (ST.players.find((x) => x.id === nm) || (fetchPeer(nm), { name: nm }));
+    const turn = EQ.actorsOf(m).includes(sd) ? " turn" : "";
+    return `<span class="vs-one${turn}"><span class="vs-av">${p ? avHTML(p) : "🤖"}</span><span class="wg-tag side-${sd}">${sd === side ? "나 " : ""}${esc(nm)}</span></span>`;
+  }).join(`<b class="vs-x">VS</b>`);
+  // 차례가 바뀌면(내 수를 낸 뒤 등) 쓰던 칸을 비움
+  const key = m.phase + ":" + (m.turnNo || 0) + ":" + (m.rematch || 0);
+  if (ES.step !== key) { ES.step = key; ES.input = ""; ES.err = ""; }
+  eqDraw({ mine: "eqMine", opp: "eqOpp", keys: "eqKeys" }, m, side, ES, m.phase !== "done");
+  if (m.phase === "done") {
+    const t = res ? resultText(res) : null, o = EQ.outcomeOf(m, side);
+    status.innerHTML = t ? `${esc(t.big)} <small>${t.sm}</small>` : `경기 끝! ${o === "win" ? "이겼어요" : o === "lose" ? "졌어요" : "비겼어요"} · 점수 계산 중…`;
+    status.classList.add(o === "lose" ? "bad" : "ok");
+    $("eqTimer").textContent = "";
+    if (res) celebrate(res);
+    return;
+  }
+  status.textContent = eqStatusText(m, side, ES, oppName);
+  if (EQ.actorsOf(m).includes(side)) status.classList.add("my");
 }
 
 // ----- 대칭 퍼즐 (학생) -----
@@ -2072,6 +2199,7 @@ function studentTick() {
       ST.autoTry = Date.now();
       const exp = m.step || 0;
       const msg = r.game === "janggi" ? (JG.needArrange(m).includes(mt.side) ? "⏰ 시간이 지나서 카드 순서를 아무렇게나 정했어요." : "⏰ 시간이 지나서 아무 곳에나 두었어요.")
+        : r.game === "equation" ? (m.phase === "write" ? "⏰ 시간이 지나서 수식을 아무거나 정했어요." : "⏰ 시간이 지나서 이번 차례 추측을 못 냈어요.")
         : m.phase === "proof" ? "⏰ 증명 시간이 끝났어요." : "⏰ 시간이 지나서 아무 곳에나 놓았어요.";
       wgAct(ST.matchRef, (x) => ((x.step || 0) === exp ? E.randomAction(x, mine ? mt.side : undefined) : null))
         .then((res) => { if (res.ok && mine) toast(msg); else if (res.err) toast(wgFailMsg(res)); });
@@ -2220,7 +2348,7 @@ function prLoad(lv) {
   }).join("");
 }
 function openPractice() { $("practice").classList.remove("hidden"); prLoad(PR.lv); }
-function closePractice() { $("practice").classList.add("hidden"); closeWgPractice(); closeJgPractice(); closeClPractice(); const cp = document.getElementById("cubePractice"); if (cp) cp.classList.add("hidden"); const sp = document.getElementById("symPractice"); if (sp) sp.classList.add("hidden"); $("codePractice").classList.add("hidden"); }
+function closePractice() { $("practice").classList.add("hidden"); closeWgPractice(); closeJgPractice(); closeClPractice(); closeEqPractice(); const cp = document.getElementById("cubePractice"); if (cp) cp.classList.add("hidden"); const sp = document.getElementById("symPractice"); if (sp) sp.classList.add("hidden"); $("codePractice").classList.add("hidden"); }
 $("practiceBtn").addEventListener("click", openPractice);
 $("prClose").addEventListener("click", closePractice);
 $("prLevels").addEventListener("click", (e) => { const b = e.target.closest("[data-prlv]"); if (b) prLoad(Number(b.dataset.prlv)); });
@@ -2421,6 +2549,59 @@ function closeClPractice() { clearTimeout(CLP.timer); CLP.busy = false; $("clPra
 $("clpNew").addEventListener("click", cpNew);
 $("clpClose").addEventListener("click", closeClPractice);
 $("clPracBtn").addEventListener("click", () => { $("clPractice").classList.remove("hidden"); cpNew(); });
+
+// =====================================================================
+// 수식 신호등 AI와 연습 (점수 없음, 내 기기에서만) — AI도 내 수식을 맞히려고 함
+// =====================================================================
+const EP = { m: null, level: "easy", me: "a", busy: false, timer: null, S: eqNewS() };
+function epNew() {
+  clearTimeout(EP.timer); EP.busy = false;
+  EP.m = EQ.newMatch({});
+  EP.m = { ...EP.m, ...EQ.botAction(EP.m, "b", EP.level) };   // AI는 바로 수식을 정함
+  EP.S = eqNewS();
+  $("epLevels").innerHTML = WP_LEVELS.map(([k, n]) => `<button class="pr-lv ${k === EP.level ? "active" : ""}" data-eplv="${k}">AI ${n}</button>`).join("");
+  $("epFace").src = "img/porong-wave.jpg";
+  epRender();
+}
+function epAct(fn) {
+  if (!EP.m || EP.busy) return;
+  const d = fn(EP.m);
+  if (!d) return toast("그렇게는 할 수 없어요.");
+  EP.m = { ...EP.m, ...d };
+  epRender(); epBot();
+}
+function epBot() {
+  const m = EP.m;
+  if (!m || m.phase === "done" || !EQ.actorsOf(m).includes("b")) return;
+  EP.busy = true; epRender();
+  EP.timer = setTimeout(() => {
+    const d = EQ.botAction(EP.m, "b", EP.level);
+    if (d) EP.m = { ...EP.m, ...d };
+    EP.busy = false; epRender(); epBot();
+  }, 600);
+}
+function epRender() {
+  const m = EP.m, el = $("epMsg");
+  eqDraw({ mine: "epMine", opp: "epOpp", keys: "epKeys" }, m, "a", EP.S, !EP.busy && m.phase !== "done");
+  if (m.phase === "done") {
+    const o = EQ.outcomeOf(m, "a"), why = EQ.WHY_TEXT[m.why] || "";
+    el.textContent = `${o === "win" ? "🏆 이겼어!" : o === "draw" ? "🤝 비겼어!" : "😢 AI가 먼저 맞혔어."} ${why}. AI 수식은 ${EQ.show(m.sb)}. [새 판 시작]으로 다시 해 봐!`;
+    $("epFace").src = `img/porong-${o === "win" ? "trophy" : o === "draw" ? "cheer" : "cheerup"}.jpg`;
+    if (o === "win") confetti();
+    return;
+  }
+  el.textContent = (EP.busy ? "AI가 생각하는 중… " : "") + eqStatusText(m, "a", EP.S, "AI");
+}
+$("eqPractice").addEventListener("click", (e) => {
+  const lv = e.target.closest("[data-eplv]");
+  if (lv) { EP.level = lv.dataset.eplv; return epNew(); }
+  if (EP.busy) return;
+  eqTap(e, EP.m, "a", EP.S, epAct, epRender);
+});
+function closeEqPractice() { clearTimeout(EP.timer); EP.busy = false; $("eqPractice").classList.add("hidden"); }
+$("epNew").addEventListener("click", epNew);
+$("epClose").addEventListener("click", closeEqPractice);
+$("eqPracBtn").addEventListener("click", () => { $("eqPractice").classList.remove("hidden"); epNew(); });
 
 // =====================================================================
 // 대칭 퍼즐 혼자 연습하기 (점수 없음)
@@ -2788,6 +2969,8 @@ function renderTeacher() {
   $("wgPanel").classList.toggle("hidden", !isDuel(game));
   $("wgPanel").querySelector(".wg-only").classList.toggle("hidden", !isWG(game));
   $("wgPanel").querySelector(".cl-only").classList.toggle("hidden", game !== "colorlink");
+  $("wgPanel").querySelector(".eq-only").classList.toggle("hidden", game !== "equation");
+  $("wgPanel").querySelector(".turn-row").classList.toggle("hidden", game === "equation");
   $("clSizeBtns").innerHTML = [7, 9].map((z) => `<button class="tc-btn ${clSize() === z ? "active" : ""}" data-clsz="${z}">${z}×${z}${z === 9 ? " · 고정 말 X·Y" : ""}</button>`).join("");
   $("wgPanel").querySelector(".jg-only").classList.toggle("hidden", game !== "janggi");
   $("cubePanel").classList.toggle("hidden", game !== "cube");
@@ -3018,13 +3201,14 @@ function renderMatches() {
 function renderJgMatches(r) {
   const ms_ = roundMatches().sort((a, b) => Number(a.id.split("-")[1]) - Number(b.id.split("-")[1]));
   const E = PAIR[r.game].E;
-  $("tMatchInfo").textContent = `${r.round}라운드 · ${GAMES[r.game].name} · 한 ${r.game === "colorlink" ? "차례" : "수"} ${r.turnSec || DEFAULT_TURN}초${r.status === "ended" ? " · 끝" : ""}`;
+  $("tMatchInfo").textContent = `${r.round}라운드 · ${GAMES[r.game].name} · ${r.game === "equation" ? `수식 정하기 ${EQ.WRITE_SEC / 60}분 · 추측 한 차례 ${EQ.GUESS_SEC}초` : `한 ${r.game === "colorlink" ? "차례" : "수"} ${r.turnSec || DEFAULT_TURN}초`}${r.status === "ended" ? " · 끝" : ""}`;
   $("tMatches").innerHTML = ms_.map((m, i) => {
     let st, cls = "";
     if (m.phase === "done") {
       st = m.winner ? `끝 · 🏆 <b>${esc(m[m.winner])}</b> 승 (${E.WHY_TEXT[m.why] || ""})` : `끝 · 🤝 무승부 (${E.WHY_TEXT[m.why] || ""})`;
       cls = "done";
-    } else if (r.game === "colorlink") st = m.phase === "proof" ? `🚫 ${esc(m[m.declarer])} 불가능 선언 → ${esc(m[m.prover])} 증명 중` : `${(m.turnNo || 0) + 1}번째 차례 · ${esc(m[m.turn] || "")} 놓는 중`;
+    } else if (r.game === "equation") st = m.phase === "write" ? `✍️ ${EQ.actorsOf(m).map((sd) => esc(m[sd])).join(", ")} 수식 정하는 중${m.rematch ? ` (재경기 ${m.rematch})` : ""}` : `${m.turnNo}차례 · ${EQ.actorsOf(m).length ? EQ.actorsOf(m).map((sd) => esc(m[sd])).join(", ") + " 추측 중" : "신호 여는 중"}`;
+    else if (r.game === "colorlink") st = m.phase === "proof" ? `🚫 ${esc(m[m.declarer])} 불가능 선언 → ${esc(m[m.prover])} 증명 중` : `${(m.turnNo || 0) + 1}번째 차례 · ${esc(m[m.turn] || "")} 놓는 중`;
     else if (JG.needArrange(m).length) st = `🃏 ${JG.needArrange(m).map((sd) => esc(m[sd])).join(", ")} 카드 순서 정하는 중`;
     else st = `경기 중 · ${(m.moveNo || 0) + 1}수째 · ${esc(m[m.turn] || "")} 차례`;
     const ps = JG.SIDES.map((sd) => `<span class="mc-p side-${sd} ${m.phase === "done" && m.winner === sd ? "win" : ""}">${esc(m[sd])}</span>`).join(`<span class="mc-vs">vs</span>`);

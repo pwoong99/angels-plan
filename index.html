@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>😇</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.7">
+<link rel="stylesheet" href="style.css?v=v1.8">
 </head>
 <body>
 
@@ -128,6 +128,7 @@
         <button class="btn sun big-ish" id="wgPracBtn">🧱 벽바둑 AI와 연습</button>
         <button class="btn sun big-ish" id="jgPracBtn">🐾 카드 장기 AI와 연습</button>
         <button class="btn sun big-ish" id="clPracBtn">🔗 컬러 링크 AI와 연습</button>
+        <button class="btn sun big-ish" id="eqPracBtn">🚦 수식 신호등 AI와 연습</button>
         <button class="btn sun big-ish" id="cubePracBtn">🧊 큐브 세기 연습</button>
         <button class="btn sun big-ish" id="symPracBtn">🦋 대칭 퍼즐 연습</button>
         <button class="btn sun big-ish" id="codePracBtn">🔐 비밀 코드 연습</button>
@@ -156,6 +157,7 @@
             <button class="btn ghost how-btn" data-how="wallgo2">🔷 벽바둑 2 방법</button>
             <button class="btn ghost how-btn" data-how="janggi">🐾 카드 장기 방법</button>
             <button class="btn ghost how-btn" data-how="colorlink">🔗 컬러 링크 방법</button>
+            <button class="btn ghost how-btn" data-how="equation">🚦 수식 신호등 방법</button>
             <button class="btn ghost how-btn" data-how="cube">🧊 큐브 세기 방법</button>
             <button class="btn ghost how-btn" data-how="sym">🦋 대칭 퍼즐 방법</button>
             <button class="btn ghost how-btn" data-how="spot">🔍 달라진 그림 찾기 방법</button>
@@ -267,6 +269,17 @@
     </div>
     <p id="wgStatus" class="wg-status"></p>
     <div class="board-wrap" id="wgBoardWrap"><svg id="wgBoard" class="board wg"></svg></div>
+   </div>
+   <div id="eqArea" class="game-area hidden">
+    <div class="game-top">
+      <span class="wg-vs" id="eqVs"></span>
+      <span class="timer" id="eqTimer"></span>
+    </div>
+    <p id="eqStatus" class="wg-status"></p>
+    <div class="eq-side" id="eqPlay">
+      <div class="eq-main"><div id="eqMine"></div><div id="eqKeys"></div></div>
+      <div class="eq-sub" id="eqOpp"></div>
+    </div>
    </div>
    <div id="clArea" class="game-area hidden">
     <div class="game-top">
@@ -446,6 +459,26 @@
   </div>
 </div>
 
+<!-- ===== 수식 신호등 AI와 연습 ===== -->
+<div id="eqPractice" class="overlay hidden">
+  <div class="practice-card">
+    <div class="pr-head">
+      <h2>🚦 수식 신호등 AI와 연습</h2>
+      <button class="btn ghost small" id="epClose">닫기 ✕</button>
+    </div>
+    <div class="pr-levels" id="epLevels"></div>
+    <div class="pr-coach">
+      <img class="porong" id="epFace" src="img/porong-wave.jpg" alt="포롱이">
+      <div class="bubble" id="epMsg"></div>
+    </div>
+    <div class="eq-side" id="epPlay">
+      <div class="eq-main"><div id="epMine"></div><div id="epKeys"></div></div>
+      <div class="eq-sub" id="epOpp"></div>
+    </div>
+    <div class="tools"><button class="btn sun" id="epNew">🔄 새 판 시작</button></div>
+  </div>
+</div>
+
 <!-- ===== 교사 화면 ===== -->
 <section id="teacher" class="screen">
   <header class="bar teacher-bar">
@@ -578,7 +611,7 @@
           <p class="hint">스타트를 누르면 고른 단계에서 아직 안 나온 문제 5개가 모든 학생에게 똑같이 나가요. 5개를 모두 맞히면 기본 점수 × 단계 배율, 일부만 맞히면 맞힌 만큼 점수를 받아요(빨리 끝내도 점수는 같아요).</p>
         </div>
         <div id="wgPanel" class="hidden">
-          <div class="time-row">
+          <div class="time-row turn-row">
             <span>⏱ 한 수 시간</span>
             <button class="btn round" id="turnMinus">−</button>
             <b id="turnLabel">30초</b>
@@ -589,6 +622,10 @@
           <div class="time-row"><span>👥 몇 명씩</span><div id="wgSizeBtns" class="tc-btns"></div></div>
           <p class="hint" id="wgSizeNote"></p>
           <p class="hint">스타트를 누르면 방에 있는 학생들이 무작위로 조가 짜여요. 딱 나누어떨어지지 않으면 몇 조만 한 명 많거나 적게(2~4명) 짜서 모두 참여해요.</p>
+          </div>
+          <div class="eq-only">
+          <p class="hint">스타트를 누르면 방에 있는 학생들이 무작위로 2명씩 짝이 돼요. 한 명이 남으면 그 학생은 AI(쉬움)와 대결해요(AI의 수는 선생님 화면이 대신 두니, 경기가 끝날 때까지 선생님 화면을 켜 두세요).</p>
+          <p class="hint">규칙: 각자 9칸짜리 참인 비밀 수식(0~9 + − × ÷ =, 제곱 없음)을 2분 안에 정해요. 차례마다 둘이 함께 상대 수식을 추측(90초)하면 칸마다 🟢 자리까지 맞음 · 🟡 있지만 자리가 다름 · 🔴 없음 신호가 나와요. 먼저 다 초록이면 승리, 같은 차례에 둘 다 맞히면 재경기, 10차례까지 못 맞히면 마지막 추측의 초록 개수로 정해요.</p>
           </div>
           <div class="cl-only">
           <div class="time-row"><span>🔲 판</span><div id="clSizeBtns" class="tc-btns"></div></div>
@@ -668,6 +705,7 @@
           <div id="exCode" class="ex-code" style="display:none"></div>
           <div id="exJanggi" class="ex-jg" style="display:none"></div>
           <div id="exColor" class="ex-jg ex-cl" style="display:none"></div>
+          <div id="exEq" class="ex-jg ex-eq" style="display:none"></div>
           <div id="exExtra" class="ex-extra"></div>
         </div>
       </div>
@@ -751,13 +789,13 @@
     <label class="check"><input id="ptsMult" type="checkbox"> 단계 배율 쓰기
       <small>연습 ×0.6 · 쉬운 단계 ×0.8 · 보통 ×1 · 어려운 단계 ×1.2 · 가장 어려운 단계 ×1.5 (만국기는 설정에 따라 ×0.6 ~ ×1.5)</small></label>
     <p class="hint" id="ptsPreview"></p>
-    <h4>🧱 대결 게임 (벽바둑 1 · 2 · 카드 장기 · 컬러 링크)</h4>
+    <h4>🧱 대결 게임 (벽바둑 1 · 2 · 카드 장기 · 컬러 링크 · 수식 신호등)</h4>
     <div class="wg-pts">
       <label>1등(승리) <input id="wgWin" type="number" min="0" max="100"></label>
       <label>중간·무승부 <input id="wgDraw" type="number" min="0" max="100"></label>
       <label>꼴찌(패배) <input id="wgLose" type="number" min="0" max="100"></label>
     </div>
-    <p class="hint">3~4명 조에서는 1등이 승리 점수, 꼴찌가 패배(참여) 점수, 그 사이 등수가 중간 점수를 받아요. 모두 같은 땅이면 무승부예요. 카드 장기·컬러 링크는 승리·무승부·패배 점수를 받아요.</p>
+    <p class="hint">3~4명 조에서는 1등이 승리 점수, 꼴찌가 패배(참여) 점수, 그 사이 등수가 중간 점수를 받아요. 모두 같은 땅이면 무승부예요. 카드 장기·컬러 링크·수식 신호등은 승리·무승부·패배 점수를 받아요.</p>
     <div class="modal-btns">
       <button class="btn ghost" id="ptsDefault">기본값으로</button>
       <button class="btn ghost" id="ptsCancel">취소</button>
@@ -796,6 +834,6 @@
 <div id="toast" class="toast"></div>
 <div id="updBar" class="upd-bar hidden"><span id="updText"></span><button class="btn primary small" id="updBtn">지금 새로고침</button></div>
 
-<script type="module" src="app.js?v=v1.7"></script>
+<script type="module" src="app.js?v=v1.8"></script>
 </body>
 </html>
