@@ -1,9 +1,9 @@
 // 수식 신호등 — 규칙 엔진·신호 계산·무작위 수식·AI (2명 대결)
 // 「데블스 플랜: 데드 어게인」 결승 3회전 게임을 본뜸 (방송을 정리한 팬 자료 기준, 제곱(^)은 뺌)
-// - 각자 9칸짜리 "참인 수식"을 몰래 정함: 0~9 + − × ÷ =, 등호 1개 이상
+// - 각자 9칸짜리 "참인 수식"을 몰래 정함: 0~9 + − × ÷ =, 등호는 딱 1개
 //   기호를 연달아 쓰거나 맨 앞·맨 끝에 쓰면 안 됨, 0으로 시작하는 수(05 등) 안 됨, 곱셈 생략 안 됨
 //   계산 순서는 ×·÷ 먼저, 그다음 +·− (중간 계산이 분수·음수여도 등식만 맞으면 됨)
-// - 차례마다 둘이 함께 상대 수식을 추측(추측도 참인 9칸 수식) → 칸마다 신호
+// - 차례마다 둘이 함께 상대 수식을 추측(추측은 9칸만 채우면 됨, 참이 아니어도 됨) → 칸마다 신호
 //   🟢 초록: 자리까지 맞음 / 🟡 노랑: 정답에 있는 문자지만 자리가 다름(몇 번 나오는지는 세지 않음) / 🔴 빨강: 정답에 없는 문자
 // - 모든 칸이 초록이면 승리. 같은 차례에 둘 다 맞히면 재경기(새로 수식을 정함, 2번까지)
 // - 엔젤스 플랜에서 정한 것: 10차례까지 못 맞히면 마지막 추측의 초록 개수로 승부(같으면 무승부)
@@ -52,13 +52,21 @@ export function check(s) {
   s = String(s || "");
   if (s.length !== LEN) return { ok: false, err: `9칸을 모두 채워요. (지금 ${s.length}칸)` };
   if ([...s].some((c) => !KEYS.includes(c))) return { ok: false, err: "쓸 수 없는 문자가 있어요." };
-  if (!s.includes("=")) return { ok: false, err: "등호(=)가 하나 이상 있어야 해요." };
+  const eqs = [...s].filter((c) => c === "=").length;
+  if (eqs !== 1) return { ok: false, err: eqs ? "등호(=)는 딱 1개만 써요." : "등호(=)가 1개 있어야 해요." };
   if (isOp(s[0]) || isOp(s[LEN - 1])) return { ok: false, err: "맨 앞이나 맨 끝에는 기호를 쓸 수 없어요." };
   for (let i = 1; i < LEN; i++) if (isOp(s[i]) && isOp(s[i - 1])) return { ok: false, err: "기호를 두 개 연달아 쓸 수 없어요." };
   if (/(^|[+\-*/=])0\d/.test(s)) return { ok: false, err: "0으로 시작하는 수(예: 05)는 쓸 수 없어요." };
   const parts = s.split("=").map(evalExpr);
   if (parts.some((v) => !v)) return { ok: false, err: "계산할 수 없는 식이 있어요. (0으로 나누기 등)" };
   if (parts.some((v) => v[0] !== parts[0][0] || v[1] !== parts[0][1])) return { ok: false, err: "등호 양쪽의 값이 달라요. 참인 수식이어야 해요." };
+  return { ok: true };
+}
+// 추측 검사: 9칸만 채우면 됨(참이 아니어도 됨)
+export function checkGuess(s) {
+  s = String(s || "");
+  if (s.length !== LEN) return { ok: false, err: `9칸을 모두 채워요. (지금 ${s.length}칸)` };
+  if ([...s].some((c) => !KEYS.includes(c))) return { ok: false, err: "쓸 수 없는 문자가 있어요." };
   return { ok: true };
 }
 // 신호: g(추측)과 s(정답) → "GYR..." 9글자 (G 초록 · Y 노랑 · R 빨강)
@@ -158,7 +166,7 @@ export function applySecret(m, side, s) {
 // 추측 내기(둘 다 내면 그 자리에서 신호를 열고 승부 판단)
 export function applyGuess(m, side, g) {
   if (!m || m.phase !== "guess" || m["g" + side]) return null;
-  if (g !== "-" && !check(g).ok) return null;
+  if (g !== "-" && !checkGuess(g).ok) return null;
   const d = { ["g" + side]: g, step: (m.step || 0) + 1 };
   const o = other(side);
   if (m["g" + o]) Object.assign(d, resolve({ ...m, ...d }));

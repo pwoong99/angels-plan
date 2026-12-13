@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>😇</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.8">
+<link rel="stylesheet" href="style.css?v=v1.81">
 </head>
 <body>
 
@@ -625,7 +625,7 @@
           </div>
           <div class="eq-only">
           <p class="hint">스타트를 누르면 방에 있는 학생들이 무작위로 2명씩 짝이 돼요. 한 명이 남으면 그 학생은 AI(쉬움)와 대결해요(AI의 수는 선생님 화면이 대신 두니, 경기가 끝날 때까지 선생님 화면을 켜 두세요).</p>
-          <p class="hint">규칙: 각자 9칸짜리 참인 비밀 수식(0~9 + − × ÷ =, 제곱 없음)을 2분 안에 정해요. 차례마다 둘이 함께 상대 수식을 추측(90초)하면 칸마다 🟢 자리까지 맞음 · 🟡 있지만 자리가 다름 · 🔴 없음 신호가 나와요. 먼저 다 초록이면 승리, 같은 차례에 둘 다 맞히면 재경기, 10차례까지 못 맞히면 마지막 추측의 초록 개수로 정해요.</p>
+          <p class="hint">규칙: 각자 9칸짜리 참인 비밀 수식(0~9 + − × ÷ =, 등호는 딱 1개, 제곱 없음)을 2분 안에 정해요. 차례마다 둘이 함께 상대 수식을 추측(90초, 9칸만 채우면 되고 참이 아니어도 됨)하면 칸마다 🟢 자리까지 맞음 · 🟡 있지만 자리가 다름 · 🔴 없음 신호가 나와요. 먼저 다 초록이면 승리, 같은 차례에 둘 다 맞히면 재경기, 10차례까지 못 맞히면 마지막 추측의 초록 개수로 정해요.</p>
           </div>
           <div class="cl-only">
           <div class="time-row"><span>🔲 판</span><div id="clSizeBtns" class="tc-btns"></div></div>
@@ -834,6 +834,6 @@
 <div id="toast" class="toast"></div>
 <div id="updBar" class="upd-bar hidden"><span id="updText"></span><button class="btn primary small" id="updBtn">지금 새로고침</button></div>
 
-<script type="module" src="app.js?v=v1.8"></script>
+<script type="module" src="app.js?v=v1.81"></script>
 </body>
 </html>

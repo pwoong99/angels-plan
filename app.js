@@ -6,22 +6,22 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.8";
-import { PRACTICE } from "./practice.js?v=v1.8";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.8";
-import * as WG from "./wallgo.js?v=v1.8";
-import * as JG from "./janggi.js?v=v1.8";
-import * as CL from "./colorlink.js?v=v1.8";
-import * as EQ from "./equation.js?v=v1.8";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.8";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.8";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.8";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.8";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.8";
-import { CODE_POOL } from "./code_pool.js?v=v1.8";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.8";
+import { PUZZLES } from "./puzzles.js?v=v1.81";
+import { PRACTICE } from "./practice.js?v=v1.81";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.81";
+import * as WG from "./wallgo.js?v=v1.81";
+import * as JG from "./janggi.js?v=v1.81";
+import * as CL from "./colorlink.js?v=v1.81";
+import * as EQ from "./equation.js?v=v1.81";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.81";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.81";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.81";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.81";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.81";
+import { CODE_POOL } from "./code_pool.js?v=v1.81";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.81";
 
-const VERSION = "v1.8";
+const VERSION = "v1.81";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -664,9 +664,9 @@ const EXPLAIN = {
   equation: [
     { title: "🚦 수식 신호등이란?", text: "둘이 각자 9칸짜리 비밀 수식을 정하고, 상대의 수식을 먼저 맞히는 대결이에요.\n추측을 내면 칸마다 신호등 색으로 힌트가 나와요.",
       show: () => eqShow(EQ.rowHTML(EQ_DEMO_ANS, "GGGGGGGGG", { cls: "eq-secret" })) + pill("2명 대결", "y") + pill("9칸 비밀 수식") },
-    { title: "✍️ 비밀 수식 정하기", text: "0~9와 + − × ÷ = 로 9칸을 꽉 채운 참인 수식을 정해요. 등호는 하나 이상!\n기호를 연달아 쓰거나, 05처럼 0으로 시작하는 수, 곱셈 기호 생략은 안 돼요. ×·÷를 먼저 계산해요.",
-      show: () => eqShow(["12+3*4=24", "9-0=3*3=9", "7+230=237"].map((g) => EQ.rowHTML(g, "", { cls: "eq-secret" })).join("")) + pill("× ÷ 먼저 계산", "y") + pill("등호 2개도 OK", "g") + pill("제곱은 없어요", "p") },
-    { title: "🚦 신호 보기", text: "추측도 참인 9칸 수식으로 내요. 🟢 초록은 자리까지 맞음, 🟡 노랑은 정답에 있지만 자리가 다름, 🔴 빨강은 정답에 없는 문자예요.\n노랑은 그 문자가 정답에 몇 번 나오는지는 알려 주지 않아요.",
+    { title: "✍️ 비밀 수식 정하기", text: "0~9와 + − × ÷ = 로 9칸을 꽉 채운 참인 수식을 정해요. 등호는 딱 1개!\n기호를 연달아 쓰거나, 05처럼 0으로 시작하는 수, 곱셈 기호 생략은 안 돼요. ×·÷를 먼저 계산해요.",
+      show: () => eqShow(["12+3*4=24", "15+3*4=27", "7+230=237"].map((g) => EQ.rowHTML(g, "", { cls: "eq-secret" })).join("")) + pill("× ÷ 먼저 계산", "y") + pill("등호는 딱 1개", "g") + pill("제곱은 없어요", "p") },
+    { title: "🚦 신호 보기", text: "추측은 9칸만 채우면 돼요(참인 수식이 아니어도 돼요). 🟢 초록은 자리까지 맞음, 🟡 노랑은 정답에 있지만 자리가 다름, 🔴 빨강은 정답에 없는 문자예요.\n노랑은 그 문자가 정답에 몇 번 나오는지는 알려 주지 않아요.",
       show: () => eqShow(EQ.boardHTML(EQ_DEMO, null, { rows: 3 })) + pill("🟢 자리까지", "g") + pill("🟡 있지만 다른 자리", "y") + pill("🔴 없음", "p") },
     { title: "🏁 이기는 방법", text: "차례마다 둘이 함께 추측을 내고, 둘 다 내면 신호가 함께 열려요. 모든 칸이 초록이면 승리!\n같은 차례에 둘 다 맞히면 수식을 새로 정해서 재경기해요.",
       show: () => { noBoard(); return pill("먼저 다 초록 = 승리", "g") + pill("같은 차례에 둘 다 = 재경기", "y"); } },
@@ -1588,7 +1588,7 @@ function eqDraw(ids, m, me, S, canAct) {
   if (m.phase === "write") {
     $(ids.mine).innerHTML = m["s" + me]
       ? `<div class="jg-label">내 비밀 수식</div>${EQ.rowHTML(m["s" + me], "GGGGGGGGG", { cls: "eq-secret" })}<p class="jg-note">상대가 수식을 정하기를 기다려요…</p>`
-      : `<div class="jg-label">내 비밀 수식 정하기 <small>(9칸 · 참인 수식 · 상대에게 안 보여요)</small></div>${EQ.rowHTML(S.input, "", { cls: "eq-in", cursor: S.input.length < EQ.LEN ? S.input.length : -1 })}${S.err ? `<p class="jg-note bad">❗ ${esc(S.err)}</p>` : `<p class="jg-note">예: 12+3×4=24 · 9−0=3×3=9 · 7+230=237</p>`}`;
+      : `<div class="jg-label">내 비밀 수식 정하기 <small>(9칸 · 참인 수식 · 상대에게 안 보여요)</small></div>${EQ.rowHTML(S.input, "", { cls: "eq-in", cursor: S.input.length < EQ.LEN ? S.input.length : -1 })}${S.err ? `<p class="jg-note bad">❗ ${esc(S.err)}</p>` : `<p class="jg-note">예: 12+3×4=24 · 15+3×4=27 · 7+230=237</p>`}`;
     $(ids.opp).innerHTML = m.last && m.last.rematch ? `<p class="jg-note">🔁 지난 판에서 둘 다 같은 차례에 맞혀서 재경기예요! (지난 수식: ${esc(EQ.show(m.last["s" + me]))} / ${esc(EQ.show(m.last["s" + os]))})</p>` : "";
     $(ids.keys).innerHTML = acting ? EQ.keypadHTML([], { dice: true, ready: S.input.length === EQ.LEN, okText: "✅ 이 수식으로 정하기" }) : "";
     return;
@@ -1605,7 +1605,7 @@ function eqDraw(ids, m, me, S, canAct) {
 function eqStatusText(m, me, S, oppName) {
   const os = EQ.other(me);
   if (m.phase === "write") return m["s" + me] ? `${oppName}이(가) 수식을 정하는 중… 기다려요.` : "✍️ 상대가 맞힐 9칸 비밀 수식을 정해요. 참인 수식이어야 해요!";
-  if (!m["g" + me]) return `${m.turnNo}차례! 상대 수식을 추측해서 9칸 참인 수식을 내요. 🟢 자리까지 맞음 · 🟡 있지만 자리가 다름 · 🔴 없음`;
+  if (!m["g" + me]) return `${m.turnNo}차례! 상대 수식을 추측해서 9칸을 채워 내요(참이 아니어도 돼요). 🟢 자리까지 맞음 · 🟡 있지만 자리가 다름 · 🔴 없음`;
   return `내 추측을 냈어요. ${oppName}이(가) 추측을 내면 신호가 함께 열려요…`;
 }
 // 키 누르기
@@ -1617,7 +1617,7 @@ function eqTap(e, m, me, S, act, redraw) {
   if (c === "back") S.input = S.input.slice(0, -1);
   else if (c === "dice") S.input = EQ.randomEquation() || "";
   else if (c === "ok") {
-    const r = EQ.check(S.input);
+    const r = m.phase === "write" ? EQ.check(S.input) : EQ.checkGuess(S.input);
     if (!r.ok) { S.err = r.err; return redraw(); }
     const v = S.input;
     if (m.phase === "write") act((x) => EQ.applySecret(x, me, v));
