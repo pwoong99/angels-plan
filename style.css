@@ -1028,3 +1028,27 @@ body.st-playing #flagsArea .flag-one { width: min(90vw, calc((100 * var(--vh) - 
 @media (max-aspect-ratio: 1/1) {
   .nc-play, #ncPractice .nc-play { --tw: clamp(38px, calc((100vw - 120px) / 11), 62px); }
 }
+
+/* ===== 1:1 대결 관람 ===== */
+.watch-box { width: min(1060px, 98vw); margin: 10px auto 0; display: flex; flex-direction: column; gap: 8px; }
+.wv-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wv-head h3 { margin: 0 auto 0 0; }
+.wv-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.wv-item { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 14px; border-radius: 14px; border: 2px solid var(--line, #e3e8f5); background: #fff; cursor: pointer; font-family: inherit; color: var(--ink); }
+.wv-item b { font-family: "Jua"; font-weight: 400; font-size: 1.05rem; }
+.wv-item small { color: var(--mint-d); font-weight: 700; }
+.wv-item.done small { color: var(--muted); }
+.wv-item.done { opacity: .7; }
+.wv-item.on { border-color: var(--blue); background: #eef3ff; box-shadow: 0 0 0 3px rgba(91,141,239,.2); }
+.wv-view { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; border-radius: 18px; background: #f7f9ff; }
+.wv-state { margin: 0; font-family: "Jua"; font-size: 1.15rem; color: var(--ink); text-align: center; }
+.wv-p { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.wv-jg { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.wv-jg .jg-board { --jc: 56px; }
+.wv-jg .jg-cards { width: min(420px, 86vw); }
+.wv-cl { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.wv-cl .cl-board { --cc: min(44px, calc((96vw - 40px) / var(--cw))); }
+.wv-eq { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
+.wv-eq .eq-board, .wv-eq .eq-row { --ec: 32px; }
+.wv-nc { --tw: clamp(34px, calc((96vw - 160px) / 15), 54px); }
+.wv-td .td-field { height: auto; max-height: 420px; min-height: 100px; width: 100%; }

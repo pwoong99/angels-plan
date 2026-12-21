@@ -6,24 +6,24 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.9";
-import { PRACTICE } from "./practice.js?v=v1.9";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.9";
-import * as WG from "./wallgo.js?v=v1.9";
-import * as JG from "./janggi.js?v=v1.9";
-import * as CL from "./colorlink.js?v=v1.9";
-import * as EQ from "./equation.js?v=v1.9";
-import * as NC from "./numcode.js?v=v1.9";
-import * as TD from "./tiles.js?v=v1.9";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.9";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.9";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.9";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.9";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.9";
-import { CODE_POOL } from "./code_pool.js?v=v1.9";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.9";
+import { PUZZLES } from "./puzzles.js?v=v1.91";
+import { PRACTICE } from "./practice.js?v=v1.91";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.91";
+import * as WG from "./wallgo.js?v=v1.91";
+import * as JG from "./janggi.js?v=v1.91";
+import * as CL from "./colorlink.js?v=v1.91";
+import * as EQ from "./equation.js?v=v1.91";
+import * as NC from "./numcode.js?v=v1.91";
+import * as TD from "./tiles.js?v=v1.91";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.91";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.91";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.91";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.91";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.91";
+import { CODE_POOL } from "./code_pool.js?v=v1.91";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.91";
 
-const VERSION = "v1.9";
+const VERSION = "v1.91";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -1183,7 +1183,9 @@ function renderStudent() {
     else if (r.game === "code") renderStudentCode(r, me, res);
     else if (r.game === "sym") renderStudentSym(r, me, res);
     else renderStudentFence(r, me, res);
+    renderWatch(r, me);
   } else {
+    renderWatch(r, me);
     const box = $("stResult");
     const t = r.status === "ended" ? resultText(res) : null;
     box.classList.toggle("hidden", !t);
@@ -1780,10 +1782,10 @@ function pairStAct(fn) {
 // ----- 다빈치 코드 (학생 대결 · 혼자 연습 함께 씀) -----
 // S = { pick: 고른 상대 타일 칸, key: 단계 }
 const ncNewS = () => ({ pick: -1, key: null });
-function ncEvText(s, me, oppName) {
+function ncEvText(s, me, oppName, names) {
   const e = s.ev;
   if (!e) return "";
-  const who = e.p === me ? "내가" : `${oppName}이(가)`, num = (g) => (g === "S" ? "★" : g);
+  const who = names ? `${names[e.p]}이(가)` : e.p === me ? "내가" : `${oppName}이(가)`, num = (g) => (g === "S" ? "★" : g);
   if (e.k === "draw") return `${who} ${NC.CNAME[e.c]} 타일을 가져왔어요.`;
   if (e.k === "hit") return `🎯 ${who} ${num(e.g)}을(를) 맞혔어요!`;
   if (e.k === "miss") return `❌ ${who} ${num(e.g)}(이)라고 했지만 틀렸어요.${e.placed != null ? " 가져온 타일이 열렸어요." : ""}`;
@@ -2046,6 +2048,119 @@ function renderStudentTiles(r, me, res) {
     (m, side, opp) => tdDraw({ info: "tdInfo", field: "tdField", dock: "tdDock" }, m, side, TS, m.phase !== "done", opp),
     (m, side, opp) => tdStatusText(m, side, TS, opp));
 }
+
+// ----- 1:1 대결 관람: 내 경기가 끝났거나 대결이 없는 학생이 다른 친구들의 경기를 봄 -----
+// 숨긴 정보(카드 순서·비밀 수식·숨은 타일·받침대)는 보여 주지 않음. 경기가 끝나면 공개
+// 읽기를 아끼려고 목록은 한 번만 읽고(🔄로 다시), 고른 경기 하나만 지켜봄
+const WV = { round: null, list: [], id: null, m: null, unsub: null, loading: false };
+const PLAY_ID = { janggi: "jgPlay", colorlink: "clPlay", equation: "eqPlay", davinci: "ncPlay", tiles: "tdPlay" };
+function watchStop() { if (WV.unsub) WV.unsub(); WV.unsub = null; WV.id = null; WV.m = null; }
+async function watchLoad(round) {
+  if (WV.loading || !ST.code) return;
+  WV.loading = true; renderStudent();
+  const list = [];
+  try {
+    for (let k = 1; k < 80; k += 6) {   // 대결 번호 1, 2, 3 … 을 6개씩 읽다가 없는 번호가 나오면 멈춤
+      const snaps = await Promise.all([0, 1, 2, 3, 4, 5].map((j) => getDoc(doc(db, "rooms", ST.code, "matches", `${round}-${k + j}`))));
+      let end = false;
+      for (const sn of snaps) { if (sn.exists()) list.push({ id: sn.id, ...sn.data() }); else end = true; }
+      if (end) break;
+    }
+  } catch (e) { toast("경기 목록을 읽지 못했어요. 🔄을 다시 눌러 주세요."); }
+  WV.loading = false;
+  if (WV.round === round) WV.list = list;
+  renderStudent();
+}
+function watchOpen(id) {
+  watchStop();
+  WV.id = id;
+  WV.unsub = onSnapshot(doc(db, "rooms", ST.code, "matches", id), (sn) => {
+    WV.m = sn.exists() ? sn.data() : null;
+    const i = WV.list.findIndex((x) => x.id === id);
+    if (i >= 0 && WV.m) WV.list[i] = { id, ...WV.m };
+    renderStudent();
+  });
+  renderStudent();
+}
+const wvName = (m, sd) => esc(m[sd] || "");
+const wvTag = (m, sd) => `<span class="wg-tag side-${sd}">${wvName(m, sd)}</span>`;
+function watchState(game, m) {
+  const E = PAIR[game].E;
+  if (m.phase === "done") return m.winner ? `🏆 ${wvName(m, m.winner)} 승리 · ${E.WHY_TEXT[m.why] || ""}` : `🤝 무승부 · ${E.WHY_TEXT[m.why] || ""}`;
+  if (game === "janggi") return JG.needArrange(m).length ? "🃏 카드 순서 정하는 중" : `${wvName(m, m.turn)} 차례 · ${(m.moveNo || 0) + 1}수째`;
+  if (game === "colorlink") return m.phase === "proof" ? `🚫 ${wvName(m, m.declarer)} 불가능 선언 → ${wvName(m, m.prover)} 증명 중` : `${wvName(m, m.turn)} 놓는 중 · ${(m.turnNo || 0) + 1}번째 차례`;
+  if (game === "equation") return m.phase === "write" ? `✍️ 비밀 수식 정하는 중${m.rematch ? ` (재경기 ${m.rematch})` : ""}` : `${m.turnNo}차례 · 추측하는 중`;
+  if (game === "davinci") { const s = NC.stOf(m); return s.step === "setup" ? "⭐ 별 타일 자리 고르는 중" : `${wvName(m, s.turn)} 차례 · 더미 ${s.pool.length}장`; }
+  if (game === "tiles") { const s = TD.stOf(m); return `${wvName(m, s.turn)} 차례 · 더미 ${s.pool.length}장`; }
+  return "";
+}
+function watchHTML(game, m) {
+  const done = m.phase === "done";
+  if (game === "janggi") {
+    return `<div class="wv-jg"><div class="wv-p">${wvTag(m, "a")}${JG.oppCardsHTML(m, "a")}</div>${JG.boardHTML(m, "x", {})}<div class="wv-p">${wvTag(m, "b")}${JG.oppCardsHTML(m, "b")}</div></div>`;
+  }
+  if (game === "colorlink") {
+    const paths = done && m.proof ? CL.decodePaths(m.proof) : {};
+    return `<div class="wv-cl">${CL.boardHTML(m, { paths })}<p class="jg-note">${wvTag(m, "a")} vs ${wvTag(m, "b")} · 빈 칸 ${CL.emptyCount(m.board)}개</p></div>`;
+  }
+  if (game === "equation") {
+    return `<div class="wv-eq">${["a", "b"].map((sd) => {
+      const pairs = EQ.historyPairs(m, sd);
+      return `<div class="wv-p"><div class="jg-label">${wvTag(m, sd)}의 추측 <small>(상대 수식 맞히기)</small></div>${EQ.boardHTML(pairs, null, { small: true, rows: Math.max(pairs.length, 1) })}`
+        + (done && m["s" + sd] ? `<div class="jg-label">${wvName(m, sd)}의 비밀 수식</div>${EQ.rowHTML(m["s" + sd], "GGGGGGGGG", { cls: "eq-secret" })}` : "") + `</div>`;
+    }).join("")}</div>`;
+  }
+  if (game === "davinci") {
+    const s = NC.stOf(m), names = { a: m.a, b: m.b }, ev = ncEvText(s, "", "", names);
+    const row = (sd) => `<div class="nc-part"><div class="jg-label">${wvTag(m, sd)} <small>(숨은 타일 ${NC.hiddenCount(s.rows[sd])}장)</small></div><div class="nc-line">${NC.rowHTML(s.rows[sd], { mine: done })}`
+      + (!done && s.turn === sd && s.pending != null ? `<div class="nc-pend"><small>가져온 타일</small>${NC.tileHTML(s.pending, { hide: true })}</div>` : "") + `</div></div>`;
+    return `<div class="nc-play wv-nc">${row("a")}<div class="nc-mid">${ev ? `<p class="nc-ev">${esc(ev)}</p>` : ""}${done ? "" : NC.poolHTML(s, false)}</div>${row("b")}</div>`;
+  }
+  if (game === "tiles") {
+    const s = TD.stOf(m), last = new Set(s.last || []);
+    const chip = (sd) => `<span class="td-chip">${wvTag(m, sd)} <b>${s.hands[sd].length}장</b>${s.melded[sd] ? "" : " · 아직 안 내려놓음"}</span>`;
+    return `<div class="td-play wv-td"><div class="td-info">${chip("a")}${chip("b")}<span class="td-chip">🎁 더미 <b>${s.pool.length}장</b></span></div>`
+      + `<div class="td-field ro">${s.board.map((x) => `<div class="td-set">${x.map((id) => TD.tileHTML(id, `lock${last.has(id) ? " last" : ""}`)).join("")}</div>`).join("") || `<p class="jg-note">아직 바닥에 묶음이 없어요.</p>`}</div>`
+      + (done ? ["a", "b"].map((sd) => `<div class="jg-label">${wvName(m, sd)}의 남은 타일 (합 ${TD.handSum(s.hands[sd])})</div><div class="td-rack ro">${TD.sortTiles(s.hands[sd]).map((id) => TD.tileHTML(id, "lock")).join("") || "없음"}</div>`).join("") : "")
+      + `</div>`;
+  }
+  return "";
+}
+function renderWatch(r, me) {
+  const box = $("watchBox");
+  const mt = me && me.mt && me.mt.round === r.round ? me.mt : null;
+  const mineDone = !mt || (ST.match && ST.match.phase === "done");
+  const show = r.status === "playing" && isPair(r.game) && mineDone && ST.code;
+  if (!show) {
+    box.classList.add("hidden");
+    if (WV.id || WV.round !== null) { watchStop(); WV.round = null; WV.list = []; }
+    return;
+  }
+  if (WV.round !== r.round) { watchStop(); WV.round = r.round; WV.list = []; watchLoad(r.round); }
+  box.classList.remove("hidden");
+  const others = WV.list.filter((x) => !mt || x.id !== mt.id).sort((x, y) => Number(x.id.split("-")[1]) - Number(y.id.split("-")[1]));
+  const live = others.filter((x) => x.phase !== "done");
+  let h = `<div class="wv-head"><h3>👀 친구들 경기 관람</h3><button class="btn ghost small" data-wact="refresh" type="button" ${WV.loading ? "disabled" : ""}>🔄 ${WV.loading ? "불러오는 중" : "목록 새로 보기"}</button>`
+    + (WV.id ? `<button class="btn ghost small" data-wact="close" type="button">✕ 관람 그만</button>` : "") + `</div>`;
+  if (!WV.id) h += `<p class="hint">${mt ? "내 경기가 끝났어요! " : ""}아직 진행 중인 경기를 골라 구경해요. 숨긴 카드·수식·타일은 보이지 않아요.</p>`;
+  h += `<div class="wv-list">${others.map((x) => `<button class="wv-item${x.id === WV.id ? " on" : ""}${x.phase === "done" ? " done" : ""}" data-wid="${x.id}" type="button"><b>${wvName(x, "a")} vs ${wvName(x, "b")}</b><small>${x.phase === "done" ? "끝" : "진행 중"}</small></button>`).join("")}</div>`;
+  if (!WV.loading && !others.length) h += `<p class="jg-note">다른 경기가 없어요.</p>`;
+  else if (!WV.loading && !live.length && !WV.id) h += `<p class="jg-note">모든 경기가 끝났어요. 곧 라운드가 끝나요!</p>`;
+  if (WV.id && WV.m) {
+    h += `<div class="wv-view"><p class="wv-state">${watchState(r.game, WV.m)}</p>${watchHTML(r.game, WV.m)}</div>`;
+  } else if (WV.id) h += `<p class="jg-note">경기를 불러오는 중…</p>`;
+  box.innerHTML = h;
+  // 관람 중에는 끝난 내 판을 접어서 화면을 넓게
+  const pid = PLAY_ID[r.game];
+  if (pid && WV.id) $(pid).classList.add("hidden");
+}
+$("watchBox").addEventListener("click", (e) => {
+  const it = e.target.closest("[data-wid]"), a = e.target.closest("[data-wact]");
+  if (it) { if (it.dataset.wid === WV.id) return; return watchOpen(it.dataset.wid); }
+  if (!a) return;
+  if (a.dataset.wact === "refresh" && WV.round !== null) watchLoad(WV.round);
+  if (a.dataset.wact === "close") { watchStop(); renderStudent(); }
+});
 
 // ----- 대칭 퍼즐 (학생) -----
 // 옮길 때마다 edges 칸에 "라운드:상태" 저장(새로고침해도 이어짐), 선대칭이 되면 바로 제출
