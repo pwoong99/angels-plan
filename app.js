@@ -6,24 +6,24 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.92";
-import { PRACTICE } from "./practice.js?v=v1.92";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.92";
-import * as WG from "./wallgo.js?v=v1.92";
-import * as JG from "./janggi.js?v=v1.92";
-import * as CL from "./colorlink.js?v=v1.92";
-import * as EQ from "./equation.js?v=v1.92";
-import * as NC from "./numcode.js?v=v1.92";
-import * as TD from "./tiles.js?v=v1.92";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.92";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.92";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.92";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.92";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.92";
-import { CODE_POOL } from "./code_pool.js?v=v1.92";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.92";
+import { PUZZLES } from "./puzzles.js?v=v1.93";
+import { PRACTICE } from "./practice.js?v=v1.93";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.93";
+import * as WG from "./wallgo.js?v=v1.93";
+import * as JG from "./janggi.js?v=v1.93";
+import * as CL from "./colorlink.js?v=v1.93";
+import * as EQ from "./equation.js?v=v1.93";
+import * as NC from "./numcode.js?v=v1.93";
+import * as TD from "./tiles.js?v=v1.93";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.93";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.93";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.93";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.93";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.93";
+import { CODE_POOL } from "./code_pool.js?v=v1.93";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.93";
 
-const VERSION = "v1.92";
+const VERSION = "v1.93";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -3774,8 +3774,8 @@ function renderMatches() {
   const r = T.room;
   const show = r && r.round > 0 && isDuel(r.game);
   $("tMatchesWrap").classList.toggle("hidden", !show);
-  if (!show) return;
-  if (isPair(r.game)) return renderJgMatches(r);
+  if (!show) { T.watchId = null; return; }
+  if (isPair(r.game)) { renderJgMatches(r); return renderTeacherWatch(r); }
   const ms_ = roundMatches().sort((a, b) => Number(a.id.split("-")[1]) - Number(b.id.split("-")[1]));
   const byes = T.players.filter((p) => p.mt && p.mt.round === r.round && p.mt.bye);
   $("tMatchInfo").textContent = `${r.round}라운드 · ${GAMES[r.game].name} · 한 수 ${r.turnSec || DEFAULT_TURN}초${r.status === "ended" ? " · 끝" : ""}`;
@@ -3791,10 +3791,40 @@ function renderMatches() {
     } else if (m.phase === "place") st = "말 놓는 중";
     else st = `경기 중 · ${Math.max(1, m.moveNo - WG.placeOrder(m).length + 1)}수째 · ${esc(m[m.turn] || "")} 차례`;
     const ps = sides.map((sd) => `<span class="mc-p side-${sd} ${done && (m.ranks || {})[sd] === 1 ? "win" : ""}">${esc(m[sd])}</span>`).join(`<span class="mc-vs">vs</span>`);
-    return `<div class="mc ${cls}"><span class="mc-no">${i + 1}</span>${ps}<span class="mc-st">${st}</span></div>`;
+    return `<div class="mc ${cls}${m.id === T.watchId ? " on" : ""}" data-tmid="${m.id}" title="눌러서 이 대결 보기"><span class="mc-no">${i + 1}</span>${ps}<span class="mc-st">${st}</span><span class="mc-eye">👀</span></div>`;
   }).join("") + byes.map((p) => `<div class="mc done bye"><span class="mc-no">🍀</span><span class="mc-p">${esc(p.name)}</span><span class="mc-st">부전승</span></div>`).join("");
+  renderTeacherWatch(r);
 }
 
+// 선생님: 대결 목록에서 고른 대결을 크게 보기 (학생 관람과 같은 화면, 숨긴 정보는 가림)
+const tWallBoard = new WG.WallBoard($("tWatchWall"), {});
+function renderTeacherWatch(r) {
+  const box = $("tWatch"), m = T.watchId && roundMatches().find((x) => x.id === T.watchId);
+  box.classList.toggle("hidden", !m);
+  if (!m) { T.watchId = null; return; }
+  const no = Number(m.id.split("-")[1]);
+  if (isPair(r.game)) {
+    $("tWatchTitle").innerHTML = `👀 ${no}번 대결 · ${wvTag(m, "a")} vs ${wvTag(m, "b")}`;
+    $("tWatchState").innerHTML = watchState(r.game, m);
+    $("tWatchBody").innerHTML = watchHTML(r.game, m);
+    $("tWatchBody").classList.remove("hidden"); $("tWatchWallWrap").classList.add("hidden");
+    return;
+  }
+  const sides = WG.sidesOf(m), sc = m.scores || { a: m.scoreA, b: m.scoreB };
+  $("tWatchTitle").innerHTML = `👀 ${no}조 · ${sides.map((sd) => wvTag(m, sd)).join(" vs ")}`;
+  $("tWatchState").innerHTML = m.phase === "done" ? "끝 · " + [...sides].sort((x, y) => (sc[y] || 0) - (sc[x] || 0)).map((sd) => `${(m.ranks || {})[sd] || ""}등 ${wvName(m, sd)}(${sc[sd] || 0}칸)`).join(" · ")
+    : m.phase === "place" ? "말 놓는 중" : `${wvName(m, m.turn)} 차례`;
+  $("tWatchBody").classList.add("hidden"); $("tWatchWallWrap").classList.remove("hidden");
+  tWallBoard.render(m, null, { active: false, showRegions: m.phase === "done" });
+}
+$("tMatches").addEventListener("click", (e) => {
+  const it = e.target.closest("[data-tmid]");
+  if (!it) return;
+  T.watchId = T.watchId === it.dataset.tmid ? null : it.dataset.tmid;
+  renderTeacher();
+  if (T.watchId) $("tWatch").scrollIntoView({ behavior: "smooth", block: "nearest" });
+});
+$("tWatchClose").addEventListener("click", () => { T.watchId = null; renderTeacher(); });
 function renderJgMatches(r) {
   const ms_ = roundMatches().sort((a, b) => Number(a.id.split("-")[1]) - Number(b.id.split("-")[1]));
   const E = PAIR[r.game].E;
@@ -3811,7 +3841,7 @@ function renderJgMatches(r) {
     else if (JG.needArrange(m).length) st = `🃏 ${JG.needArrange(m).map((sd) => esc(m[sd])).join(", ")} 카드 순서 정하는 중`;
     else st = `경기 중 · ${(m.moveNo || 0) + 1}수째 · ${esc(m[m.turn] || "")} 차례`;
     const ps = JG.SIDES.map((sd) => `<span class="mc-p side-${sd} ${m.phase === "done" && m.winner === sd ? "win" : ""}">${esc(m[sd])}</span>`).join(`<span class="mc-vs">vs</span>`);
-    return `<div class="mc ${cls}"><span class="mc-no">${i + 1}</span>${ps}<span class="mc-st">${st}</span></div>`;
+    return `<div class="mc ${cls}${m.id === T.watchId ? " on" : ""}" data-tmid="${m.id}" title="눌러서 이 대결 보기"><span class="mc-no">${i + 1}</span>${ps}<span class="mc-st">${st}</span><span class="mc-eye">👀</span></div>`;
   }).join("");
 }
 

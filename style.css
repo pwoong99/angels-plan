@@ -1052,3 +1052,14 @@ body.st-playing #flagsArea .flag-one { width: min(90vw, calc((100 * var(--vh) - 
 .wv-eq .eq-board, .wv-eq .eq-row { --ec: 32px; }
 .wv-nc { --tw: clamp(34px, calc((96vw - 160px) / 15), 54px); }
 .wv-td .td-field { height: auto; max-height: 420px; min-height: 100px; width: 100%; }
+/* 선생님 대결 보기 */
+#tMatches .mc[data-tmid] { cursor: pointer; }
+#tMatches .mc[data-tmid]:hover { border-color: var(--blue); }
+#tMatches .mc.on { border-color: var(--blue); background: #eef3ff; box-shadow: 0 0 0 3px rgba(91,141,239,.2); }
+.mc-eye { margin-left: auto; opacity: .55; }
+.t-watch { margin-top: 10px; padding: 12px; border-radius: 18px; border: 2.5px solid var(--blue); background: #fff; display: flex; flex-direction: column; gap: 8px; }
+.t-watch .wv-head h3 { font-size: 1.1rem; }
+#tWatchWallWrap .board.wg { max-width: 520px; margin: 0 auto; display: block; }
+.t-watch .nc-play { --tw: 46px; }
+.t-watch .td-play { --tw: 38px; }
+#tMatches .mc[data-tmid] .mc-st { order: 1; }

@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>😇</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.92">
+<link rel="stylesheet" href="style.css?v=v1.93">
 </head>
 <body>
 
@@ -744,6 +744,12 @@
       <div id="tMatchesWrap" class="hidden">
         <div class="t-right-head"><h3>⚔️ 대결 현황</h3><span id="tMatchInfo" class="summary"></span></div>
         <div id="tMatches" class="matches"></div>
+        <div id="tWatch" class="t-watch hidden">
+          <div class="wv-head"><h3 id="tWatchTitle">👀 대결 보기</h3><button class="btn ghost small" id="tWatchClose" type="button">✕ 닫기</button></div>
+          <p class="wv-state" id="tWatchState"></p>
+          <div id="tWatchBody" class="wv-view"></div>
+          <div class="board-wrap hidden" id="tWatchWallWrap"><svg id="tWatchWall" class="board wg"></svg></div>
+        </div>
       </div>
       <div class="t-two">
         <div class="t-status">
@@ -914,6 +920,6 @@
 <div id="toast" class="toast"></div>
 <div id="updBar" class="upd-bar hidden"><span id="updText"></span><button class="btn primary small" id="updBtn">지금 새로고침</button></div>
 
-<script type="module" src="app.js?v=v1.92"></script>
+<script type="module" src="app.js?v=v1.93"></script>
 </body>
 </html>
