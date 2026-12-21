@@ -3,27 +3,27 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getFirestore, doc, collection, getDoc, getDocs, getDocFromServer, setDoc, updateDoc, deleteDoc,
-  onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction
+  onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction, query, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.94";
-import { PRACTICE } from "./practice.js?v=v1.94";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.94";
-import * as WG from "./wallgo.js?v=v1.94";
-import * as JG from "./janggi.js?v=v1.94";
-import * as CL from "./colorlink.js?v=v1.94";
-import * as EQ from "./equation.js?v=v1.94";
-import * as NC from "./numcode.js?v=v1.94";
-import * as TD from "./tiles.js?v=v1.94";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.94";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.94";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.94";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.94";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.94";
-import { CODE_POOL } from "./code_pool.js?v=v1.94";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.94";
+import { PUZZLES } from "./puzzles.js?v=v1.95";
+import { PRACTICE } from "./practice.js?v=v1.95";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.95";
+import * as WG from "./wallgo.js?v=v1.95";
+import * as JG from "./janggi.js?v=v1.95";
+import * as CL from "./colorlink.js?v=v1.95";
+import * as EQ from "./equation.js?v=v1.95";
+import * as NC from "./numcode.js?v=v1.95";
+import * as TD from "./tiles.js?v=v1.95";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.95";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.95";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.95";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.95";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.95";
+import { CODE_POOL } from "./code_pool.js?v=v1.95";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.95";
 
-const VERSION = "v1.94";
+const VERSION = "v1.95";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -987,6 +987,28 @@ async function wgAct(mref, compute) {
     return { ok: did };
   } catch (e) { console.warn("벽바둑 수 저장 실패", e); return { ok: false, err: e && e.code ? e.code : String(e) }; }
 }
+// 1:1 대결 한 수 저장. 나 혼자 둘 차례이고 시간이 넉넉하면 트랜잭션 없이 바로 저장(서버 읽기 1번 아낌)
+// 보안 규칙이 step이 정확히 1 늘어나는지 확인하므로, 낡은 화면에서 저장하면 막히고 → 그때는 트랜잭션으로 다시 해 봄
+// 둘이 함께 정하는 단계(카드 순서·수식 정하기·추측·별 자리)나 시간이 다 되어 갈 때는 처음부터 트랜잭션
+function pairWrite(mref, m, fn, solo) {
+  const exp = (m && m.step) || 0, viaTx = () => wgAct(mref, (x) => ((x.step || 0) === exp ? fn(x) : null));
+  if (!solo || !m) return viaTx();
+  const d = fn(m);
+  if (!d) return Promise.resolve({ ok: false });
+  if (d.phase === "done") d.endedAt = now();
+  return updateDoc(mref, d).then(() => ({ ok: true }), () => viaTx());
+}
+// 학생 기기: 지금 행동할 사람이 나 하나뿐이고 남은 시간이 3초보다 많을 때
+function soloTurn(m, side, id) {
+  if (!m || m.phase === "done" || !side) return false;
+  const acts = pairOfMatch(m).E.actorsOf(m);
+  return acts.length === 1 && acts[0] === side && pairLeft(m, id) > 3;
+}
+function stPairAct(fn, extraFail) {
+  const m = ST.match, mt = ST.me && ST.me.mt;
+  if (!m || !mt) return;
+  pairWrite(ST.matchRef, m, fn, soloTurn(m, mt.side, mt.id)).then((r) => { const msg = wgFailMsg(r); if (msg) toast(msg); else if (extraFail && !r.ok && !r.err) toast(extraFail); });
+}
 function wgFailMsg(r) {
   if (!r || r.ok) return null;
   if (r.err === "permission-denied") return "보안 규칙 때문에 막혔어요. 선생님께 알려 주세요.";
@@ -1044,7 +1066,7 @@ async function joinStudent(code, name) {
   localStorage.setItem("angel_student", JSON.stringify({ code, name }));
 
   watchPlayers(false); peerAsked.clear();
-  Object.assign(ST, { code, name, roomRef, pRef, room: null, me: null, players: [], round: null, joined: false, match: null, matchId: null });
+  Object.assign(ST, { code, name, roomRef, pRef, room: null, me: null, players: [], round: null, joined: false, match: null, matchId: null, rankKey: null });
   $("stName").textContent = name;
   $("stRoom").textContent = `방 ${code}`;
   setTool("draw");
@@ -1084,6 +1106,19 @@ function watchMatch() {
 // (켜 두면 한 명이 저장할 때마다 방 인원 수만큼 읽기가 생겨 무료 한도를 금방 씀)
 // 게임 중에는 마지막으로 받은 목록을 그대로 두고, 벽바둑 상대 정보는 필요할 때 한 번만 읽음
 function watchPlayers(on) {
+  // 선생님 화면이 방 문서에 순위 요약(rank)을 적어 두면 그것만 씀 → 학생 문서들을 지켜보지 않음
+  const rk = ST.room && Array.isArray(ST.room.rank) ? ST.room.rank : null;
+  if (rk) {
+    if (ST.playersUnsub) { ST.playersUnsub(); ST.playersUnsub = null; }
+    const key = JSON.stringify(rk);
+    if (key !== ST.rankKey) {
+      ST.rankKey = key;
+      const old = new Map(ST.players.map((p) => [p.id, p]));
+      ST.players = rk.map((x) => ({ ...(old.get(x.id) || {}), id: x.id, name: x.id, score: x.s, total: x.t, team: x.tm || undefined, av: x.av || undefined }));
+      renderStudentRank();
+    }
+    return;
+  }
   if (on && !ST.playersUnsub && ST.code) {
     ST.playersUnsub = onSnapshot(collection(db, "rooms", ST.code, "players"), (qs) => {
       ST.players = qs.docs.map((d) => ({ id: d.id, ...d.data() }));
@@ -1396,12 +1431,7 @@ function pairLeft(m, id) {
   return pairOfMatch(m).sec(m) - (Date.now() - turnClock.get(key)) / 1000;
 }
 const JS = { pick: "", sel: -1, step: null, passTry: null };
-function jgStAct(fn) {
-  const m = ST.match;
-  if (!m) return;
-  const exp = m.step || 0;
-  wgAct(ST.matchRef, (x) => ((x.step || 0) === exp ? fn(x) : null)).then((r) => { const msg = wgFailMsg(r); if (msg) toast(msg); });
-}
+function jgStAct(fn) { stPairAct(fn); }
 $("jgArea").addEventListener("click", (e) => {
   const side = ST.me && ST.me.mt && ST.me.mt.side;
   if (!side) return;
@@ -1585,12 +1615,7 @@ function clBindBoard(boardId, get) {
 }
 const CS = clNewS();
 CS.step = null;
-function clStAct(fn) {
-  const m = ST.match;
-  if (!m) return;
-  const exp = m.step || 0;
-  wgAct(ST.matchRef, (x) => ((x.step || 0) === exp ? fn(x) : null)).then((r) => { const msg = wgFailMsg(r); if (msg) toast(msg); else if (!r.ok && !r.err) toast("그렇게는 할 수 없어요. 판이 바뀌었는지 확인해요."); });
-}
+function clStAct(fn) { stPairAct(fn, "그렇게는 할 수 없어요. 판이 바뀌었는지 확인해요."); }
 $("clArea").addEventListener("click", (e) => {
   const side = ST.me && ST.me.mt && ST.me.mt.side;
   if (!side || e.target.closest("[data-cc]")) return;
@@ -1686,12 +1711,7 @@ function eqTap(e, m, me, S, act, redraw) {
 }
 const ES = eqNewS();
 ES.step = null;
-function eqStAct(fn) {
-  const m = ST.match;
-  if (!m) return;
-  const exp = m.step || 0;
-  wgAct(ST.matchRef, (x) => ((x.step || 0) === exp ? fn(x) : null)).then((r) => { const msg = wgFailMsg(r); if (msg) toast(msg); });
-}
+function eqStAct(fn) { stPairAct(fn); }
 $("eqArea").addEventListener("click", (e) => {
   const side = ST.me && ST.me.mt && ST.me.mt.side;
   if (side) eqTap(e, ST.match, side, ES, eqStAct, () => renderStudent());
@@ -1772,12 +1792,7 @@ function renderPairStudent(game, pre, r, me, res, draw, stText) {
   if (E.actorsOf(m).includes(side)) status.classList.add("my");
 }
 // 학생 대결: 이 단계(step)일 때만 저장
-function pairStAct(fn) {
-  const m = ST.match;
-  if (!m) return;
-  const exp = m.step || 0;
-  wgAct(ST.matchRef, (x) => ((x.step || 0) === exp ? fn(x) : null)).then((r) => { const msg = wgFailMsg(r); if (msg) toast(msg); });
-}
+function pairStAct(fn) { stPairAct(fn); }
 
 // ----- 다빈치 코드 (학생 대결 · 혼자 연습 함께 씀) -----
 // S = { pick: 고른 상대 타일 칸, key: 단계 }
@@ -2154,6 +2169,8 @@ function renderWatch(r, me) {
   const pid = PLAY_ID[r.game];
   if (pid && WV.id) $(pid).classList.add("hidden");
 }
+// 화면을 끄거나 다른 앱으로 가면 관람을 멈춤(돌아와서 다시 고르면 됨)
+document.addEventListener("visibilitychange", () => { if (document.hidden && WV.id) { watchStop(); try { renderStudent(); } catch (e) {} } });
 $("watchBox").addEventListener("click", (e) => {
   const it = e.target.closest("[data-wid]"), a = e.target.closest("[data-wact]");
   if (it) { if (it.dataset.wid === WV.id) return; return watchOpen(it.dataset.wid); }
@@ -3365,7 +3382,7 @@ $("prCheck").addEventListener("click", () => {
 // =====================================================================
 // 교사
 // =====================================================================
-const T = { unsubs: [], room: null, players: [], matches: [], graded: new Map(), queue: Promise.resolve(), ending: false, sel: null, csel: null, ssel: null, psel: null, game: null, boardKey: null, answer: false, tick: null, autoTry: new Map() };
+const T = { unsubs: [], room: null, players: [], matches: [], graded: new Map(), putStep: new Map(), queue: Promise.resolve(), ending: false, sel: null, csel: null, ssel: null, psel: null, game: null, boardKey: null, answer: false, tick: null, autoTry: new Map() };
 const tBoard = new Board($("tBoard"));
 
 // 관리자: 이름 없이 관리자 비밀번호 / 선생님: 등록한 이름 + 비밀번호 (관리자 승인 필요)
@@ -3426,7 +3443,7 @@ async function createRoom(memo = "") {
   throw userErr("방을 만들지 못했어요. 다시 시도해 주세요.");
 }
 
-function stopTeacher() { T.unsubs.forEach((u) => u()); T.unsubs = []; clearInterval(T.tick); }
+function stopTeacher() { T.unsubs.forEach((u) => u()); T.unsubs = []; clearInterval(T.tick); if (T.matchUnsub) T.matchUnsub(); T.matchUnsub = null; T.matchRound = null; clearTimeout(T.rankTimer); }
 
 async function startTeacher(code) {
   stopTeacher();
@@ -3434,7 +3451,7 @@ async function startTeacher(code) {
   $("tWho").textContent = T.role === "admin" ? "👑 관리자" : `🧑‍🏫 ${T.tname} 선생님`;
   $("tAdminBtn").classList.toggle("hidden", T.role !== "admin");
   const roomRef = doc(db, "rooms", code);
-  Object.assign(T, { code, roomRef, room: null, players: [], matches: [], graded: new Map(), queue: Promise.resolve(), ending: false, sel: null, csel: null, ssel: null, psel: null, game: null, boardKey: null, answer: false, autoTry: new Map() });
+  Object.assign(T, { code, roomRef, room: null, players: [], matches: [], graded: new Map(), putStep: new Map(), queue: Promise.resolve(), ending: false, sel: null, csel: null, ssel: null, psel: null, game: null, boardKey: null, answer: false, autoTry: new Map() });
   $("tCode").textContent = code;
   hideExplain();
   showScreen("teacher");
@@ -3449,16 +3466,14 @@ async function startTeacher(code) {
     if (T.ssel === null || T.ssel > SYM.levels.length) T.ssel = Math.min((T.room.game === "sym" && T.room.level) || 1, SYM.levels.length);
     if (T.csel === null || T.csel > CUBES.length) T.csel = Math.min((T.room.cube && T.room.cube.lv) || 1, CUBES.length);
     if (T.psel === null || T.psel > SPOT_LEVELS.length) T.psel = Math.min((T.room.spot && T.room.spot.lv) || 1, SPOT_LEVELS.length);
+    watchRoundMatches(T.room.round || 0);
     renderTeacher(); gradePending(); gradeMatches();
   }));
   T.unsubs.push(onSnapshot(collection(db, "rooms", code, "players"), (qs) => {
     T.players = qs.docs.map((d) => ({ id: d.id, ...d.data(EST) }));
-    renderTeacher(); gradePending(); gradeMatches();
+    renderTeacher(); gradePending(); gradeMatches(); scheduleRank();
   }));
-  T.unsubs.push(onSnapshot(collection(db, "rooms", code, "matches"), (qs) => {
-    T.matches = qs.docs.map((d) => ({ id: d.id, ...d.data() }));
-    renderTeacher(); gradeMatches();
-  }));
+  T.matchRound = null;
   T.tick = setInterval(teacherTick, 250);
   if (T.role === "admin") {
     T.unsubs.push(onSnapshot(collection(db, "teacherAccounts"), (qs) => {
@@ -3486,6 +3501,33 @@ const roomWg = (r) => ({ ...DEFAULT_WG, ...((r && r.ptsV === PTS_V && r.wg) || {
 const pts = () => roomPts(T.room);
 const wgPts = () => roomWg(T.room);
 const turnSec = () => (T.room && T.room.turnSec) || DEFAULT_TURN;
+// 대결 문서는 이번 라운드 것만 지켜봄(지난 라운드 문서까지 다시 읽지 않게). 1:1 짝 기록은 방 문서 pairLog에
+function watchRoundMatches(round) {
+  if (T.matchRound === round) return;
+  if (T.matchUnsub) T.matchUnsub();
+  T.matchRound = round; T.matches = [];
+  if (!round) { T.matchUnsub = null; return; }
+  T.matchUnsub = onSnapshot(query(collection(db, "rooms", T.code, "matches"), where("round", "==", round)), (qs) => {
+    if (T.matchRound !== round) return;
+    T.matches = qs.docs.map((d) => ({ id: d.id, ...d.data() }));
+    renderTeacher(); gradeMatches();
+  });
+}
+// 학생 대기실 순위판: 학생마다 모든 학생 문서를 지켜보는 대신, 선생님 화면이 방 문서 rank 칸에 순위 요약을 적어 둠
+// (점수·날개·팀·캐릭터만, 바뀌었을 때만 2초 모아서 저장)
+function rankList() {
+  return [...T.players].sort((a, b) => (a.id < b.id ? -1 : 1)).map((p) => ({ id: p.id, s: p.score || 0, t: p.total || 0, tm: p.team || 0, av: p.av || null }));
+}
+function scheduleRank() {
+  clearTimeout(T.rankTimer);
+  T.rankTimer = setTimeout(() => {
+    if (!T.room || !T.roomRef) return;
+    const list = rankList(), key = JSON.stringify(list);
+    if (key === JSON.stringify(T.room.rank || null) || key === T.rankSent) return;
+    T.rankSent = key;
+    updateDoc(T.roomRef, { rank: list }).catch(() => { T.rankSent = null; });
+  }, 2000);
+}
 const roundMatches = () => (T.room ? T.matches.filter((m) => m.round === T.room.round) : []);
 
 function playerState(p, r) {
@@ -3879,7 +3921,12 @@ function teacherTick() {
       if (Date.now() - lastTry < (bot ? 1500 : 4000)) continue;
       T.autoTry.set(m.id, Date.now());
       const exp = m.step || 0;
-      wgAct(mRefOf(m.id), (x) => ((x.step || 0) !== exp || x.phase === "done" ? null : bot ? P.bot(x, m.bot) : E.randomAction(x)))
+      // AI 차례: AI만 둘 수 있으니 바로 저장. 같은 단계에 두 번 바로 저장하지 않게(화면이 아직 안 바뀌었으면 트랜잭션)
+      const direct = bot && left > -3 && acts.length === 1 && (T.putStep.get(m.id) ?? -1) < exp;
+      if (direct) T.putStep.set(m.id, exp);
+      (direct
+        ? pairWrite(mRefOf(m.id), m, (x) => P.bot(x, m.bot), true)
+        : wgAct(mRefOf(m.id), (x) => ((x.step || 0) !== exp || x.phase === "done" ? null : bot ? P.bot(x, m.bot) : E.randomAction(x))))
         .then((res) => { if (res.err === "permission-denied") toast(`${GAMES[r.game].name} 대결 저장이 보안 규칙에 막혔어요. angels-plan 보안 규칙을 다시 게시해 주세요.`); });
     }
     gradeMatches();
@@ -4267,10 +4314,12 @@ $("clSizeBtns").addEventListener("click", (e) => {
 //   짝이 홀수일 때 AI와 하는 학생도 AI와 덜 해 본 학생부터
 function pairHistory(ids) {
   const met = new Map(), ai = new Map(), key = (x, y) => (x < y ? x + "|" + y : y + "|" + x);
-  for (const m of T.matches || []) {
-    if (m.v !== "jg" && !PAIR_V[m.v]) continue;
-    if (m.bot) { const h = m[E_other(m.bot)]; ai.set(h, (ai.get(h) || 0) + 1); continue; }
-    if (m.a && m.b) met.set(key(m.a, m.b), (met.get(key(m.a, m.b)) || 0) + 1);
+  // 방 문서 pairLog: "가온|나래,~|다솜" (~ = AI와 대결)
+  for (const e of String((T.room && T.room.pairLog) || "").split(",")) {
+    const [x, y] = e.split("|");
+    if (!x || !y) continue;
+    if (x === "~") ai.set(y, (ai.get(y) || 0) + 1);
+    else met.set(key(x, y), (met.get(key(x, y)) || 0) + 1);
   }
   return { met: (x, y) => met.get(key(x, y)) || 0, ai: (x) => ai.get(x) || 0 };
 }
@@ -4312,7 +4361,7 @@ async function startPairs(game) {
   if (!T.players.length) return toast("학생이 들어와야 시작할 수 있어요.");
   const byId = new Map(T.players.map((p) => [p.id, p]));
   const list = planPairs(T.players.map((p) => p.id)).flat().map((id) => byId.get(id));
-  const round = (r.round || 0) + 1, sec = turnSec();
+  const round = (r.round || 0) + 1, sec = turnSec(), log = [];
   const batch = writeBatch(db);
   for (let gi = 0; gi * 2 < list.length; gi++) {
     const extra = game === "colorlink" ? { size: clSize() } : {};
@@ -4322,9 +4371,11 @@ async function startPairs(game) {
       m[bot] = JG_AI; m.bot = bot; m[me] = pair[0].id;
       batch.update(pRefOf(pair[0].id), { mt: { round, id, side: me } });
     } else ["a", "b"].forEach((sd, k) => { m[sd] = pair[k].id; batch.update(pRefOf(pair[k].id), { mt: { round, id, side: sd } }); });
+    log.push(pair.length === 1 ? `~|${pair[0].id}` : `${pair[0].id}|${pair[1].id}`);
     batch.set(mRefOf(id), m);
   }
-  batch.update(T.roomRef, { status: "playing", game, round, startAt: serverTimestamp(), turnSec: sec, ...(game === "colorlink" ? { clSize: clSize() } : {}), explain: deleteField() });
+  const pairLog = [r.pairLog, ...log].filter(Boolean).join(",");
+  batch.update(T.roomRef, { status: "playing", game, round, startAt: serverTimestamp(), turnSec: sec, pairLog, ...(game === "colorlink" ? { clSize: clSize() } : {}), explain: deleteField() });
   await batch.commit();
 }
 
@@ -4588,10 +4639,11 @@ $("tResetBtn").addEventListener("click", async () => {
   if (T.room && T.room.status === "playing") return toast("라운드가 끝난 뒤에 시작할 수 있어요.");
   if (!(await confirmBox("오늘 점수를 새로 시작할까요?\n모든 학생의 '오늘 점수'(순위판 점수)와 팀이 0으로 돌아가요.\n'총 점수'와 천사 날개는 그대로 남아요.", "오늘 점수 새로 시작"))) return;
   try {
+    const all = await getDocs(collection(db, "rooms", T.code, "matches"));   // 지난 라운드 대결까지 모두 지움
     const batch = writeBatch(db);
     T.players.forEach((p) => batch.update(pRefOf(p.id), { score: 0, result: deleteField(), sub: deleteField(), mt: deleteField(), team: deleteField(), edges: "" }));
-    T.matches.forEach((m) => batch.delete(mRefOf(m.id)));
-    batch.update(T.roomRef, { status: "waiting", round: 0, used: {} });
+    all.docs.forEach((d) => batch.delete(mRefOf(d.id)));
+    batch.update(T.roomRef, { status: "waiting", round: 0, used: {}, pairLog: deleteField() });
     await batch.commit();
     T.graded = new Map();
     toast("오늘 점수를 새로 시작했어요! (총 점수·날개는 그대로)");

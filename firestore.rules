@@ -139,6 +139,8 @@ service cloud.firestore {
                          'sa', 'sb', 'ga', 'gb', 'ha', 'hb', 'rematch',
                          'st'])
           && resource.data.phase != 'done'
+          // 1:1 대결은 한 번 저장할 때마다 단계(step)가 정확히 1 늘어야 함 → 낡은 화면에서 저장한 수는 막힘
+          && (!('step' in resource.data) || request.resource.data.step == resource.data.step + 1)
         );
       }
     }
