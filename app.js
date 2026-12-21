@@ -6,24 +6,24 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.91";
-import { PRACTICE } from "./practice.js?v=v1.91";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.91";
-import * as WG from "./wallgo.js?v=v1.91";
-import * as JG from "./janggi.js?v=v1.91";
-import * as CL from "./colorlink.js?v=v1.91";
-import * as EQ from "./equation.js?v=v1.91";
-import * as NC from "./numcode.js?v=v1.91";
-import * as TD from "./tiles.js?v=v1.91";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.91";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.91";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.91";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.91";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.91";
-import { CODE_POOL } from "./code_pool.js?v=v1.91";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.91";
+import { PUZZLES } from "./puzzles.js?v=v1.92";
+import { PRACTICE } from "./practice.js?v=v1.92";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.92";
+import * as WG from "./wallgo.js?v=v1.92";
+import * as JG from "./janggi.js?v=v1.92";
+import * as CL from "./colorlink.js?v=v1.92";
+import * as EQ from "./equation.js?v=v1.92";
+import * as NC from "./numcode.js?v=v1.92";
+import * as TD from "./tiles.js?v=v1.92";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.92";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.92";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.92";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.92";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.92";
+import { CODE_POOL } from "./code_pool.js?v=v1.92";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.92";
 
-const VERSION = "v1.91";
+const VERSION = "v1.92";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -4232,13 +4232,56 @@ $("clSizeBtns").addEventListener("click", (e) => {
   if (!b || !T.roomRef) return;
   updateDoc(T.roomRef, { clSize: Number(b.dataset.clsz) }).catch((err) => toast("저장하지 못했어요: " + err.message));
 });
-// 1:1 짝 대결(카드 장기·컬러 링크): 무작위로 2명씩 짝, 한 명이 남으면 AI와 대결
+// 1:1 짝 정하기: 오늘(오늘 점수를 새로 시작한 뒤) 1:1 대결 게임에서 이미 만난 짝은 되도록 피함
+//   모두가 서로 한 번씩 만나면(한 바퀴) 다시 처음부터 — 만난 횟수가 적은 짝을 먼저 고르므로 저절로 그렇게 됨
+//   짝이 홀수일 때 AI와 하는 학생도 AI와 덜 해 본 학생부터
+function pairHistory(ids) {
+  const met = new Map(), ai = new Map(), key = (x, y) => (x < y ? x + "|" + y : y + "|" + x);
+  for (const m of T.matches || []) {
+    if (m.v !== "jg" && !PAIR_V[m.v]) continue;
+    if (m.bot) { const h = m[E_other(m.bot)]; ai.set(h, (ai.get(h) || 0) + 1); continue; }
+    if (m.a && m.b) met.set(key(m.a, m.b), (met.get(key(m.a, m.b)) || 0) + 1);
+  }
+  return { met: (x, y) => met.get(key(x, y)) || 0, ai: (x) => ai.get(x) || 0 };
+}
+const E_other = (sd) => (sd === "a" ? "b" : "a");
+// list(학생 id) → [[id, id], …, [id]] (마지막 한 명은 AI와)
+function planPairs(ids) {
+  const H = pairHistory(ids), n = ids.length;
+  const cost = (order) => {
+    let c = 0;
+    for (let i = 0; i + 1 < n; i += 2) { const k = H.met(order[i], order[i + 1]); c += k * k * 100 + k; }
+    if (n % 2) c += H.ai(order[n - 1]) * 50;
+    return c;
+  };
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  let best = null, bestC = Infinity;
+  for (let t = 0; t < 300 && bestC > 0; t++) {
+    const o = shuffle([...ids]);
+    let c = cost(o), better = true;
+    while (better) {   // 두 학생 자리 바꾸기로 더 나아지면 계속
+      better = false;
+      for (let i = 0; i < n && !better; i++) for (let j = i + 1; j < n; j++) {
+        if ((i >> 1) === (j >> 1)) continue;
+        [o[i], o[j]] = [o[j], o[i]];
+        const c2 = cost(o);
+        if (c2 < c) { c = c2; better = true; break; }
+        [o[i], o[j]] = [o[j], o[i]];
+      }
+    }
+    if (c < bestC) { bestC = c; best = [...o]; }
+  }
+  const out = [];
+  for (let i = 0; i < n; i += 2) out.push(best.slice(i, i + 2));
+  return out;
+}
+// 1:1 짝 대결(카드 장기·컬러 링크 등): 2명씩 짝(이미 만난 짝은 되도록 피함), 한 명이 남으면 AI와 대결
 async function startPairs(game) {
   const E = PAIR[game].E;
   const r = T.room;
-  const list = [...T.players];
-  if (!list.length) return toast("학생이 들어와야 시작할 수 있어요.");
-  for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+  if (!T.players.length) return toast("학생이 들어와야 시작할 수 있어요.");
+  const byId = new Map(T.players.map((p) => [p.id, p]));
+  const list = planPairs(T.players.map((p) => p.id)).flat().map((id) => byId.get(id));
   const round = (r.round || 0) + 1, sec = turnSec();
   const batch = writeBatch(db);
   for (let gi = 0; gi * 2 < list.length; gi++) {
