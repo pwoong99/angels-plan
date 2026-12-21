@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>😇</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.81">
+<link rel="stylesheet" href="style.css?v=v1.9">
 </head>
 <body>
 
@@ -129,6 +129,8 @@
         <button class="btn sun big-ish" id="jgPracBtn">🐾 카드 장기 AI와 연습</button>
         <button class="btn sun big-ish" id="clPracBtn">🔗 컬러 링크 AI와 연습</button>
         <button class="btn sun big-ish" id="eqPracBtn">🚦 수식 신호등 AI와 연습</button>
+        <button class="btn sun big-ish" id="ncPracBtn">🔢 다빈치 코드 AI와 연습</button>
+        <button class="btn sun big-ish" id="tdPracBtn">🌈 숫자 타일 대결 AI와 연습</button>
         <button class="btn sun big-ish" id="cubePracBtn">🧊 큐브 세기 연습</button>
         <button class="btn sun big-ish" id="symPracBtn">🦋 대칭 퍼즐 연습</button>
         <button class="btn sun big-ish" id="codePracBtn">🔐 비밀 코드 연습</button>
@@ -158,6 +160,8 @@
             <button class="btn ghost how-btn" data-how="janggi">🐾 카드 장기 방법</button>
             <button class="btn ghost how-btn" data-how="colorlink">🔗 컬러 링크 방법</button>
             <button class="btn ghost how-btn" data-how="equation">🚦 수식 신호등 방법</button>
+            <button class="btn ghost how-btn" data-how="davinci">🔢 다빈치 코드 방법</button>
+            <button class="btn ghost how-btn" data-how="tiles">🌈 숫자 타일 대결 방법</button>
             <button class="btn ghost how-btn" data-how="cube">🧊 큐브 세기 방법</button>
             <button class="btn ghost how-btn" data-how="sym">🦋 대칭 퍼즐 방법</button>
             <button class="btn ghost how-btn" data-how="spot">🔍 달라진 그림 찾기 방법</button>
@@ -269,6 +273,30 @@
     </div>
     <p id="wgStatus" class="wg-status"></p>
     <div class="board-wrap" id="wgBoardWrap"><svg id="wgBoard" class="board wg"></svg></div>
+   </div>
+   <div id="ncArea" class="game-area hidden">
+    <div class="game-top">
+      <span class="wg-vs" id="ncVs"></span>
+      <span class="timer" id="ncTimer"></span>
+    </div>
+    <p id="ncStatus" class="wg-status"></p>
+    <div class="nc-play" id="ncPlay">
+      <div id="ncOpp" class="nc-part"></div>
+      <div id="ncMid" class="nc-mid"></div>
+      <div id="ncMine" class="nc-part"></div>
+    </div>
+   </div>
+   <div id="tdArea" class="game-area hidden">
+    <div class="game-top">
+      <span class="wg-vs" id="tdVs"></span>
+      <span class="timer" id="tdTimer"></span>
+    </div>
+    <p id="tdStatus" class="wg-status"></p>
+    <div class="td-play" id="tdPlay">
+      <div id="tdInfo" class="td-info"></div>
+      <div id="tdField" class="td-field"></div>
+      <div id="tdDock" class="td-dock"></div>
+    </div>
    </div>
    <div id="eqArea" class="game-area hidden">
     <div class="game-top">
@@ -479,6 +507,48 @@
   </div>
 </div>
 
+<!-- ===== 다빈치 코드 AI와 연습 ===== -->
+<div id="ncPractice" class="overlay hidden">
+  <div class="practice-card">
+    <div class="pr-head">
+      <h2>🔢 다빈치 코드 AI와 연습</h2>
+      <button class="btn ghost small" id="npClose">닫기 ✕</button>
+    </div>
+    <div class="pr-levels" id="npLevels"></div>
+    <div class="pr-coach">
+      <img class="porong" id="npFace" src="img/porong-wave.jpg" alt="포롱이">
+      <div class="bubble" id="npMsg"></div>
+    </div>
+    <div class="nc-play">
+      <div id="npOpp" class="nc-part"></div>
+      <div id="npMid" class="nc-mid"></div>
+      <div id="npMine" class="nc-part"></div>
+    </div>
+    <div class="tools"><button class="btn sun" id="npNew">🔄 새 판 시작</button></div>
+  </div>
+</div>
+
+<!-- ===== 숫자 타일 대결 AI와 연습 ===== -->
+<div id="tdPractice" class="overlay hidden">
+  <div class="practice-card">
+    <div class="pr-head">
+      <h2>🌈 숫자 타일 대결 AI와 연습</h2>
+      <button class="btn ghost small" id="tpClose">닫기 ✕</button>
+    </div>
+    <div class="pr-levels" id="tpLevels"></div>
+    <div class="pr-coach">
+      <img class="porong" id="tpFace" src="img/porong-wave.jpg" alt="포롱이">
+      <div class="bubble" id="tpMsg"></div>
+    </div>
+    <div class="td-play">
+      <div id="tpInfo" class="td-info"></div>
+      <div id="tpField" class="td-field"></div>
+      <div id="tpDock" class="td-dock"></div>
+    </div>
+    <div class="tools"><button class="btn sun" id="tpNew">🔄 새 판 시작</button></div>
+  </div>
+</div>
+
 <!-- ===== 교사 화면 ===== -->
 <section id="teacher" class="screen">
   <header class="bar teacher-bar">
@@ -627,6 +697,14 @@
           <p class="hint">스타트를 누르면 방에 있는 학생들이 무작위로 2명씩 짝이 돼요. 한 명이 남으면 그 학생은 AI(쉬움)와 대결해요(AI의 수는 선생님 화면이 대신 두니, 경기가 끝날 때까지 선생님 화면을 켜 두세요).</p>
           <p class="hint">규칙: 각자 9칸짜리 참인 비밀 수식(0~9 + − × ÷ =, 등호는 딱 1개, 제곱 없음)을 2분 안에 정해요. 차례마다 둘이 함께 상대 수식을 추측(90초, 9칸만 채우면 되고 참이 아니어도 됨)하면 칸마다 🟢 자리까지 맞음 · 🟡 있지만 자리가 다름 · 🔴 없음 신호가 나와요. 먼저 다 초록이면 승리, 같은 차례에 둘 다 맞히면 재경기, 10차례까지 못 맞히면 마지막 추측의 초록 개수로 정해요.</p>
           </div>
+          <div class="nc-only">
+          <p class="hint">스타트를 누르면 방에 있는 학생들이 무작위로 2명씩 짝이 돼요. 한 명이 남으면 그 학생은 AI와 대결해요(AI의 수는 선생님 화면이 대신 두니, 경기가 끝날 때까지 선생님 화면을 켜 두세요).</p>
+          <p class="hint">규칙(윤슬 보드게임 모둠과 같음): 0~11 검정·하양 타일 24장 + 별 타일 2장. 각자 4장을 왼쪽부터 작은 수 순서로(같은 수면 검정이 왼쪽) 숨겨 세워요. 별 타일은 원하는 자리에. 내 차례에 더미에서 검정이나 하양을 하나 가져와 상대의 숨은 타일 숫자를 맞혀요. 맞으면 열리고 한 번 더 또는 멈추기(가져온 타일은 숨겨서 놓기), 틀리면 가져온 타일을 열어서 놓아요. 상대 타일을 모두 먼저 열면 승리. 라운드를 끝내면 상대 타일을 더 많이 연 학생이 이겨요. 위의 시간은 가져오기·맞히기 같은 한 단계의 시간이에요.</p>
+          </div>
+          <div class="td-only">
+          <p class="hint">스타트를 누르면 방에 있는 학생들이 무작위로 2명씩 짝이 돼요. 한 명이 남으면 그 학생은 AI와 대결해요(AI의 수는 선생님 화면이 대신 두니, 경기가 끝날 때까지 선생님 화면을 켜 두세요).</p>
+          <p class="hint">규칙(윤슬 보드게임 모둠과 같음): 4색 1~13 타일 2벌 + 만능 2장, 각자 14장. 같은 숫자·다른 색 3~4개 또는 같은 색·이어지는 숫자 3개 이상으로 묶음을 만들어 내려놓아요. 처음엔 내 타일로만 합 30 이상, 그 뒤로는 바닥 묶음을 고쳐 써도 돼요. 낼 게 없으면 타일 1개 가져오기. 받침대를 먼저 비우면 승리. 한 차례는 2분(시간이 지나면 1개 가져오기)이고, 한 판이 오래 걸리니 라운드를 끝내면 남은 타일 합이 작은 학생이 이겨요.</p>
+          </div>
           <div class="cl-only">
           <div class="time-row"><span>🔲 판</span><div id="clSizeBtns" class="tc-btns"></div></div>
           <p class="hint">스타트를 누르면 방에 있는 학생들이 무작위로 2명씩 짝이 돼요. 한 명이 남으면 그 학생은 AI와 대결해요(AI의 수는 선생님 화면이 대신 두니, 경기가 끝날 때까지 선생님 화면을 켜 두세요).</p>
@@ -706,6 +784,7 @@
           <div id="exJanggi" class="ex-jg" style="display:none"></div>
           <div id="exColor" class="ex-jg ex-cl" style="display:none"></div>
           <div id="exEq" class="ex-jg ex-eq" style="display:none"></div>
+          <div id="exTile" class="ex-jg ex-tile" style="display:none"></div>
           <div id="exExtra" class="ex-extra"></div>
         </div>
       </div>
@@ -789,13 +868,13 @@
     <label class="check"><input id="ptsMult" type="checkbox"> 단계 배율 쓰기
       <small>연습 ×0.6 · 쉬운 단계 ×0.8 · 보통 ×1 · 어려운 단계 ×1.2 · 가장 어려운 단계 ×1.5 (만국기는 설정에 따라 ×0.6 ~ ×1.5)</small></label>
     <p class="hint" id="ptsPreview"></p>
-    <h4>🧱 대결 게임 (벽바둑 1 · 2 · 카드 장기 · 컬러 링크 · 수식 신호등)</h4>
+    <h4>🧱 대결 게임 (벽바둑 1 · 2 · 카드 장기 · 컬러 링크 · 수식 신호등 · 다빈치 코드 · 숫자 타일 대결)</h4>
     <div class="wg-pts">
       <label>1등(승리) <input id="wgWin" type="number" min="0" max="100"></label>
       <label>중간·무승부 <input id="wgDraw" type="number" min="0" max="100"></label>
       <label>꼴찌(패배) <input id="wgLose" type="number" min="0" max="100"></label>
     </div>
-    <p class="hint">3~4명 조에서는 1등이 승리 점수, 꼴찌가 패배(참여) 점수, 그 사이 등수가 중간 점수를 받아요. 모두 같은 땅이면 무승부예요. 카드 장기·컬러 링크·수식 신호등은 승리·무승부·패배 점수를 받아요.</p>
+    <p class="hint">3~4명 조에서는 1등이 승리 점수, 꼴찌가 패배(참여) 점수, 그 사이 등수가 중간 점수를 받아요. 모두 같은 땅이면 무승부예요. 카드 장기·컬러 링크·수식 신호등·다빈치 코드·숫자 타일 대결은 승리·무승부·패배 점수를 받아요.</p>
     <div class="modal-btns">
       <button class="btn ghost" id="ptsDefault">기본값으로</button>
       <button class="btn ghost" id="ptsCancel">취소</button>
@@ -834,6 +913,6 @@
 <div id="toast" class="toast"></div>
 <div id="updBar" class="upd-bar hidden"><span id="updText"></span><button class="btn primary small" id="updBtn">지금 새로고침</button></div>
 
-<script type="module" src="app.js?v=v1.81"></script>
+<script type="module" src="app.js?v=v1.9"></script>
 </body>
 </html>

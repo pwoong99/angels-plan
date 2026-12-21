@@ -136,7 +136,8 @@ service cloud.firestore {
                .hasOnly(['stones', 'walls', 'turn', 'phase', 'placeNo', 'moveNo', 'deadline', 'last', 'scoreA', 'scoreB', 'scores', 'ranks', 'winner', 'endedAt',
                          'board', 'step', 'oa', 'ob', 'ua', 'ub', 'ca', 'cb', 'why',
                          'turnNo', 'declarer', 'prover', 'proof',
-                         'sa', 'sb', 'ga', 'gb', 'ha', 'hb', 'rematch'])
+                         'sa', 'sb', 'ga', 'gb', 'ha', 'hb', 'rematch',
+                         'st'])
           && resource.data.phase != 'done'
         );
       }

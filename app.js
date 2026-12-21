@@ -6,22 +6,24 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.81";
-import { PRACTICE } from "./practice.js?v=v1.81";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.81";
-import * as WG from "./wallgo.js?v=v1.81";
-import * as JG from "./janggi.js?v=v1.81";
-import * as CL from "./colorlink.js?v=v1.81";
-import * as EQ from "./equation.js?v=v1.81";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.81";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.81";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.81";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.81";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.81";
-import { CODE_POOL } from "./code_pool.js?v=v1.81";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.81";
+import { PUZZLES } from "./puzzles.js?v=v1.9";
+import { PRACTICE } from "./practice.js?v=v1.9";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.9";
+import * as WG from "./wallgo.js?v=v1.9";
+import * as JG from "./janggi.js?v=v1.9";
+import * as CL from "./colorlink.js?v=v1.9";
+import * as EQ from "./equation.js?v=v1.9";
+import * as NC from "./numcode.js?v=v1.9";
+import * as TD from "./tiles.js?v=v1.9";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.9";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.9";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.9";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.9";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.9";
+import { CODE_POOL } from "./code_pool.js?v=v1.9";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.9";
 
-const VERSION = "v1.81";
+const VERSION = "v1.9";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -42,6 +44,8 @@ const GAMES = {
   wallgo2: { name: "벽바둑 2", icon: "🔷", desc: "벽바둑에 네모 말(곧게 1~2칸)·동그라미 말(ㄱ자로 꼭 2칸)이 생겼어요 · 2~4명", team: false },
   equation: { name: "수식 신호등", icon: "🚦", desc: "9칸 비밀 수식을 정하고, 초록·노랑·빨강 신호로 상대 수식을 먼저 맞히기 · 2명 대결", team: false },
   colorlink: { name: "컬러 링크", icon: "🔗", desc: "같은 색 말끼리 6칸 이상 길로 이을 수 있게 번갈아 말 놓기, 불가능하면 선언·증명 · 2명 대결", team: false },
+  davinci: { name: "다빈치 코드", icon: "🔢", desc: "검정·하양 숫자 타일을 숨겨 두고, 상대 타일의 숫자를 추리해서 먼저 모두 맞히기 · 2명 대결", team: false },
+  tiles: { name: "숫자 타일 대결", icon: "🌈", desc: "알록달록 숫자 타일로 같은 숫자·이어지는 숫자 묶음을 만들어 받침대를 먼저 비우기 · 2명 대결", team: false },
   janggi: { name: "카드 장기", icon: "🐾", desc: "카드 5장의 순서를 몰래 정하고 그 순서대로 말을 움직여 상대 큰 말 잡기 · 2명 대결", team: false },
   sym: { name: "대칭 퍼즐", icon: "🦋", desc: "조각을 옮기고 돌려서 선대칭 모양 만들기 · 개인전", team: false },
   cube: { name: "큐브 세기", icon: "🧊", desc: "쌓인 큐브가 모두 몇 개인지 빨리 세기 · 개인전 · 한 판 5문제", team: false },
@@ -202,17 +206,22 @@ function spotFound(p, round) {
 function spotTaps(p, round) { const m = spotText(p, round).match(/;t(\d+)/); return m ? Number(m[1]) : spotFound(p, round).length; }
 const isWG = (g) => g === "wallgo" || g === "wallgo2";
 // 대결 게임(대결 문서 matches를 쓰는 게임): 벽바둑 1·2, 카드 장기
-const isDuel = (g) => isWG(g) || g === "janggi" || g === "colorlink" || g === "equation";
+const isDuel = (g) => isWG(g) || !!PAIR[g];
 // 1:1 짝 대결 게임(카드 장기·컬러 링크): 짝 짓기·시간·대신 두기·AI·채점을 같은 방식으로
 //   sec(m) = 지금 단계의 제한 시간(초), bot = AI 한 수, why = 승부 이유 문구
 const PAIR = {
   janggi: { E: JG, timer: "jgTimer", sec: (m) => (JG.needArrange(m).length ? (m.phase === "arrange" ? JG_ARRANGE_FIRST : JG_ARRANGE) : (m.turnSec || DEFAULT_TURN)), bot: (x, sd) => JG.botAction(x, sd, "normal") },
   colorlink: { E: CL, timer: "clTimer", sec: (m) => (m.phase === "proof" ? CL.PROOF_SEC : (m.turnSec || DEFAULT_TURN)), bot: (x, sd) => CL.botAction(x, sd, "normal") },
   // 수식 신호등: 시간은 수식 정하기 2분 · 추측 한 차례 90초(정해진 값). 수업 대결의 AI는 '쉬움'(5차례쯤에 맞힘)
-  equation: { E: EQ, timer: "eqTimer", sec: (m) => (m.phase === "write" ? EQ.WRITE_SEC : EQ.GUESS_SEC), bot: (x, sd) => EQ.botAction(x, sd, "easy") }
+  equation: { E: EQ, timer: "eqTimer", sec: (m) => (m.phase === "write" ? EQ.WRITE_SEC : EQ.GUESS_SEC), bot: (x, sd) => EQ.botAction(x, sd, "easy") },
+  // 다빈치 코드: 한 단계(가져오기·맞히기·자리 고르기)마다 선생님이 정한 시간
+  davinci: { E: NC, timer: "ncTimer", sec: (m) => m.turnSec || DEFAULT_TURN, bot: (x, sd) => NC.botAction(x, sd, "normal") },
+  // 숫자 타일 대결: 한 차례 2분(정해진 값). 시간이 지나면 내려놓던 타일은 돌아가고 1개 가져오기
+  tiles: { E: TD, timer: "tdTimer", sec: () => TD.TURN_SEC, bot: (x, sd) => TD.botAction(x, sd, "normal") }
 };
 const isPair = (g) => !!PAIR[g];
-const pairOfMatch = (m) => (m && m.v === "cl" ? PAIR.colorlink : m && m.v === "eq" ? PAIR.equation : PAIR.janggi);
+const PAIR_V = { cl: "colorlink", eq: "equation", nc: "davinci", td: "tiles" };
+const pairOfMatch = (m) => PAIR[(m && PAIR_V[m.v]) || "janggi"];
 // 카드 장기: 짝이 없는 학생의 상대(AI). AI의 수는 선생님 화면이 대신 둠
 const JG_AI = "🤖 AI";
 const JG_ARRANGE_FIRST = 60, JG_ARRANGE = 40;   // 카드 순서 정하는 시간(처음 / 다시 정할 때)
@@ -475,7 +484,9 @@ const GUIDE_IMG = {
   code: ["guide-main", "guide-book", "guide-point", "guide-think", "guide-thumb"],
   janggi: ["guide-main", "guide-book", "guide-point", "guide-think", "guide-three", "guide-bow"],
   colorlink: ["guide-main", "guide-book", "guide-point", "guide-think", "guide-three", "guide-bow"],
-  equation: ["guide-main", "guide-book", "guide-point", "guide-think", "guide-three", "guide-bow"]
+  equation: ["guide-main", "guide-book", "guide-point", "guide-think", "guide-three", "guide-bow"],
+  davinci: ["guide-main", "guide-book", "guide-point", "guide-think", "guide-three", "guide-bow"],
+  tiles: ["guide-main", "guide-book", "guide-point", "guide-think", "guide-three", "guide-bow"]
 };
 const FENCE_DEMO = (() => { const L = PUZZLES[0], P = L.puzzles[0]; return { w: L.w, h: L.h, c: P.c, ans: decodeAnswer(P.a) }; })();
 const WG_DEMO = (() => {
@@ -516,7 +527,7 @@ function wallShow(m, opt = {}) {
   exWall.render(m, opt.me || null, { active: !!opt.active, showRegions: !!opt.regions });
   if (opt.sel !== undefined) { exWall.me = m.turn; exWall.sel = opt.sel; exWall.dest = opt.dest !== undefined ? opt.dest : null; exWall.draw(); }
 }
-function noBoard() { $("exEq").style.display = "none"; $("exColor").style.display = "none"; $("exJanggi").style.display = "none"; $("exCode").style.display = "none"; $("exFlags").style.display = "none"; $("exSpot").style.display = "none"; $("exSym").style.display = "none"; $("exFence").style.display = "none"; $("exWall").style.display = "none"; $("exCube").innerHTML = ""; $("exCube").style.display = "none"; }
+function noBoard() { $("exTile").style.display = "none"; $("exEq").style.display = "none"; $("exColor").style.display = "none"; $("exJanggi").style.display = "none"; $("exCode").style.display = "none"; $("exFlags").style.display = "none"; $("exSpot").style.display = "none"; $("exSym").style.display = "none"; $("exFence").style.display = "none"; $("exWall").style.display = "none"; $("exCube").innerHTML = ""; $("exCube").style.display = "none"; }
 const SYM_DEMO = SYM.levels[2].puzzles[0];
 let exSymBoard = null;
 function symShow(answer) {
@@ -550,6 +561,18 @@ function eqShow(html) {
 }
 const EQ_DEMO_ANS = "12+3*4=24";
 const EQ_DEMO = ["7+230=237", "13+2*4=21", "12+3*4=24"].map((g) => [g, EQ.signal(g, EQ_DEMO_ANS)]);
+// 다빈치 코드·숫자 타일 대결 설명용 예시
+function tileShow(html) {
+  noBoard();
+  const el = $("exTile"); el.style.display = ""; el.innerHTML = html;
+  return "";
+}
+const NC_DEMO = {
+  opp: [{ t: 2, open: false }, { t: 9, open: true }, { t: 15, open: false }, { t: 22, open: false }],
+  mine: [{ t: 1, open: false }, { t: 24, open: false }, { t: 12, open: false }, { t: 19, open: false }],
+  mid: [{ t: 4, open: true }, { t: 7, open: false }, { t: 11, open: true }, { t: 16, open: false }],
+  open: [{ t: 0, open: true }, { t: 6, open: false }, { t: 13, open: false }, { t: 21, open: false }]
+};
 // 컬러 링크 설명용 예시
 function clShow(html) {
   noBoard();
@@ -674,6 +697,34 @@ const EXPLAIN = {
       show: () => eqShow(EQ.keypadHTML(EQ_DEMO.slice(0, 2), { ready: false })) },
     { title: "시간과 점수", text: "수식 정하기는 2분, 추측은 한 차례 90초예요. 시간이 지나면 수식은 아무거나 정해지고, 추측은 그 차례를 건너뛰어요.\n10차례까지 못 맞히면 마지막 추측의 초록이 많은 사람이 이겨요.",
       show: (r) => { noBoard(); const W = roomWg(r); return pill(`정하기 ${EQ.WRITE_SEC / 60}분`) + pill(`추측 ${EQ.GUESS_SEC}초`) + pill(`최대 ${EQ.MAX_TURNS}차례`) + pill(`승리 ${W.win}점`, "g") + pill(`무승부 ${W.draw}점`, "y") + pill(`패배 ${W.lose}점`, "p"); } }
+  ],
+  davinci: [
+    { title: "🔢 다빈치 코드란?", text: "검정·하양 숫자 타일(0~11)을 내 앞에 숨겨 세워 두고, 상대 타일의 숫자를 추리해서 맞히는 대결이에요.\n상대의 숨은 타일을 먼저 모두 열면 승리!",
+      show: () => tileShow(NC.rowHTML(NC_DEMO.opp, {}) + NC.rowHTML(NC_DEMO.mine, { mine: true })) + pill("2명 대결", "y") + pill("각자 4장으로 시작") },
+    { title: "📏 타일 놓는 순서", text: "타일은 언제나 왼쪽이 작은 숫자, 오른쪽이 큰 숫자예요. 숫자가 같으면 검정이 왼쪽!\n그래서 열린 타일 사이에 있는 숨은 타일은 그 사이 숫자예요. 이게 추리의 열쇠예요.",
+      show: () => tileShow(NC.rowHTML(NC_DEMO.mid, {})) + pill("왼쪽 작은 수 → 오른쪽 큰 수", "y") + pill("같은 수면 검정이 왼쪽", "g") },
+    { title: "⭐ 별 타일", text: "별 타일(★)은 숫자가 없어서 내가 원하는 자리에 놓을 수 있어요(처음 받았을 때도, 가져왔을 때도).\n상대 별 타일을 맞히려면 숫자 대신 ★을 골라요.",
+      show: () => tileShow(NC.tileHTML(24) + NC.tileHTML(25)) + pill("★ = 자리를 내가 정함", "y") },
+    { title: "🎯 내 차례", text: "① 더미에서 검정이나 하양 타일을 하나 가져와요.\n② 상대의 숨은 타일 하나를 누르고 숫자를 골라요.\n맞으면 그 타일이 열리고, 한 번 더 맞히거나 멈출 수 있어요. 멈추면 가져온 타일은 숨긴 채로 내 줄에 들어가요.",
+      show: () => tileShow(NC.poolHTML({ pool: [0, 1, 2, 3, 4, 5] }, true) + NC.padHTML()) + pill("① 가져오기", "y") + pill("② 숫자 맞히기", "g") },
+    { title: "❌ 틀리면", text: "틀리면 가져온 타일을 모두가 보게 열어서 내 줄에 놓아요(더미가 비었으면 내 숨은 타일 하나를 직접 열어요).\n내 타일이 모두 열리면 져요. 그러니 자신 있을 때만 한 번 더!",
+      show: () => tileShow(NC.rowHTML(NC_DEMO.open, { mine: true })) + pill("틀리면 내 타일 공개", "p") },
+    { title: "시간과 점수", text: "가져오기·맞히기·자리 고르기마다 제한 시간이 있어요. 시간이 지나면 아무렇게나 골라져요.\n선생님이 라운드를 끝내면 상대 타일을 더 많이 연 사람이 이겨요.",
+      show: (r) => { noBoard(); const W = roomWg(r); return pill(`한 단계 ${(r && r.turnSec) || DEFAULT_TURN}초`) + pill(`승리 ${W.win}점`, "g") + pill(`무승부 ${W.draw}점`, "y") + pill(`패배 ${W.lose}점`, "p"); } }
+  ],
+  tiles: [
+    { title: "🌈 숫자 타일 대결이란?", text: "4가지 색(♥빨강 ◆파랑 ●주황 ▲검정) 1~13 숫자 타일과 만능 타일(★)로 묶음을 만들어 바닥에 내려놓는 대결이에요.\n각자 14장으로 시작하고, 받침대를 먼저 비우면 승리!",
+      show: () => tileShow(`<div class="td-rack demo">${[0, 14, 28, 45, 5, 6, 7, 104].map((t) => TD.tileHTML(t)).join("")}</div>`) + pill("2명 대결", "y") + pill("각자 14장") },
+    { title: "🧩 묶음 만들기", text: "묶음은 두 가지예요.\n그룹: 같은 숫자 · 서로 다른 색 3~4개. 연속: 같은 색 · 이어지는 숫자 3개 이상(13 다음은 1이 아니에요).\n만능 타일(★)은 어떤 타일 대신으로도 쓸 수 있어요.",
+      show: () => tileShow([[6, 19, 32], [2, 3, 4, 5], [9, 104, 11]].map((x) => `<div class="td-set good">${x.map((t) => TD.tileHTML(t)).join("")}</div>`).join("")) + pill("그룹: 같은 숫자 다른 색", "y") + pill("연속: 같은 색 이어진 숫자", "g") },
+    { title: "3️⃣0️⃣ 처음 내려놓기", text: "처음 내려놓을 때는 내 타일로만 만든 묶음의 숫자 합이 30 이상이어야 해요.\n예) 10·11·12(합 33)는 OK, 1·2·3(합 6)은 아직 안 돼요.",
+      show: () => tileShow(`<div class="td-set good">${[9, 10, 11].map((t) => TD.tileHTML(t)).join("")}</div><div class="td-set bad">${[13, 14, 15].map((t) => TD.tileHTML(t)).join("")}</div>`) + pill("처음엔 합 30 이상", "y") + pill("내 타일로만", "p") },
+    { title: "🔀 바닥 고쳐 쓰기", text: "한 번 내려놓은 뒤로는 바닥에 있는 묶음을 나누고 붙이며 고쳐 쓸 수 있어요.\n단, 바닥에 있던 타일은 받침대로 가져올 수 없고, 차례가 끝날 때 바닥의 모든 묶음이 맞아야 해요.",
+      show: () => tileShow(`<div class="td-set good">${[2, 3, 4, 5].map((t) => TD.tileHTML(t)).join("")}</div><div class="td-set good">${[6, 7, 8].map((t) => TD.tileHTML(t)).join("")}</div>`) + pill("묶음 나누기·붙이기 OK", "g") + pill("바닥 → 받침대 X", "p") },
+    { title: "✋ 내 차례", text: "타일을 눌러 고른 뒤 묶음이나 「새 묶음」을 누르면 옮겨져요(끌어서 놓아도 돼요).\n다 됐으면 [✅ 차례 끝내기]! 낼 게 없으면 [🎁 타일 가져오기]로 1개를 가져가요.",
+      show: () => { noBoard(); return pill("누르고 → 놓을 곳 누르기", "y") + pill("✅ 차례 끝내기", "g") + pill("🎁 타일 가져오기"); } },
+    { title: "시간과 점수", text: `한 차례는 ${TD.TURN_SEC / 60}분이에요. 시간이 지나면 내려놓던 타일은 받침대로 돌아가고 타일 1개를 가져와요.\n선생님이 라운드를 끝내면 남은 타일 숫자의 합이 작은 사람이 이겨요(만능은 30).`,
+      show: (r) => { noBoard(); const W = roomWg(r); return pill(`한 차례 ${TD.TURN_SEC / 60}분`) + pill(`승리 ${W.win}점`, "g") + pill(`무승부 ${W.draw}점`, "y") + pill(`패배 ${W.lose}점`, "p"); } }
   ],
   colorlink: [
     { title: "🔗 컬러 링크란?", text: "둘이 번갈아 판에 색깔 말을 놓는 대결이에요. 14가지 색 말이 2개씩 있고 둘이 함께 써요.\n판 위의 같은 색 두 말은 언제나 길로 이어질 수 있어야 해요.",
@@ -1113,6 +1164,8 @@ function renderStudent() {
     $("jgArea").classList.toggle("hidden", r.game !== "janggi");
     $("clArea").classList.toggle("hidden", r.game !== "colorlink");
     $("eqArea").classList.toggle("hidden", r.game !== "equation");
+    $("ncArea").classList.toggle("hidden", r.game !== "davinci");
+    $("tdArea").classList.toggle("hidden", r.game !== "tiles");
     $("cubeArea").classList.toggle("hidden", r.game !== "cube");
     $("symArea").classList.toggle("hidden", r.game !== "sym");
     $("spotArea").classList.toggle("hidden", r.game !== "spot");
@@ -1122,6 +1175,8 @@ function renderStudent() {
     else if (r.game === "janggi") renderStudentJanggi(r, me, res);
     else if (r.game === "colorlink") renderStudentColorlink(r, me, res);
     else if (r.game === "equation") renderStudentEquation(r, me, res);
+    else if (r.game === "davinci") renderStudentDavinci(r, me, res);
+    else if (r.game === "tiles") renderStudentTiles(r, me, res);
     else if (r.game === "cube") renderStudentCube(r, me, res);
     else if (r.game === "spot") renderStudentSpot(r, me, res);
     else if (r.game === "flags") renderStudentFlags(r, me, res);
@@ -1171,7 +1226,7 @@ function renderStudent() {
 }
 
 // 선생님이 끈 게임은 연습 버튼·게임 방법 버튼을 숨기고, 열려 있던 연습 창도 닫음
-const PRAC = [["practiceBtn", "practice", ["fence"]], ["wgPracBtn", "wgPractice", ["wallgo", "wallgo2"]], ["jgPracBtn", "jgPractice", ["janggi"]], ["clPracBtn", "clPractice", ["colorlink"]], ["eqPracBtn", "eqPractice", ["equation"]], ["cubePracBtn", "cubePractice", ["cube"]], ["symPracBtn", "symPractice", ["sym"]], ["codePracBtn", "codePractice", ["code"]]];
+const PRAC = [["practiceBtn", "practice", ["fence"]], ["wgPracBtn", "wgPractice", ["wallgo", "wallgo2"]], ["jgPracBtn", "jgPractice", ["janggi"]], ["clPracBtn", "clPractice", ["colorlink"]], ["eqPracBtn", "eqPractice", ["equation"]], ["ncPracBtn", "ncPractice", ["davinci"]], ["tdPracBtn", "tdPractice", ["tiles"]], ["cubePracBtn", "cubePractice", ["cube"]], ["symPracBtn", "symPractice", ["sym"]], ["codePracBtn", "codePractice", ["code"]]];
 let gameOnKey = null;
 function applyGameOn(r) {
   const key = JSON.stringify((r && r.off) || []);
@@ -1181,7 +1236,7 @@ function applyGameOn(r) {
     const on = games.some((g) => gameOn(r, g));
     $(btn).classList.toggle("hidden", !on);
     if (!on && !$(ov).classList.contains("hidden")) {
-      if (ov === "wgPractice") closeWgPractice(); else if (ov === "jgPractice") closeJgPractice(); else if (ov === "clPractice") closeClPractice(); else if (ov === "eqPractice") closeEqPractice(); else $(ov).classList.add("hidden");
+      if (ov === "wgPractice") closeWgPractice(); else if (ov === "jgPractice") closeJgPractice(); else if (ov === "clPractice") closeClPractice(); else if (ov === "eqPractice") closeEqPractice(); else if (ov === "ncPractice") closeNcPractice(); else if (ov === "tdPractice") closeTdPractice(); else $(ov).classList.add("hidden");
       toast("선생님이 이 게임을 껐어요.");
     }
   }
@@ -1674,6 +1729,322 @@ function renderStudentEquation(r, me, res) {
   }
   status.textContent = eqStatusText(m, side, ES, oppName);
   if (EQ.actorsOf(m).includes(side)) status.classList.add("my");
+}
+
+// ----- 1:1 짝 대결 학생 화면 공통: 상단 VS · 상태 문구 -----
+function pairVsHTML(E, m, side, me) {
+  return E.SIDES.map((sd) => {
+    const nm = m[sd], bot = m.bot === sd;
+    const p = sd === side ? me : bot ? null : (ST.players.find((x) => x.id === nm) || (fetchPeer(nm), { name: nm }));
+    const turn = m.phase !== "done" && E.actorsOf(m).includes(sd) ? " turn" : "";
+    return `<span class="vs-one${turn}"><span class="vs-av">${p ? avHTML(p) : "🤖"}</span><span class="wg-tag side-${sd}">${sd === side ? "나 " : ""}${esc(nm)}</span></span>`;
+  }).join(`<b class="vs-x">VS</b>`);
+}
+// pre = 화면 id 앞글자(nc·td), draw(m, side, oppName), stText(m, side, oppName)
+function renderPairStudent(game, pre, r, me, res, draw, stText) {
+  ST.round = r.round;
+  const E = PAIR[game].E, mt = me.mt && me.mt.round === r.round ? me.mt : null;
+  const status = $(pre + "Status"), vs = $(pre + "Vs");
+  status.className = "wg-status";
+  $(pre + "Play").classList.toggle("hidden", !(mt && mt.id && ST.match));
+  if (!mt) {
+    vs.textContent = `${GAMES[game].icon} ${GAMES[game].name}`;
+    status.textContent = "이번 대결은 이미 시작됐어요. 다음 게임에 함께해요!";
+    $(pre + "Timer").textContent = "";
+    return;
+  }
+  const m = ST.match;
+  if (!m || !m.st) { status.textContent = "대결 준비 중…"; return; }
+  const side = mt.side, oppName = m[E.other(side)] || "상대";
+  vs.innerHTML = pairVsHTML(E, m, side, me);
+  draw(m, side, oppName);
+  if (m.phase === "done") {
+    const t = res ? resultText(res) : null, o = E.outcomeOf(m, side);
+    status.innerHTML = t ? `${esc(t.big)} <small>${t.sm}</small>` : `경기 끝! ${o === "win" ? "이겼어요" : o === "lose" ? "졌어요" : "비겼어요"} · 점수 계산 중…`;
+    status.classList.add(o === "lose" ? "bad" : "ok");
+    $(pre + "Timer").textContent = "";
+    if (res) celebrate(res);
+    return;
+  }
+  status.textContent = stText(m, side, oppName);
+  if (E.actorsOf(m).includes(side)) status.classList.add("my");
+}
+// 학생 대결: 이 단계(step)일 때만 저장
+function pairStAct(fn) {
+  const m = ST.match;
+  if (!m) return;
+  const exp = m.step || 0;
+  wgAct(ST.matchRef, (x) => ((x.step || 0) === exp ? fn(x) : null)).then((r) => { const msg = wgFailMsg(r); if (msg) toast(msg); });
+}
+
+// ----- 다빈치 코드 (학생 대결 · 혼자 연습 함께 씀) -----
+// S = { pick: 고른 상대 타일 칸, key: 단계 }
+const ncNewS = () => ({ pick: -1, key: null });
+function ncEvText(s, me, oppName) {
+  const e = s.ev;
+  if (!e) return "";
+  const who = e.p === me ? "내가" : `${oppName}이(가)`, num = (g) => (g === "S" ? "★" : g);
+  if (e.k === "draw") return `${who} ${NC.CNAME[e.c]} 타일을 가져왔어요.`;
+  if (e.k === "hit") return `🎯 ${who} ${num(e.g)}을(를) 맞혔어요!`;
+  if (e.k === "miss") return `❌ ${who} ${num(e.g)}(이)라고 했지만 틀렸어요.${e.placed != null ? " 가져온 타일이 열렸어요." : ""}`;
+  if (e.k === "stop") return `✋ ${who} 멈췄어요.`;
+  if (e.k === "reveal") return `🔓 ${who} 타일 하나를 열었어요.`;
+  if (e.k === "place") return e.open ? `🔓 ${who} 별 타일을 열어서 놓았어요.` : `⭐ ${who} 별 타일을 숨겨서 놓았어요.`;
+  if (e.k === "setup") return `⭐ ${who} 별 타일 자리를 골랐어요.`;
+  return "";
+}
+// ids: opp(상대 줄), mid(더미·숫자판·버튼), mine(내 줄)
+function ncDraw(ids, m, me, S, canAct, oppName) {
+  const s = NC.stOf(m), os = NC.other(me), done = m.phase === "done";
+  const act = canAct && !done && NC.actorsOf(m).includes(me), myTurn = act && s.turn === me;
+  if (S.key !== (m.step || 0)) { S.key = m.step || 0; S.pick = -1; }
+  const guessing = myTurn && s.step === "guess";
+  const oppHid = NC.hiddenCount(s.rows[os]);
+  $(ids.opp).innerHTML = `<div class="jg-label">${esc(oppName)}의 타일 <small>(숨은 타일 ${oppHid}장)</small></div>`
+    + `<div class="nc-line" data-row="opp">${NC.rowHTML(s.rows[os], { mine: done, can: guessing ? (i, x) => !x.open : null, pick: guessing ? S.pick : -1 })}`
+    + (s.turn === os && s.pending != null ? `<div class="nc-pend"><small>가져온 타일</small>${NC.tileHTML(s.pending, { hide: true })}</div>` : "") + `</div>`;
+  let mid = "";
+  const ev = ncEvText(s, me, oppName);
+  if (done) mid = "";
+  else if (s.step === "setup") mid = s.stash[me].length && act
+    ? `<p class="jg-note">⭐ 별 타일은 숫자가 없어요. 내 줄에서 놓고 싶은 자리(＋)를 눌러요.</p>`
+    : `<p class="jg-note">${esc(oppName)}이(가) 별 타일 자리를 고르는 중…</p>`;
+  else if (s.step === "draw") mid = NC.poolHTML(s, myTurn) + (myTurn ? `<p class="jg-note">더미에서 검정이나 하양 타일을 하나 가져와요.</p>` : "");
+  else if (guessing) mid = S.pick < 0 ? `<p class="jg-note">👆 ${esc(oppName)}의 숨은 타일 하나를 눌러요.</p>` : `<p class="jg-note">이 타일의 숫자는? (${NC.CNAME[NC.colr(s.rows[os][S.pick].t)]})</p>${NC.padHTML()}`;
+  else if (myTurn && s.step === "more") mid = `<p class="jg-note">맞혔어요! 한 번 더 맞히거나, 멈추고 가져온 타일을 숨겨서 놓아요.</p><div class="nc-btns"><button class="btn primary" data-nact="more" type="button">🎯 한 번 더 맞히기</button><button class="btn sun" data-nact="stop" type="button">✋ 멈추기</button></div>`;
+  else if (myTurn && s.step === "reveal") mid = `<p class="jg-note">틀렸어요. 더미가 비어서 내 숨은 타일 하나를 직접 열어야 해요. 내 타일을 눌러요.</p>`;
+  else if (myTurn && s.step === "slot") mid = `<p class="jg-note">⭐ 별 타일을 ${s.starOpen ? "열어서" : "숨겨서"} 놓을 자리(＋)를 눌러요.</p>`;
+  else mid = `<p class="jg-note">${esc(oppName)}의 차례예요. 더미 ${s.pool.length}장</p>`;
+  $(ids.mid).innerHTML = (ev ? `<p class="nc-ev">${esc(ev)}</p>` : "") + mid;
+  const slots = act && ((s.step === "setup" && s.stash[me].length) || (myTurn && s.step === "slot"));
+  const hold = s.step === "setup" && s.stash[me].length ? s.stash[me][0] : s.turn === me && s.pending != null ? s.pending : null;
+  $(ids.mine).innerHTML = `<div class="jg-label">내 타일 <small>(🔒 = 상대에게 숨은 타일 ${NC.hiddenCount(s.rows[me])}장)</small></div>`
+    + `<div class="nc-line" data-row="mine">${NC.rowHTML(s.rows[me], { mine: true, slots, can: myTurn && s.step === "reveal" ? (i, x) => !x.open : null })}`
+    + (hold != null ? `<div class="nc-pend mine"><small>${s.step === "setup" ? "놓을 별 타일" : "가져온 타일"}</small>${NC.tileHTML(hold)}</div>` : "") + `</div>`;
+}
+function ncStatusText(m, me, S, oppName) {
+  const s = NC.stOf(m);
+  if (s.step === "setup") return s.stash[me].length ? "⭐ 별 타일을 받았어요! 놓을 자리를 골라요." : "상대가 별 타일 자리를 고르는 중이에요.";
+  if (s.turn !== me) return `${oppName}의 차례예요. 내 타일을 맞히는지 지켜봐요.`;
+  return { draw: "내 차례! 더미에서 타일을 하나 가져와요.", guess: "상대의 숨은 타일 숫자를 맞혀요.", more: "맞혔어요! 더 맞힐까요, 멈출까요?", reveal: "내 숨은 타일 하나를 열어요.", slot: "별 타일을 놓을 자리를 골라요." }[s.step] || "";
+}
+function ncTap(e, m, me, S, act, redraw) {
+  if (!m || m.phase === "done") return;
+  const s = NC.stOf(m);
+  const heap = e.target.closest("[data-nh]");
+  if (heap) { const c = Number(heap.dataset.nh); return act((x) => NC.apply(x, me, "draw", c)); }
+  const b = e.target.closest("[data-nact]");
+  if (b) { const k = b.dataset.nact; return act((x) => NC.apply(x, me, k)); }
+  const slot = e.target.closest("[data-ns]");
+  if (slot) { const pos = Number(slot.dataset.ns); return act((x) => NC.apply(x, me, s.step === "setup" ? "setup" : "slot", pos)); }
+  const g = e.target.closest("[data-ng]");
+  if (g && S.pick >= 0) { const v = g.dataset.ng === "S" ? "S" : Number(g.dataset.ng), i = S.pick; S.pick = -1; return act((x) => NC.apply(x, me, "guess", { i, g: v })); }
+  const t = e.target.closest("[data-ni]"), row = t && t.closest("[data-row]");
+  if (!t || !row) return;
+  const i = Number(t.dataset.ni);
+  if (row.dataset.row === "opp" && s.step === "guess" && s.turn === me && !s.rows[NC.other(me)][i].open) { S.pick = S.pick === i ? -1 : i; return redraw(); }
+  if (row.dataset.row === "mine" && s.step === "reveal" && s.turn === me && !s.rows[me][i].open) return act((x) => NC.apply(x, me, "reveal", i));
+}
+const NS = ncNewS();
+$("ncArea").addEventListener("click", (e) => {
+  const side = ST.me && ST.me.mt && ST.me.mt.side;
+  if (side) ncTap(e, ST.match, side, NS, pairStAct, () => renderStudent());
+});
+function renderStudentDavinci(r, me, res) {
+  renderPairStudent("davinci", "nc", r, me, res,
+    (m, side, opp) => ncDraw({ opp: "ncOpp", mid: "ncMid", mine: "ncMine" }, m, side, NS, m.phase !== "done", opp),
+    (m, side, opp) => ncStatusText(m, side, NS, opp));
+}
+
+// ----- 숫자 타일 대결 (학생 대결 · 혼자 연습 함께 씀) -----
+// 내 차례에 옮기는 것은 이 기기에만 두었다가 [차례 끝내기] 때 한 번에 저장
+// S = { key: 단계, work: {board, hand}, undo: [], sel: Set, order: 받침대 순서, arm: 가져오기 한 번 더 누르기 }
+const tdNewS = () => ({ key: null, work: null, undo: [], sel: new Set(), order: [], arm: false, bad: [], drag: null, pend: false });
+const clone = (o) => JSON.parse(JSON.stringify(o));
+function tdView(m, me, S, canAct) {
+  const s = TD.stOf(m);
+  if (S.key !== (m.step || 0)) { S.key = m.step || 0; S.work = { board: clone(s.board), hand: [...s.hands[me]] }; S.undo = []; S.sel.clear(); S.arm = false; S.bad = []; }
+  const active = canAct && m.phase === "play" && s.turn === me;
+  const hand = active ? S.work.hand : s.hands[me], board = active ? S.work.board : s.board;
+  const orig = new Set(s.hands[me]), placed = new Set(active ? board.flat().filter((id) => orig.has(id)) : []);
+  const movable = (id) => active && (S.work.hand.includes(id) || placed.has(id) || s.melded[me]);
+  S.order = S.order.filter((id) => hand.includes(id)).concat(hand.filter((id) => !S.order.includes(id)));
+  return { s, active, hand, board, placed, movable };
+}
+function tdDraw(ids, m, me, S, canAct, oppName) {
+  if (S.drag) { S.pend = true; return; }
+  const v = tdView(m, me, S, canAct), { s, active } = v, os = TD.other(me), done = m.phase === "done";
+  const oppLast = new Set(s.lastBy === os ? s.last : []), myLast = new Set(s.lastBy === me && !active ? s.last : []);
+  const meld = active && !s.melded[me] ? TD.meldSum(s, me, S.work) : null;
+  $(ids.info).innerHTML = `<span class="td-chip">${esc(oppName)} <b>${s.hands[os].length}장</b>${s.melded[os] ? "" : " · 아직 안 내려놓음"}</span>`
+    + `<span class="td-chip">🎁 더미 <b>${s.pool.length}장</b></span>`
+    + (meld !== null ? `<span class="td-chip ${meld >= 30 ? "ok" : "warn"}">처음 내려놓기 합 <b>${meld}</b> / 30</span>` : "")
+    + (s.ev && s.lastBy === os && !done ? `<span class="td-chip">${s.ev.endsWith("draw") ? `${esc(oppName)}: 타일 1개 가져감${s.ev.startsWith("time") ? "(시간 끝)" : ""}` : s.ev.endsWith("pass") ? `${esc(oppName)}: 넘김` : `${esc(oppName)}: ${s.last.length}개 내려놓음`}</span>` : "");
+  const set = (x, i) => {
+    const info = TD.setInfo(x), ord = info.ok ? info.order : x;
+    const cls = !active ? "" : info.ok ? "good" : "bad";
+    return `<div class="td-set ${cls}${S.bad.includes(i) ? " shake" : ""}" data-set="${i}">${ord.map((id) => TD.tileHTML(id, [S.sel.has(id) ? "sel" : "", v.placed.has(id) ? "mine" : "", oppLast.has(id) || myLast.has(id) ? "last" : "", active && !v.movable(id) ? "lock" : ""].join(" "))).join("")}</div>`;
+  };
+  $(ids.field).innerHTML = v.board.map(set).join("") + (active ? `<div class="td-newset" data-new="1">＋ 새 묶음</div>` : "")
+    + (!v.board.length && !active ? `<p class="jg-note">아직 바닥에 묶음이 없어요.</p>` : "")
+    + (done ? `<div class="td-end"><div class="jg-label">${esc(oppName)}의 남은 타일 (합 ${TD.handSum(s.hands[os])})</div><div class="td-rack ro">${TD.sortTiles(s.hands[os]).map((id) => TD.tileHTML(id)).join("") || "없음"}</div></div>` : "");
+  const changed = active && (S.work.hand.length !== s.hands[me].length || S.undo.length);
+  $(ids.dock).innerHTML = `<div class="td-rack" data-rack="1">${S.order.map((id) => TD.tileHTML(id, S.sel.has(id) ? "sel" : "")).join("") || `<span class="jg-note">받침대가 비었어요!</span>`}</div>`
+    + `<div class="td-acts"><span class="td-sum">내 타일 ${v.hand.length}장${done ? ` · 합 ${TD.handSum(v.hand)}` : ""}</span>`
+    + `<button class="btn ghost small" data-tact="sortn" type="button">🔢 숫자순</button><button class="btn ghost small" data-tact="sortc" type="button">🎨 색깔순</button>`
+    + (active ? `<button class="btn ghost small" data-tact="undo" type="button" ${S.undo.length ? "" : "disabled"}>↩ 되돌리기</button><button class="btn ghost small" data-tact="reset" type="button" ${changed ? "" : "disabled"}>⟲ 처음으로</button>`
+      + `<button class="btn sun" data-tact="draw" type="button">${S.arm ? "한 번 더 누르면 " : ""}${s.pool.length ? "🎁 타일 가져오기" : "⏭ 넘기기"}</button><button class="btn primary" data-tact="end" type="button">✅ 차례 끝내기</button>` : "")
+    + `</div>`;
+}
+function tdStatusText(m, me, S, oppName) {
+  const s = TD.stOf(m);
+  if (s.turn !== me) return `${oppName}이(가) 생각하는 중이에요. 그동안 내 받침대를 정리해 봐요.`;
+  if (!s.melded[me]) return "내 차례! 처음 내려놓을 때는 내 타일로만 만든 묶음의 합이 30 이상이어야 해요. 낼 게 없으면 🎁 타일 가져오기.";
+  return "내 차례! 타일을 눌러 고르고 놓을 묶음을 눌러요(끌어도 돼요). 다 되면 ✅ 차례 끝내기.";
+}
+// 옮기기: tg = 묶음 번호 · "new" · "rack"
+function tdMove(ctx, ids, tg, beforeId) {
+  const { m, me, S } = ctx, v = tdView(m, me, S, true);
+  if (!v.active) return;
+  const w = S.work, s = v.s, orig = new Set(s.hands[me]);
+  ids = ids.filter((id) => w.hand.includes(id) || v.movable(id));
+  if (!ids.length) { if (!s.melded[me]) toast("처음 내려놓기 전에는 바닥 타일을 옮길 수 없어요."); return; }
+  if (tg === "rack") {
+    const back = ids.filter((id) => orig.has(id));
+    if (back.length < ids.length) toast("바닥에 있던 타일은 받침대로 가져올 수 없어요.");
+    ids = back; if (!ids.length) return;
+  }
+  S.undo.push(clone(w)); if (S.undo.length > 60) S.undo.shift();
+  const target = typeof tg === "number" ? w.board[tg] : null;
+  w.board.forEach((x) => { for (let i = x.length - 1; i >= 0; i--) if (ids.includes(x[i])) x.splice(i, 1); });
+  w.hand = w.hand.filter((id) => !ids.includes(id));
+  if (target) target.push(...ids);
+  else if (tg === "new") w.board.push([...ids]);
+  else if (tg === "rack") { w.hand.push(...ids); tdRackPlace(S, ids, beforeId); }
+  w.board = w.board.filter((x) => x.length);
+  S.sel.clear(); S.arm = false; S.bad = [];
+  ctx.redraw();
+}
+function tdRackPlace(S, ids, beforeId) {
+  S.order = S.order.filter((id) => !ids.includes(id));
+  const k = beforeId != null ? S.order.indexOf(beforeId) : -1;
+  if (k >= 0) S.order.splice(k, 0, ...ids); else S.order.push(...ids);
+}
+function tdAction(ctx, k) {
+  const { m, me, S } = ctx;
+  if (!m) return;
+  const s = TD.stOf(m), active = m.phase === "play" && s.turn === me;
+  if (k === "sortn" || k === "sortc") { S.order = TD.sortTiles(S.order, k === "sortc" ? "c" : "n"); return ctx.redraw(); }
+  if (!active || ctx.busy()) return;
+  if (k === "undo" && S.undo.length) { S.work = S.undo.pop(); S.sel.clear(); S.bad = []; return ctx.redraw(); }
+  if (k === "reset") { S.undo.push(clone(S.work)); S.work = { board: clone(s.board), hand: [...s.hands[me]] }; S.sel.clear(); S.bad = []; return ctx.redraw(); }
+  if (k === "draw") {
+    const changed = S.work.hand.length !== s.hands[me].length || S.undo.length;
+    if (changed && !S.arm) { S.arm = true; toast("내려놓은 타일은 받침대로 돌아가요. 한 번 더 누르면 가져와요."); return ctx.redraw(); }
+    S.arm = false;
+    return ctx.act((x) => TD.drawTile(x, me));
+  }
+  if (k === "end") {
+    const c = TD.checkTurn(s, me, S.work);
+    if (!c.ok) { S.bad = c.bad || []; toast(c.msg); return ctx.redraw(); }
+    const w = clone(S.work);
+    return ctx.act((x) => TD.commitWork(x, me, w));
+  }
+}
+// 누르기·끌기. getCtx() = { m, me, S, act, redraw, busy } 또는 null
+function tdBind(rootId, getCtx) {
+  const root = $(rootId);
+  let d = null, ghost = null, hot = null;
+  const clearHot = () => { if (hot) { hot.classList.remove("hot"); hot = null; } };
+  root.addEventListener("pointerdown", (e) => {
+    const t = e.target.closest(".td-tile");
+    const ctx = getCtx();
+    if (!t || !ctx || e.button > 0 || t.closest(".ro") || t.closest(".td-end")) return;
+    const id = Number(t.dataset.id), from = t.closest("[data-rack]") ? "rack" : t.closest(".td-set") ? "board" : null;
+    if (!from) return;
+    d = { id, from, x: e.clientX, y: e.clientY, moved: false, pid: e.pointerId, el: t };
+  });
+  window.addEventListener("pointermove", (e) => {
+    if (!d || e.pointerId !== d.pid) return;
+    const ctx = getCtx();
+    if (!ctx) { d = null; return; }
+    if (!d.moved) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+      const v = tdView(ctx.m, ctx.me, ctx.S, true);
+      const can = (v.active && !ctx.busy() && (d.from === "rack" || v.movable(d.id))) || d.from === "rack";
+      if (!can) { d = null; return; }
+      d.moved = true; ctx.S.drag = true;
+      d.ids = v.active && ctx.S.sel.has(d.id) && ctx.S.sel.size > 1 ? [...ctx.S.sel] : [d.id];
+      ghost = document.createElement("div"); ghost.className = "td-ghost";
+      ghost.innerHTML = d.ids.slice(0, 4).map((id) => TD.tileHTML(id)).join("") + (d.ids.length > 1 ? `<span class="n">${d.ids.length}</span>` : "");
+      document.body.appendChild(ghost);
+      d.ids.forEach((id) => root.querySelectorAll(`.td-tile[data-id="${id}"]`).forEach((x) => x.classList.add("dim")));
+    }
+    ghost.style.transform = `translate(${e.clientX - 20}px,${e.clientY - 70}px)`;
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const h = el && root.contains(el) && (el.closest(".td-set") || el.closest(".td-newset") || el.closest("[data-rack]"));
+    if (h !== hot) { clearHot(); hot = h || null; if (hot) hot.classList.add("hot"); }
+    e.preventDefault();
+  }, { passive: false });
+  const end = (e, cancel) => {
+    if (!d || e.pointerId !== d.pid) return;
+    const dd = d; d = null; clearHot();
+    if (ghost) { ghost.remove(); ghost = null; }
+    const ctx = getCtx();
+    if (!ctx) return;
+    ctx.S.drag = null;
+    if (!dd.moved) {
+      if (cancel) return ctx.S.pend && ((ctx.S.pend = false), ctx.redraw());
+      const v = tdView(ctx.m, ctx.me, ctx.S, true);
+      if (!v.active || ctx.busy()) return;
+      if (dd.from === "board" && !v.movable(dd.id)) { if (!v.s.melded[ctx.me]) toast("처음 내려놓기 전에는 바닥 타일을 옮길 수 없어요."); return; }
+      if (ctx.S.sel.has(dd.id)) ctx.S.sel.delete(dd.id); else ctx.S.sel.add(dd.id);
+      return ctx.redraw();
+    }
+    ctx.S.pend = false;
+    if (cancel) return ctx.redraw();
+    const el = document.elementFromPoint(e.clientX, e.clientY);
+    const inRoot = el && root.contains(el);
+    const setEl = inRoot && el.closest(".td-set"), ns = inRoot && el.closest(".td-newset"), rk = inRoot && el.closest("[data-rack]");
+    const v = tdView(ctx.m, ctx.me, ctx.S, true);
+    // 받침대 안에서 자리 바꾸기(내 차례가 아니어도 됨)
+    if (rk && dd.ids.every((id) => v.hand.includes(id))) {
+      const tile = el.closest(".td-tile"), before = tile && !dd.ids.includes(Number(tile.dataset.id)) ? Number(tile.dataset.id) : null;
+      tdRackPlace(ctx.S, dd.ids, before);
+      return ctx.redraw();
+    }
+    if (!v.active || ctx.busy()) return ctx.redraw();
+    if (setEl) tdMove(ctx, dd.ids, Number(setEl.dataset.set));
+    else if (ns) tdMove(ctx, dd.ids, "new");
+    else if (rk) { const tile = el.closest(".td-tile"); tdMove(ctx, dd.ids, "rack", tile ? Number(tile.dataset.id) : null); }
+    else { ctx.redraw(); toast("놓을 곳(묶음 · 새 묶음 · 받침대) 위에서 손을 떼요."); }
+  };
+  window.addEventListener("pointerup", (e) => end(e, false));
+  window.addEventListener("pointercancel", (e) => end(e, true));
+  root.addEventListener("click", (e) => {
+    const ctx = getCtx();
+    if (!ctx) return;
+    const a = e.target.closest("[data-tact]");
+    if (a) return tdAction(ctx, a.dataset.tact);
+    if (e.target.closest(".td-tile")) return;
+    const S = ctx.S;
+    if (!S.sel.size || ctx.busy()) return;
+    const setEl = e.target.closest(".td-set");
+    if (setEl) return tdMove(ctx, [...S.sel], Number(setEl.dataset.set));
+    if (e.target.closest(".td-newset")) return tdMove(ctx, [...S.sel], "new");
+    if (e.target.closest("[data-rack]")) return tdMove(ctx, [...S.sel], "rack");
+    if (e.target.closest(".td-field")) { S.sel.clear(); ctx.redraw(); }
+  });
+}
+const TS = tdNewS();
+tdBind("tdArea", () => {
+  const side = ST.me && ST.me.mt && ST.me.mt.side, m = ST.match;
+  return side && m && m.v === "td" && m.phase !== "done" ? { m, me: side, S: TS, act: pairStAct, redraw: () => renderStudent(), busy: () => false } : null;
+});
+function renderStudentTiles(r, me, res) {
+  renderPairStudent("tiles", "td", r, me, res,
+    (m, side, opp) => tdDraw({ info: "tdInfo", field: "tdField", dock: "tdDock" }, m, side, TS, m.phase !== "done", opp),
+    (m, side, opp) => tdStatusText(m, side, TS, opp));
 }
 
 // ----- 대칭 퍼즐 (학생) -----
@@ -2200,6 +2571,8 @@ function studentTick() {
       const exp = m.step || 0;
       const msg = r.game === "janggi" ? (JG.needArrange(m).includes(mt.side) ? "⏰ 시간이 지나서 카드 순서를 아무렇게나 정했어요." : "⏰ 시간이 지나서 아무 곳에나 두었어요.")
         : r.game === "equation" ? (m.phase === "write" ? "⏰ 시간이 지나서 수식을 아무거나 정했어요." : "⏰ 시간이 지나서 이번 차례 추측을 못 냈어요.")
+        : r.game === "davinci" ? "⏰ 시간이 지나서 아무렇게나 골랐어요."
+        : r.game === "tiles" ? "⏰ 시간이 지나서 내려놓던 타일은 돌아가고, 타일 1개를 가져왔어요."
         : m.phase === "proof" ? "⏰ 증명 시간이 끝났어요." : "⏰ 시간이 지나서 아무 곳에나 놓았어요.";
       wgAct(ST.matchRef, (x) => ((x.step || 0) === exp ? E.randomAction(x, mine ? mt.side : undefined) : null))
         .then((res) => { if (res.ok && mine) toast(msg); else if (res.err) toast(wgFailMsg(res)); });
@@ -2348,7 +2721,7 @@ function prLoad(lv) {
   }).join("");
 }
 function openPractice() { $("practice").classList.remove("hidden"); prLoad(PR.lv); }
-function closePractice() { $("practice").classList.add("hidden"); closeWgPractice(); closeJgPractice(); closeClPractice(); closeEqPractice(); const cp = document.getElementById("cubePractice"); if (cp) cp.classList.add("hidden"); const sp = document.getElementById("symPractice"); if (sp) sp.classList.add("hidden"); $("codePractice").classList.add("hidden"); }
+function closePractice() { $("practice").classList.add("hidden"); closeWgPractice(); closeJgPractice(); closeClPractice(); closeEqPractice(); closeNcPractice(); closeTdPractice(); const cp = document.getElementById("cubePractice"); if (cp) cp.classList.add("hidden"); const sp = document.getElementById("symPractice"); if (sp) sp.classList.add("hidden"); $("codePractice").classList.add("hidden"); }
 $("practiceBtn").addEventListener("click", openPractice);
 $("prClose").addEventListener("click", closePractice);
 $("prLevels").addEventListener("click", (e) => { const b = e.target.closest("[data-prlv]"); if (b) prLoad(Number(b.dataset.prlv)); });
@@ -2602,6 +2975,113 @@ function closeEqPractice() { clearTimeout(EP.timer); EP.busy = false; $("eqPract
 $("epNew").addEventListener("click", epNew);
 $("epClose").addEventListener("click", closeEqPractice);
 $("eqPracBtn").addEventListener("click", () => { $("eqPractice").classList.remove("hidden"); epNew(); });
+
+// =====================================================================
+// 다빈치 코드 AI와 연습 (점수 없음, 내 기기에서만)
+// =====================================================================
+const NP = { m: null, level: "normal", me: "a", busy: false, timer: null, S: ncNewS() };
+function npNew() {
+  clearTimeout(NP.timer); NP.busy = false;
+  NP.me = Math.random() < 0.5 ? "a" : "b";
+  NP.m = { ...NC.newMatch({}), a: "나", b: "AI" };
+  NP.S = ncNewS();
+  $("npLevels").innerHTML = WP_LEVELS.map(([k, n]) => `<button class="pr-lv ${k === NP.level ? "active" : ""}" data-nplv="${k}">AI ${n}</button>`).join("");
+  $("npFace").src = "img/porong-wave.jpg";
+  npRender(); npBot();
+}
+function npAct(fn) {
+  if (!NP.m || NP.busy) return;
+  const d = fn(NP.m);
+  if (!d) return toast("그렇게는 할 수 없어요.");
+  NP.m = { ...NP.m, ...d };
+  npRender(); npBot();
+}
+function npBot() {
+  const m = NP.m, ai = NC.other(NP.me);
+  if (!m || m.phase === "done" || !NC.actorsOf(m).includes(ai)) return;
+  if (NC.actorsOf(m).includes(NP.me)) return;   // 둘 다 별 자리를 고를 때는 내가 먼저
+  NP.busy = true; npRender();
+  NP.timer = setTimeout(() => {
+    const d = NC.botAction(NP.m, ai, NP.level);
+    if (d) NP.m = { ...NP.m, ...d };
+    NP.busy = false; npRender(); npBot();
+  }, 900);
+}
+function npRender() {
+  const m = NP.m, el = $("npMsg");
+  ncDraw({ opp: "npOpp", mid: "npMid", mine: "npMine" }, m, NP.me, NP.S, !NP.busy && m.phase !== "done", "AI");
+  if (m.phase === "done") {
+    const o = NC.outcomeOf(m, NP.me), why = NC.WHY_TEXT[m.why] || "";
+    el.textContent = `${o === "win" ? "🏆 이겼어!" : o === "draw" ? "🤝 비겼어!" : "😢 AI가 이겼어."} ${why}. [새 판 시작]으로 다시 해 봐!`;
+    $("npFace").src = `img/porong-${o === "win" ? "trophy" : o === "draw" ? "cheer" : "cheerup"}.jpg`;
+    if (o === "win") confetti();
+    return;
+  }
+  const s = NC.stOf(m);
+  el.textContent = (NP.busy ? "AI가 생각하는 중… " : "") + `(나는 ${s.first === NP.me ? "선공" : "후공"}) ` + ncStatusText(m, NP.me, NP.S, "AI");
+}
+$("ncPractice").addEventListener("click", (e) => {
+  const lv = e.target.closest("[data-nplv]");
+  if (lv) { NP.level = lv.dataset.nplv; return npNew(); }
+  if (NP.busy) return;
+  ncTap(e, NP.m, NP.me, NP.S, npAct, npRender);
+});
+function closeNcPractice() { clearTimeout(NP.timer); NP.busy = false; $("ncPractice").classList.add("hidden"); }
+$("npNew").addEventListener("click", npNew);
+$("npClose").addEventListener("click", closeNcPractice);
+$("ncPracBtn").addEventListener("click", () => { $("ncPractice").classList.remove("hidden"); npNew(); });
+
+// =====================================================================
+// 숫자 타일 대결 AI와 연습 (점수 없음, 내 기기에서만)
+// =====================================================================
+const TP = { m: null, level: "normal", me: "a", busy: false, timer: null, S: tdNewS() };
+function tpNew() {
+  clearTimeout(TP.timer); TP.busy = false;
+  TP.me = "a";
+  TP.m = { ...TD.newMatch({}), a: "나", b: "AI" };
+  TP.S = tdNewS();
+  $("tpLevels").innerHTML = WP_LEVELS.slice(0, 2).map(([k, n]) => `<button class="pr-lv ${k === TP.level ? "active" : ""}" data-tplv="${k}">AI ${n}</button>`).join("");
+  $("tpFace").src = "img/porong-wave.jpg";
+  tpRender(); tpBot();
+}
+function tpAct(fn) {
+  if (!TP.m || TP.busy) return;
+  const d = fn(TP.m);
+  if (!d) return toast("그렇게는 할 수 없어요.");
+  TP.m = { ...TP.m, ...d };
+  tpRender(); tpBot();
+}
+function tpBot() {
+  const m = TP.m;
+  if (!m || m.phase === "done" || !TD.actorsOf(m).includes("b")) return;
+  TP.busy = true; tpRender();
+  TP.timer = setTimeout(() => {
+    const d = TD.botAction(TP.m, "b", TP.level);
+    if (d) TP.m = { ...TP.m, ...d };
+    TP.busy = false; tpRender(); tpBot();
+  }, 1200);
+}
+function tpRender() {
+  const m = TP.m, el = $("tpMsg");
+  tdDraw({ info: "tpInfo", field: "tpField", dock: "tpDock" }, m, "a", TP.S, !TP.busy && m.phase !== "done", "AI");
+  if (m.phase === "done") {
+    const o = TD.outcomeOf(m, "a"), why = TD.WHY_TEXT[m.why] || "";
+    el.textContent = `${o === "win" ? "🏆 이겼어!" : o === "draw" ? "🤝 비겼어!" : "😢 AI가 이겼어."} ${why}. [새 판 시작]으로 다시 해 봐!`;
+    $("tpFace").src = `img/porong-${o === "win" ? "trophy" : o === "draw" ? "cheer" : "cheerup"}.jpg`;
+    if (o === "win") confetti();
+    return;
+  }
+  el.textContent = TP.busy ? "AI가 생각하는 중… 그동안 받침대를 정리해 봐!" : tdStatusText(m, "a", TP.S, "AI");
+}
+tdBind("tdPractice", () => (TP.m && TP.m.phase !== "done" && !$("tdPractice").classList.contains("hidden") ? { m: TP.m, me: "a", S: TP.S, act: tpAct, redraw: tpRender, busy: () => TP.busy } : null));
+$("tdPractice").addEventListener("click", (e) => {
+  const lv = e.target.closest("[data-tplv]");
+  if (lv) { TP.level = lv.dataset.tplv; tpNew(); }
+});
+function closeTdPractice() { clearTimeout(TP.timer); TP.busy = false; $("tdPractice").classList.add("hidden"); }
+$("tpNew").addEventListener("click", tpNew);
+$("tpClose").addEventListener("click", closeTdPractice);
+$("tdPracBtn").addEventListener("click", () => { $("tdPractice").classList.remove("hidden"); tpNew(); });
 
 // =====================================================================
 // 대칭 퍼즐 혼자 연습하기 (점수 없음)
@@ -2970,7 +3450,9 @@ function renderTeacher() {
   $("wgPanel").querySelector(".wg-only").classList.toggle("hidden", !isWG(game));
   $("wgPanel").querySelector(".cl-only").classList.toggle("hidden", game !== "colorlink");
   $("wgPanel").querySelector(".eq-only").classList.toggle("hidden", game !== "equation");
-  $("wgPanel").querySelector(".turn-row").classList.toggle("hidden", game === "equation");
+  $("wgPanel").querySelector(".turn-row").classList.toggle("hidden", game === "equation" || game === "tiles");
+  $("wgPanel").querySelector(".nc-only").classList.toggle("hidden", game !== "davinci");
+  $("wgPanel").querySelector(".td-only").classList.toggle("hidden", game !== "tiles");
   $("clSizeBtns").innerHTML = [7, 9].map((z) => `<button class="tc-btn ${clSize() === z ? "active" : ""}" data-clsz="${z}">${z}×${z}${z === 9 ? " · 고정 말 X·Y" : ""}</button>`).join("");
   $("wgPanel").querySelector(".jg-only").classList.toggle("hidden", game !== "janggi");
   $("cubePanel").classList.toggle("hidden", game !== "cube");
@@ -3201,13 +3683,15 @@ function renderMatches() {
 function renderJgMatches(r) {
   const ms_ = roundMatches().sort((a, b) => Number(a.id.split("-")[1]) - Number(b.id.split("-")[1]));
   const E = PAIR[r.game].E;
-  $("tMatchInfo").textContent = `${r.round}라운드 · ${GAMES[r.game].name} · ${r.game === "equation" ? `수식 정하기 ${EQ.WRITE_SEC / 60}분 · 추측 한 차례 ${EQ.GUESS_SEC}초` : `한 ${r.game === "colorlink" ? "차례" : "수"} ${r.turnSec || DEFAULT_TURN}초`}${r.status === "ended" ? " · 끝" : ""}`;
+  $("tMatchInfo").textContent = `${r.round}라운드 · ${GAMES[r.game].name} · ${r.game === "equation" ? `수식 정하기 ${EQ.WRITE_SEC / 60}분 · 추측 한 차례 ${EQ.GUESS_SEC}초` : r.game === "tiles" ? `한 차례 ${TD.TURN_SEC / 60}분` : `한 ${r.game === "colorlink" ? "차례" : r.game === "davinci" ? "단계" : "수"} ${r.turnSec || DEFAULT_TURN}초`}${r.status === "ended" ? " · 끝" : ""}`;
   $("tMatches").innerHTML = ms_.map((m, i) => {
     let st, cls = "";
     if (m.phase === "done") {
       st = m.winner ? `끝 · 🏆 <b>${esc(m[m.winner])}</b> 승 (${E.WHY_TEXT[m.why] || ""})` : `끝 · 🤝 무승부 (${E.WHY_TEXT[m.why] || ""})`;
       cls = "done";
     } else if (r.game === "equation") st = m.phase === "write" ? `✍️ ${EQ.actorsOf(m).map((sd) => esc(m[sd])).join(", ")} 수식 정하는 중${m.rematch ? ` (재경기 ${m.rematch})` : ""}` : `${m.turnNo}차례 · ${EQ.actorsOf(m).length ? EQ.actorsOf(m).map((sd) => esc(m[sd])).join(", ") + " 추측 중" : "신호 여는 중"}`;
+    else if (r.game === "davinci") { const s = NC.stOf(m), op = (sd) => s.rows[NC.other(sd)].filter((x) => x.open).length; st = s.step === "setup" ? "⭐ 별 타일 자리 고르는 중" : `${esc(m[s.turn] || "")} 차례 · 연 타일 ${op("a")} : ${op("b")} · 더미 ${s.pool.length}장`; }
+    else if (r.game === "tiles") { const s = TD.stOf(m); st = `${esc(m[s.turn] || "")} 차례 · 남은 타일 ${s.hands.a.length} : ${s.hands.b.length} · 더미 ${s.pool.length}장`; }
     else if (r.game === "colorlink") st = m.phase === "proof" ? `🚫 ${esc(m[m.declarer])} 불가능 선언 → ${esc(m[m.prover])} 증명 중` : `${(m.turnNo || 0) + 1}번째 차례 · ${esc(m[m.turn] || "")} 놓는 중`;
     else if (JG.needArrange(m).length) st = `🃏 ${JG.needArrange(m).map((sd) => esc(m[sd])).join(", ")} 카드 순서 정하는 중`;
     else st = `경기 중 · ${(m.moveNo || 0) + 1}수째 · ${esc(m[m.turn] || "")} 차례`;
@@ -3817,6 +4301,10 @@ document.querySelectorAll("[data-how]").forEach((b) => b.addEventListener("click
 $("endBtn").addEventListener("click", async () => {
   const msg = T.room && isWG(T.room.game)
     ? "지금 라운드를 끝낼까요?\n아직 끝나지 않은 대결은 지금까지 만든 땅 넓이로 승부를 정해요."
+    : T.room && T.room.game === "tiles"
+      ? "지금 라운드를 끝낼까요?\n아직 끝나지 않은 대결은 남은 타일 합이 작은 학생이 이겨요."
+    : T.room && T.room.game === "davinci"
+      ? "지금 라운드를 끝낼까요?\n아직 끝나지 않은 대결은 상대 타일을 더 많이 연 학생이 이겨요."
     : T.room && isPair(T.room.game)
       ? "지금 라운드를 끝낼까요?\n아직 끝나지 않은 대결은 무승부로 해요."
     : T.room && T.room.game === "cube"
