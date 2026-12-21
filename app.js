@@ -6,24 +6,24 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.93";
-import { PRACTICE } from "./practice.js?v=v1.93";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.93";
-import * as WG from "./wallgo.js?v=v1.93";
-import * as JG from "./janggi.js?v=v1.93";
-import * as CL from "./colorlink.js?v=v1.93";
-import * as EQ from "./equation.js?v=v1.93";
-import * as NC from "./numcode.js?v=v1.93";
-import * as TD from "./tiles.js?v=v1.93";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.93";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.93";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.93";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.93";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.93";
-import { CODE_POOL } from "./code_pool.js?v=v1.93";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.93";
+import { PUZZLES } from "./puzzles.js?v=v1.94";
+import { PRACTICE } from "./practice.js?v=v1.94";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.94";
+import * as WG from "./wallgo.js?v=v1.94";
+import * as JG from "./janggi.js?v=v1.94";
+import * as CL from "./colorlink.js?v=v1.94";
+import * as EQ from "./equation.js?v=v1.94";
+import * as NC from "./numcode.js?v=v1.94";
+import * as TD from "./tiles.js?v=v1.94";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.94";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.94";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.94";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.94";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.94";
+import { CODE_POOL } from "./code_pool.js?v=v1.94";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.94";
 
-const VERSION = "v1.93";
+const VERSION = "v1.94";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -45,7 +45,7 @@ const GAMES = {
   equation: { name: "수식 신호등", icon: "🚦", desc: "9칸 비밀 수식을 정하고, 초록·노랑·빨강 신호로 상대 수식을 먼저 맞히기 · 2명 대결", team: false },
   colorlink: { name: "컬러 링크", icon: "🔗", desc: "같은 색 말끼리 6칸 이상 길로 이을 수 있게 번갈아 말 놓기, 불가능하면 선언·증명 · 2명 대결", team: false },
   davinci: { name: "다빈치 코드", icon: "🔢", desc: "검정·하양 숫자 타일을 숨겨 두고, 상대 타일의 숫자를 추리해서 먼저 모두 맞히기 · 2명 대결", team: false },
-  tiles: { name: "숫자 타일 대결", icon: "🌈", desc: "알록달록 숫자 타일로 같은 숫자·이어지는 숫자 묶음을 만들어 받침대를 먼저 비우기 · 2명 대결", team: false },
+  tiles: { name: "루미큐브", icon: "🌈", desc: "알록달록 숫자 타일로 같은 숫자·이어지는 숫자 묶음을 만들어 받침대를 먼저 비우기 · 2명 대결", team: false },
   janggi: { name: "카드 장기", icon: "🐾", desc: "카드 5장의 순서를 몰래 정하고 그 순서대로 말을 움직여 상대 큰 말 잡기 · 2명 대결", team: false },
   sym: { name: "대칭 퍼즐", icon: "🦋", desc: "조각을 옮기고 돌려서 선대칭 모양 만들기 · 개인전", team: false },
   cube: { name: "큐브 세기", icon: "🧊", desc: "쌓인 큐브가 모두 몇 개인지 빨리 세기 · 개인전 · 한 판 5문제", team: false },
@@ -216,7 +216,7 @@ const PAIR = {
   equation: { E: EQ, timer: "eqTimer", sec: (m) => (m.phase === "write" ? EQ.WRITE_SEC : EQ.GUESS_SEC), bot: (x, sd) => EQ.botAction(x, sd, "easy") },
   // 다빈치 코드: 한 단계(가져오기·맞히기·자리 고르기)마다 선생님이 정한 시간
   davinci: { E: NC, timer: "ncTimer", sec: (m) => m.turnSec || DEFAULT_TURN, bot: (x, sd) => NC.botAction(x, sd, "normal") },
-  // 숫자 타일 대결: 한 차례 2분(정해진 값). 시간이 지나면 내려놓던 타일은 돌아가고 1개 가져오기
+  // 루미큐브: 한 차례 2분(정해진 값). 시간이 지나면 내려놓던 타일은 돌아가고 1개 가져오기
   tiles: { E: TD, timer: "tdTimer", sec: () => TD.TURN_SEC, bot: (x, sd) => TD.botAction(x, sd, "normal") }
 };
 const isPair = (g) => !!PAIR[g];
@@ -561,7 +561,7 @@ function eqShow(html) {
 }
 const EQ_DEMO_ANS = "12+3*4=24";
 const EQ_DEMO = ["7+230=237", "13+2*4=21", "12+3*4=24"].map((g) => [g, EQ.signal(g, EQ_DEMO_ANS)]);
-// 다빈치 코드·숫자 타일 대결 설명용 예시
+// 다빈치 코드·루미큐브 설명용 예시
 function tileShow(html) {
   noBoard();
   const el = $("exTile"); el.style.display = ""; el.innerHTML = html;
@@ -713,7 +713,7 @@ const EXPLAIN = {
       show: (r) => { noBoard(); const W = roomWg(r); return pill(`한 단계 ${(r && r.turnSec) || DEFAULT_TURN}초`) + pill(`승리 ${W.win}점`, "g") + pill(`무승부 ${W.draw}점`, "y") + pill(`패배 ${W.lose}점`, "p"); } }
   ],
   tiles: [
-    { title: "🌈 숫자 타일 대결이란?", text: "4가지 색(♥빨강 ◆파랑 ●주황 ▲검정) 1~13 숫자 타일과 만능 타일(★)로 묶음을 만들어 바닥에 내려놓는 대결이에요.\n각자 14장으로 시작하고, 받침대를 먼저 비우면 승리!",
+    { title: "🌈 루미큐브란?", text: "4가지 색(♥빨강 ◆파랑 ●주황 ▲검정) 1~13 숫자 타일과 만능 타일(★)로 묶음을 만들어 바닥에 내려놓는 대결이에요.\n각자 14장으로 시작하고, 받침대를 먼저 비우면 승리!",
       show: () => tileShow(`<div class="td-rack demo">${[0, 14, 28, 45, 5, 6, 7, 104].map((t) => TD.tileHTML(t)).join("")}</div>`) + pill("2명 대결", "y") + pill("각자 14장") },
     { title: "🧩 묶음 만들기", text: "묶음은 두 가지예요.\n그룹: 같은 숫자 · 서로 다른 색 3~4개. 연속: 같은 색 · 이어지는 숫자 3개 이상(13 다음은 1이 아니에요).\n만능 타일(★)은 어떤 타일 대신으로도 쓸 수 있어요.",
       show: () => tileShow([[6, 19, 32], [2, 3, 4, 5], [9, 104, 11]].map((x) => `<div class="td-set good">${x.map((t) => TD.tileHTML(t)).join("")}</div>`).join("")) + pill("그룹: 같은 숫자 다른 색", "y") + pill("연속: 같은 색 이어진 숫자", "g") },
@@ -1858,7 +1858,7 @@ function renderStudentDavinci(r, me, res) {
     (m, side, opp) => ncStatusText(m, side, NS, opp));
 }
 
-// ----- 숫자 타일 대결 (학생 대결 · 혼자 연습 함께 씀) -----
+// ----- 루미큐브 (학생 대결 · 혼자 연습 함께 씀) -----
 // 내 차례에 옮기는 것은 이 기기에만 두었다가 [차례 끝내기] 때 한 번에 저장
 // S = { key: 단계, work: {board, hand}, undo: [], sel: Set, order: 받침대 순서, arm: 가져오기 한 번 더 누르기 }
 const tdNewS = () => ({ key: null, work: null, undo: [], sel: new Set(), order: [], arm: false, bad: [], drag: null, pend: false });
@@ -3147,7 +3147,7 @@ $("npClose").addEventListener("click", closeNcPractice);
 $("ncPracBtn").addEventListener("click", () => { $("ncPractice").classList.remove("hidden"); npNew(); });
 
 // =====================================================================
-// 숫자 타일 대결 AI와 연습 (점수 없음, 내 기기에서만)
+// 루미큐브 AI와 연습 (점수 없음, 내 기기에서만)
 // =====================================================================
 const TP = { m: null, level: "normal", me: "a", busy: false, timer: null, S: tdNewS() };
 function tpNew() {
@@ -3554,11 +3554,11 @@ function renderTeacher() {
   if (!playing && !ons.includes(T.game)) { T.game = ons[0]; return renderTeacher(); }
   $("gameOnBtns").innerHTML = Object.entries(GAMES).map(([id, g]) => {
     const on = gameOn(r, id), lock = playing && r.game === id;
-    return `<button class="tc-btn game-on ${on ? "active" : ""}" data-gon="${id}" ${lock ? "disabled title=\"지금 하는 게임은 끌 수 없어요\"" : ""}>${on ? "✅" : "⬜"} ${g.icon} ${g.name}</button>`;
+    return `<button class="tc-btn game-on ${on ? "active" : ""}" data-gon="${id}" ${lock ? "disabled title=\"지금 하는 게임은 끌 수 없어요\"" : ""}>${on ? "✅" : "⬜"} ${g.name}</button>`;
   }).join("");
   $("gameOnNote").textContent = `켠 게임 ${ons.length}개 · 끈 게임은 학생 연습과 게임 방법에서도 사라져요`;
   $("gameTabs").innerHTML = Object.entries(GAMES).filter(([id]) => ons.includes(id) || (playing && r.game === id)).map(([id, g]) =>
-    `<button class="game-tab ${id === game ? "active" : ""}" data-game="${id}" ${playing ? "disabled" : ""}><span>${g.icon}</span>${g.name}</button>`).join("");
+    `<button class="game-tab ${id === game ? "active" : ""}" data-game="${id}" ${playing ? "disabled" : ""}>${g.name}</button>`).join("");
   $("gameDesc").textContent = GAMES[game].desc;
   $("fencePanel").classList.toggle("hidden", game !== "fence");
   $("wgPanel").classList.toggle("hidden", !isDuel(game));

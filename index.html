@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>😇</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.93">
+<link rel="stylesheet" href="style.css?v=v1.94">
 </head>
 <body>
 
@@ -130,7 +130,7 @@
         <button class="btn sun big-ish" id="clPracBtn">🔗 컬러 링크 AI와 연습</button>
         <button class="btn sun big-ish" id="eqPracBtn">🚦 수식 신호등 AI와 연습</button>
         <button class="btn sun big-ish" id="ncPracBtn">🔢 다빈치 코드 AI와 연습</button>
-        <button class="btn sun big-ish" id="tdPracBtn">🌈 숫자 타일 대결 AI와 연습</button>
+        <button class="btn sun big-ish" id="tdPracBtn">🌈 루미큐브 AI와 연습</button>
         <button class="btn sun big-ish" id="cubePracBtn">🧊 큐브 세기 연습</button>
         <button class="btn sun big-ish" id="symPracBtn">🦋 대칭 퍼즐 연습</button>
         <button class="btn sun big-ish" id="codePracBtn">🔐 비밀 코드 연습</button>
@@ -161,7 +161,7 @@
             <button class="btn ghost how-btn" data-how="colorlink">🔗 컬러 링크 방법</button>
             <button class="btn ghost how-btn" data-how="equation">🚦 수식 신호등 방법</button>
             <button class="btn ghost how-btn" data-how="davinci">🔢 다빈치 코드 방법</button>
-            <button class="btn ghost how-btn" data-how="tiles">🌈 숫자 타일 대결 방법</button>
+            <button class="btn ghost how-btn" data-how="tiles">🌈 루미큐브 방법</button>
             <button class="btn ghost how-btn" data-how="cube">🧊 큐브 세기 방법</button>
             <button class="btn ghost how-btn" data-how="sym">🦋 대칭 퍼즐 방법</button>
             <button class="btn ghost how-btn" data-how="spot">🔍 달라진 그림 찾기 방법</button>
@@ -529,11 +529,11 @@
   </div>
 </div>
 
-<!-- ===== 숫자 타일 대결 AI와 연습 ===== -->
+<!-- ===== 루미큐브 AI와 연습 ===== -->
 <div id="tdPractice" class="overlay hidden">
   <div class="practice-card">
     <div class="pr-head">
-      <h2>🌈 숫자 타일 대결 AI와 연습</h2>
+      <h2>🌈 루미큐브 AI와 연습</h2>
       <button class="btn ghost small" id="tpClose">닫기 ✕</button>
     </div>
     <div class="pr-levels" id="tpLevels"></div>
@@ -875,13 +875,13 @@
     <label class="check"><input id="ptsMult" type="checkbox"> 단계 배율 쓰기
       <small>연습 ×0.6 · 쉬운 단계 ×0.8 · 보통 ×1 · 어려운 단계 ×1.2 · 가장 어려운 단계 ×1.5 (만국기는 설정에 따라 ×0.6 ~ ×1.5)</small></label>
     <p class="hint" id="ptsPreview"></p>
-    <h4>🧱 대결 게임 (벽바둑 1 · 2 · 카드 장기 · 컬러 링크 · 수식 신호등 · 다빈치 코드 · 숫자 타일 대결)</h4>
+    <h4>🧱 대결 게임 (벽바둑 1 · 2 · 카드 장기 · 컬러 링크 · 수식 신호등 · 다빈치 코드 · 루미큐브)</h4>
     <div class="wg-pts">
       <label>1등(승리) <input id="wgWin" type="number" min="0" max="100"></label>
       <label>중간·무승부 <input id="wgDraw" type="number" min="0" max="100"></label>
       <label>꼴찌(패배) <input id="wgLose" type="number" min="0" max="100"></label>
     </div>
-    <p class="hint">3~4명 조에서는 1등이 승리 점수, 꼴찌가 패배(참여) 점수, 그 사이 등수가 중간 점수를 받아요. 모두 같은 땅이면 무승부예요. 카드 장기·컬러 링크·수식 신호등·다빈치 코드·숫자 타일 대결은 승리·무승부·패배 점수를 받아요.</p>
+    <p class="hint">3~4명 조에서는 1등이 승리 점수, 꼴찌가 패배(참여) 점수, 그 사이 등수가 중간 점수를 받아요. 모두 같은 땅이면 무승부예요. 카드 장기·컬러 링크·수식 신호등·다빈치 코드·루미큐브은 승리·무승부·패배 점수를 받아요.</p>
     <div class="modal-btns">
       <button class="btn ghost" id="ptsDefault">기본값으로</button>
       <button class="btn ghost" id="ptsCancel">취소</button>
@@ -920,6 +920,6 @@
 <div id="toast" class="toast"></div>
 <div id="updBar" class="upd-bar hidden"><span id="updText"></span><button class="btn primary small" id="updBtn">지금 새로고침</button></div>
 
-<script type="module" src="app.js?v=v1.93"></script>
+<script type="module" src="app.js?v=v1.94"></script>
 </body>
 </html>
