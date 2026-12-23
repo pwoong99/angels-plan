@@ -1,29 +1,30 @@
 // 엔젤스 플랜 — 우리 반 두뇌 게임 대회 (GitHub Pages + Firebase angels-plan 프로젝트)
-// 게임: 울타리치기(개인 시간 경쟁) · 벽바둑 1(2~4명 조 대결) · 큐브 세기(개인 시간 경쟁, 한 판 5문제)
+// 게임: 울타리치기(개인 시간 경쟁) · 벽바둑 1(2~4명 조 대결) · 큐브 세기(개인 시간 경쟁, 한 판 1~10문제)
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getFirestore, doc, collection, getDoc, getDocs, getDocFromServer, setDoc, updateDoc, deleteDoc,
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction, query, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.95";
-import { PRACTICE } from "./practice.js?v=v1.95";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.95";
-import * as WG from "./wallgo.js?v=v1.95";
-import * as JG from "./janggi.js?v=v1.95";
-import * as CL from "./colorlink.js?v=v1.95";
-import * as EQ from "./equation.js?v=v1.95";
-import * as NC from "./numcode.js?v=v1.95";
-import * as TD from "./tiles.js?v=v1.95";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.95";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.95";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.95";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.95";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.95";
-import { CODE_POOL } from "./code_pool.js?v=v1.95";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.95";
+import { PUZZLES } from "./puzzles.js?v=v1.96";
+import { PRACTICE } from "./practice.js?v=v1.96";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.96";
+import * as WG from "./wallgo.js?v=v1.96";
+import * as JG from "./janggi.js?v=v1.96";
+import * as CL from "./colorlink.js?v=v1.96";
+import * as EQ from "./equation.js?v=v1.96";
+import * as NC from "./numcode.js?v=v1.96";
+import * as TD from "./tiles.js?v=v1.96";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.96";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.96";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.96";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.96";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.96";
+import { CODE_POOL } from "./code_pool.js?v=v1.96";
+import { CODE_DIFF } from "./code_diff.js?v=v1.96";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.96";
 
-const VERSION = "v1.95";
+const VERSION = "v1.96";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -48,9 +49,9 @@ const GAMES = {
   tiles: { name: "루미큐브", icon: "🌈", desc: "알록달록 숫자 타일로 같은 숫자·이어지는 숫자 묶음을 만들어 받침대를 먼저 비우기 · 2명 대결", team: false },
   janggi: { name: "카드 장기", icon: "🐾", desc: "카드 5장의 순서를 몰래 정하고 그 순서대로 말을 움직여 상대 큰 말 잡기 · 2명 대결", team: false },
   sym: { name: "대칭 퍼즐", icon: "🦋", desc: "조각을 옮기고 돌려서 선대칭 모양 만들기 · 개인전", team: false },
-  cube: { name: "큐브 세기", icon: "🧊", desc: "쌓인 큐브가 모두 몇 개인지 빨리 세기 · 개인전 · 한 판 5문제", team: false },
-  flags: { name: "만국기", icon: "🚩", desc: "국기 10개를 1.5초씩 3번 보고 외운 뒤, 보기 20개 중 앞에서 본 국기 5개 고르기 · 개인전 · 모두 함께 시작 · 문제는 학생마다 다름 · 세트마다 맞힌 개수만큼 점수", team: false },
-  code: { name: "비밀 코드", icon: "🔐", desc: "단서를 보고 카드 중 비밀 코드 카드를 찾아내기 · 개인전 · 문제는 학생마다 다름 · 승부가 아니라 시간 안에 푼 문제 수만큼 점수", team: false },
+  cube: { name: "큐브 세기", icon: "🧊", desc: "쌓인 큐브가 모두 몇 개인지 빨리 세기 · 개인전 · 한 판 문제 수는 선생님이 정함(처음 5문제)", team: false },
+  flags: { name: "만국기", icon: "🚩", desc: "국기 10개를 1.5초씩 3번 보고 외운 뒤, 보기 20개 중 앞에서 본 국기 5개 고르기 · 개인전 · 모두 함께 시작 · 문제는 모두 같게/학생마다 다르게 고를 수 있음(난이도는 비슷하게) · 세트마다 맞힌 개수만큼 점수", team: false },
+  code: { name: "비밀 코드", icon: "🔐", desc: "단서를 보고 카드 중 비밀 코드 카드를 찾아내기 · 개인전 · 문제는 모두 같게/학생마다 다르게 고를 수 있음(난이도는 비슷하게) · 승부가 아니라 시간 안에 푼 문제 수만큼 점수", team: false },
   spot: { name: "달라진 그림 찾기", icon: "🔍", desc: "원래 그림을 외운 뒤, 사라지고 나온 바뀐 그림에서 바뀐 곳 찾기 · 개인전 · 찾은 만큼 점수", team: false }
 };
 // 만국기: 단계 = 비슷한 국기를 섞는 정도(1 적게 · 2 보통 · 3 많이), 세트 수·국기 하나 보는 시간·보여 주는 횟수는 선생님이 정함
@@ -70,7 +71,7 @@ const flagCfgOf = (r) => ({ ...DEFAULT_FLAGCFG, ...((r && r.flags) || {}) });
 const FS_CACHE = new Map();
 const flagSets = (r, pid) => {
   if (!r || !r.flags) return [];
-  const k = [r.round, r.flags.seed || "", r.flags.n, r.flags.trap, pid].join("|");
+  const k = [r.round, r.flags.seed || "", r.flags.n, r.flags.trap, r.flags.same ? "*" : pid, r.flags.bal ? 1 : 0].join("|");
   if (!FS_CACHE.has(k)) { if (FS_CACHE.size > 200) FS_CACHE.clear(); FS_CACHE.set(k, flagSetsFor(r.flags, pid)); }
   return FS_CACHE.get(k);
 };
@@ -124,17 +125,22 @@ const codeCfgOf = (r) => ({ ...DEFAULT_CODECFG, ...((r && r.scode) || {}) });
 const CD_CACHE = new Map();
 // 미리 만든 문제 모음(code_pool.js, 단계마다 500문제)에서 씨앗 + 학생 id로 늘 같은 문제를 겹치지 않게 고름
 // (pool이 없는 v1.4 첫 판은 그때그때 만드는 예전 방식)
-function poolPick(lv, key, n) {
+// bal(난이도 맞추기): 그 단계 문제 중 어려움이 가운데쯤(10단계 중 4~7번째)인 문제에서만 고름 → 학생끼리·문제끼리 비슷해짐
+function poolPick(lv, key, n, bal) {
   const list = CODE_POOL[lv] || [], rnd = codeRandom(key), got = [];
-  while (got.length < Math.min(n, list.length)) { const i = Math.floor(rnd() * list.length); if (!got.includes(i)) got.push(i); }
+  const tiers = CODE_DIFF[lv] || "";
+  let idx = list.map((_, i) => i);
+  if (bal && tiers.length === list.length) idx = idx.filter((i) => { const t = Number(tiers[i]); return t >= 3 && t <= 6; });
+  while (got.length < Math.min(n, idx.length)) { const i = idx[Math.floor(rnd() * idx.length)]; if (!got.includes(i)) got.push(i); }
   return got.map((i) => decodeCodeProblem(lv, list[i]));
 }
 function codeProblems(r, pid) {
   if (!r || !r.scode) return [];
   const C = r.scode, out = [];
   if (C.pool) {
-    const k = ["P", C.lv, C.seed, pid, C.n].join("|");
-    if (!CD_CACHE.has(k)) { if (CD_CACHE.size > 300) CD_CACHE.clear(); CD_CACHE.set(k, poolPick(C.lv - 1, `${C.seed}:${pid}`, C.n)); }
+    const who = C.same ? "*" : pid;   // same: 모두 같은 문제
+    const k = ["P", C.lv, C.seed, who, C.n, C.bal ? 1 : 0].join("|");
+    if (!CD_CACHE.has(k)) { if (CD_CACHE.size > 300) CD_CACHE.clear(); CD_CACHE.set(k, poolPick(C.lv - 1, `${C.seed}:${who}`, C.n, C.bal)); }
     return CD_CACHE.get(k);
   }
   for (let i = 0; i < C.n; i++) {
@@ -235,7 +241,7 @@ const symPz = (r) => { const q = r && r.sym; if (!q || q.lv === undefined) retur
 const symLabel = (lv) => { const i = symInfo(lv); return `${i.name} · 조각 ${i.k}개 · ${i.size}`; };
 const newWG = (game, n, extra) => (game === "wallgo2" ? WG.newMatch2(n, extra) : WG.newMatch(n, extra));
 // 큐브 세기: 한 판 문제 수와 단계별 기본 시간(5문제 전체)
-const CUBE_Q = 5;
+const CUBE_Q = 5;   // 한 판 문제 수 기본값(선생님이 1~10으로 바꿀 수 있음, 방 문서 cubeN)
 const DEFAULT_CTIMES = [40, 50, 60, 75, 90, 100, 120, 140, 160, 180];
 const cubeInfo = (lv) => { const L = CUBES[lv - 1] || CUBES[0]; return { name: L.name, size: `${L.w}×${L.h}`, max: L.max, tut: L.tut }; };
 const cubeLabel = (lv) => { const i = cubeInfo(lv); return `${i.name} · ${i.size} 바닥 · 최대 ${i.max}층`; };
@@ -778,10 +784,10 @@ const EXPLAIN = {
       show: (r) => { const P = roomPts(r); return spotShow([0, 1, 2, 3, 4], "both") + pill(`모두 찾으면 ${P.base}점`, "g") + pill("일부만 찾으면 찾은 만큼", "p") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음"); } }
   ],
   cube: [
-    { title: "🧊 큐브 세기란?", text: "쌓여 있는 큐브가 모두 몇 개인지 세는 게임이에요.\n한 판에 5문제! 정확하게, 그리고 빠르게 세어 봐요.", show: () => cubeShow(false) },
+    { title: "🧊 큐브 세기란?", text: "쌓여 있는 큐브가 모두 몇 개인지 세는 게임이에요.\n한 판에 여러 문제(선생님이 정해요)! 정확하게, 그리고 빠르게 세어 봐요.", show: () => cubeShow(false) },
     { title: "보이지 않는 큐브도 세요", text: "큐브는 공중에 떠 있지 않아요. 위에 큐브가 보이면 그 아래에도 큐브가 있어요.\n칸마다 몇 층인지 세어서 모두 더하면 돼요!", show: () => { cubeShow(true); return pill(`이 모양은 모두 ${cubeCount(CUBE_DEMO.key)}개`, "g"); } },
     { title: "답 입력하기", text: "숫자 버튼으로 개수를 누르고 [확인]을 눌러요.\n확인하면 바로 다음 문제로 넘어가고, 앞 문제는 고칠 수 없어요.", show: () => { cubeShow(false); return pill("숫자 누르기 → 확인", "y") + pill("⌫ 로 지우기"); } },
-    { title: "점수", text: "5문제를 모두 맞히면 기본 점수! 빨리 끝내도 점수는 같으니 차분히 세어요.\n일부만 맞혀도 맞힌 만큼 점수를 받아요. 어려운 단계일수록 점수가 커져요.",
+    { title: "점수", text: "모든 문제를 맞히면 기본 점수! 빨리 끝내도 점수는 같으니 차분히 세어요.\n일부만 맞혀도 맞힌 만큼 점수를 받아요. 어려운 단계일수록 점수가 커져요.",
       show: (r) => { noBoard(); const P = roomPts(r); return pill(`모두 맞히면 ${P.base}점`, "g") + pill("일부만 맞히면 맞힌 만큼", "p") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음"); } }
   ]
 };
@@ -3628,6 +3634,8 @@ function renderTeacher() {
   $("fgSecLabel").textContent = `${FC.sec}초`;
   $("fgRepsLabel").textContent = `${FC.reps}번`;
   $("fgPickLabel").textContent = pickLabel(FC.pick);
+  $("fgSameRow").innerHTML = qSameHTML(playing);
+  $("cdSameRow").innerHTML = qSameHTML(playing);
   $("fgTrapBtns").innerHTML = [1, 2, 3].map((t) => `<button class="level-btn ${t === FC.trap ? "active" : ""}" data-trap="${t}" ${playing ? "disabled" : ""}><b>비슷한 국기 ${TRAP_NAMES[t]}</b>${["", "엉뚱한 국기가 많아요", "절반쯤 비슷한 국기", "거의 다 비슷한 국기"][t]}</button>`).join("");
   ["fgNMinus", "fgNPlus", "fgSecMinus", "fgSecPlus", "fgRepsMinus", "fgRepsPlus", "fgPickMinus", "fgPickPlus"].forEach((id) => ($(id).disabled = playing));
   $("fgMultNote").textContent = pts().mult ? `🎯 지금 설정의 점수 배율 ×${flagMult(FC)} (비슷한 국기가 많고 국기 보는 시간(초 × 횟수)이 짧을수록 커짐, ×0.6 ~ ×1.5)` : "";
@@ -3663,8 +3671,13 @@ function renderTeacher() {
   $("cubeLevelBtns").innerHTML = CUBES.map((L, i) => {
     const lv = i + 1;
     return `<button class="level-btn ${L.tut ? "tut" : ""} ${lv === T.csel ? "active" : ""}" data-clv="${lv}" ${playing ? "disabled" : ""}>
-      <b>${L.tut ? "🐣 " : ""}${L.name}</b>${L.w}×${L.h} · ${L.max}층<br><small>${CUBE_Q}문제 · ${ctimes()[i] > 0 ? fmtTime(ctimes()[i]) : "시간 제한 없음"}${pts().mult ? ` · ×${LEVEL_MULT[i]}` : ""}</small></button>`;
+      <b>${L.tut ? "🐣 " : ""}${L.name}</b>${L.w}×${L.h} · ${L.max}층<br><small>${cubeN()}문제 · ${ctimes()[i] > 0 ? fmtTime(ctimes()[i]) : "시간 제한 없음"}${pts().mult ? ` · ×${LEVEL_MULT[i]}` : ""}</small></button>`;
   }).join("");
+  const cn = cubeN();
+  $("cubeNLabel").textContent = `${cn}문제`;
+  $("ctimeTitle").textContent = `⏱ 제한 시간(${cn}문제)`;
+  document.querySelectorAll(".cubeNText").forEach((x) => (x.textContent = cn));
+  $("cubeNMinus").disabled = playing || cn <= 1; $("cubeNPlus").disabled = playing || cn >= 10;
   const ct = ctimes()[T.csel - 1];
   $("ctimeLabel").textContent = ct > 0 ? fmtTime(ct) : "제한 없음";
   $("ctimeLabel").classList.toggle("free", !(ct > 0));
@@ -4208,12 +4221,24 @@ function changeFlagCfg(k, d) {
   F[k] = d === "set" ? F[k] : Math.min(lim[1], Math.max(lim[0], Math.round((F[k] + d * step) * 2) / 2));
   updateDoc(T.roomRef, { flagCfg: F }).catch(() => toast("바꾸지 못했어요."));
 }
+// 개인전 문제(만국기·비밀 코드): 모두 같은 문제(true) / 학생마다 다른 문제(false, 처음 값). 방 문서 qSame
+// 어느 쪽이든 난이도를 맞춰 고름(학생마다 다를 때는 학생끼리, 한 판에 여러 문제면 문제끼리 비슷하게)
+const qSame = () => !!(T.room && T.room.qSame);
+function qSameHTML(playing) {
+  const on = qSame();
+  return `<span>🧩 문제</span><button class="btn small ${on ? "primary" : "ghost"}" data-qsame="1" type="button" ${playing ? "disabled" : ""}>모두 같은 문제</button><button class="btn small ${on ? "ghost" : "primary"}" data-qsame="0" type="button" ${playing ? "disabled" : ""}>학생마다 다른 문제</button>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-qsame]");
+  if (!b || b.disabled || !T.roomRef) return;
+  updateDoc(T.roomRef, { qSame: b.dataset.qsame === "1" }).catch(() => toast("바꾸지 못했어요."));
+});
 async function startFlags() {
   const r = T.room, F = flagCfg();
   const seed = Math.random().toString(36).slice(2, 10);   // 학생마다 다른 문제를 만드는 씨앗(학생 id와 섞어 씀)
   await updateDoc(T.roomRef, {
     status: "playing", game: "flags", round: (r.round || 0) + 1, level: F.trap,
-    flags: { n: F.n, sec: F.sec, reps: F.reps, pick: F.pick, trap: F.trap, seed },
+    flags: { n: F.n, sec: F.sec, reps: F.reps, pick: F.pick, trap: F.trap, seed, same: qSame(), bal: 1 },
     startAt: serverTimestamp(), duration: flagDuration(F), explain: deleteField()
   });
 }
@@ -4230,7 +4255,7 @@ async function startCode() {
   const seed = Math.random().toString(36).slice(2, 10);   // 학생 id와 섞어서 학생마다 다른 문제
   await updateDoc(T.roomRef, {
     status: "playing", game: "code", round: (r.round || 0) + 1, level: D.lv,
-    scode: { lv: D.lv, n: D.n, sec: D.sec, seed, pool: 1 },
+    scode: { lv: D.lv, n: D.n, sec: D.sec, seed, pool: 1, same: qSame(), bal: 1 },
     startAt: serverTimestamp(), duration: D.n * D.sec, explain: deleteField()
   });
 }
@@ -4254,14 +4279,15 @@ async function startCube() {
   const lv = T.csel, L = CUBES[lv - 1];
   const used = (r.used && r.used["C" + lv]) || [];
   let cand = L.puzzles.map((_, i) => i).filter((i) => !used.includes(i));
-  const reset = cand.length < CUBE_Q;
+  const N = cubeN();
+  const reset = cand.length < N;
   if (reset) cand = L.puzzles.map((_, i) => i);
   for (let i = cand.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [cand[i], cand[j]] = [cand[j], cand[i]]; }
-  // 한 판 5문제는 되도록 답(큐브 개수)이 서로 다르게, 앞 판에서 나온 답도 되도록 피함
+  // 한 판 문제들은 되도록 답(큐브 개수)이 서로 다르게, 앞 판에서 나온 답도 되도록 피함
   if (!reset) { const before = new Set(used.map((i) => cubeCount(L.puzzles[i]))); cand.sort((x, y) => before.has(cubeCount(L.puzzles[x])) - before.has(cubeCount(L.puzzles[y]))); }
   const pick = [], got = new Set();
-  for (const i of cand) { if (pick.length >= CUBE_Q) break; const n = cubeCount(L.puzzles[i]); if (!got.has(n)) { got.add(n); pick.push(i); } }
-  for (const i of cand) { if (pick.length >= CUBE_Q) break; if (!pick.includes(i)) pick.push(i); }
+  for (const i of cand) { if (pick.length >= N) break; const n = cubeCount(L.puzzles[i]); if (!got.has(n)) { got.add(n); pick.push(i); } }
+  for (const i of cand) { if (pick.length >= N) break; if (!pick.includes(i)) pick.push(i); }
   await updateDoc(T.roomRef, {
     status: "playing", game: "cube", round: (r.round || 0) + 1, level: lv,
     cube: { lv, qs: pick.map((i) => L.puzzles[i]) },
@@ -4432,6 +4458,16 @@ function changeCTime(d) {
 $("ctimeMinus").addEventListener("click", () => changeCTime(-10));
 $("ctimePlus").addEventListener("click", () => changeCTime(10));
 $("ctimeFree").addEventListener("click", () => changeCTime("free"));
+// 큐브 세기 한 판 문제 수: 바꾸면 단계마다 제한 시간도 같은 비율로(10초 단위, 시간 제한 없음은 그대로)
+const cubeN = () => { const v = T.room && T.room.cubeN; return v >= 1 && v <= 10 ? v : CUBE_Q; };
+function changeCubeN(d) {
+  const old = cubeN(), n = Math.min(10, Math.max(1, old + d));
+  if (n === old) return;
+  const ct = ctimes().map((t) => (t > 0 ? Math.max(10, Math.round((t * n) / old / 10) * 10) : t));
+  updateDoc(T.roomRef, { cubeN: n, ctimes: ct }).catch(() => toast("바꾸지 못했어요."));
+}
+$("cubeNMinus").addEventListener("click", () => changeCubeN(-1));
+$("cubeNPlus").addEventListener("click", () => changeCubeN(1));
 $("symLevelBtns").addEventListener("click", (e) => {
   const b = e.target.closest("[data-slv]");
   if (!b || b.disabled) return;

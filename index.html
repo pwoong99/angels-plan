@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>😇</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.95">
+<link rel="stylesheet" href="style.css?v=v1.96">
 </head>
 <body>
 
@@ -605,6 +605,7 @@
         </div>
         <div id="codePanel" class="hidden">
           <div id="codeLevelBtns" class="level-btns"></div>
+          <div class="time-row" id="cdSameRow"></div>
           <div class="time-row">
             <span>📝 문제 수</span>
             <button class="btn round" id="cdNMinus">−</button>
@@ -619,7 +620,7 @@
             <small>(30초씩)</small>
           </div>
           <p class="hint" id="cdTimeNote"></p>
-          <p class="hint">게임 방법: 단서를 모두 지키는 카드(연습 1은 3장, 나머지는 4장)를 찾아 [🔓 열기]. 틀리면 10초 동안 다시 열 수 없어요. 문제는 학생마다 다르고(같은 단계), 정답은 단 하나뿐이에요. 승부를 가리지 않고 시간 안에 푼 문제 수만큼 점수를 받아요(모두 풀면 기본 점수 × 단계 배율). 학생 혼자 연습은 연습 1·2단계만 할 수 있어요.</p>
+          <p class="hint">게임 방법: 단서를 모두 지키는 카드(연습 1은 3장, 나머지는 4장)를 찾아 [🔓 열기]. 틀리면 10초 동안 다시 열 수 없어요. 문제는 위에서 고른 대로 모두 같게 또는 학생마다 다르게 나가고, 어느 쪽이든 어려움이 비슷한 문제로 골라요. 정답은 단 하나뿐이에요. 승부를 가리지 않고 시간 안에 푼 문제 수만큼 점수를 받아요(모두 풀면 기본 점수 × 단계 배율). 학생 혼자 연습은 연습 1·2단계만 할 수 있어요.</p>
         </div>
         <div id="flagsPanel" class="hidden">
           <div class="time-row">
@@ -647,6 +648,7 @@
             <button class="btn round" id="fgPickPlus">＋</button>
           </div>
           <div id="fgTrapBtns" class="level-btns"></div>
+          <div class="time-row" id="fgSameRow"></div>
           <p class="hint" id="fgMultNote"></p>
           <p class="hint" id="fgTimeNote"></p>
           <p class="hint">데블스 플랜 규칙: 한 세트에 국기 10개를 1.5초씩, 같은 순서로 3번 보여 준 뒤 보기 20개(그중 5개만 앞에서 나온 국기) 중 5개를 정해진 시간(기본 1분, 30초~5분) 안에 골라요. 스타트를 누르면 10초 뒤 모든 학생이 함께 1세트를 시작하고, 다음 세트도 함께 넘어가요. 국기는 학생마다 다르게 나오지만 단계(비슷한 국기 정도)는 모두 같아요. 세트마다 맞힌 개수가 점수(최대 5점), 마지막 세트가 끝나면 저절로 제출돼요. 점수는 맞힌 개수 비율만큼(다 맞히면 기본 점수 × 배율)이고, 빨리 고른다고 더 주지 않아요.</p>
@@ -672,14 +674,21 @@
         <div id="cubePanel" class="hidden">
           <div id="cubeLevelBtns" class="level-btns"></div>
           <div class="time-row">
-            <span>⏱ 제한 시간(5문제)</span>
+            <span>📝 한 판 문제 수</span>
+            <button class="btn round" id="cubeNMinus">−</button>
+            <b id="cubeNLabel">5문제</b>
+            <button class="btn round" id="cubeNPlus">＋</button>
+            <small>(1~10문제, 바꾸면 제한 시간도 같은 비율로 바뀌어요)</small>
+          </div>
+          <div class="time-row">
+            <span id="ctimeTitle">⏱ 제한 시간(5문제)</span>
             <button class="btn round" id="ctimeMinus">−</button>
             <b id="ctimeLabel">1:00</b>
             <button class="btn round" id="ctimePlus">＋</button>
             <button class="btn ghost small free-btn" id="ctimeFree">♾️ 제한 없음</button>
           </div>
-          <p class="hint free-note hidden" id="ctimeNote">♾️ 시간 제한이 없어요. 모든 학생이 5문제를 다 풀면 자동으로 끝나요. 오래 걸리는 학생이 있으면 [라운드 끝내기]를 누르세요. 그때까지 푼 문제만 채점해요.</p>
-          <p class="hint">스타트를 누르면 고른 단계에서 아직 안 나온 문제 5개가 모든 학생에게 똑같이 나가요. 5개를 모두 맞히면 기본 점수 × 단계 배율, 일부만 맞히면 맞힌 만큼 점수를 받아요(빨리 끝내도 점수는 같아요).</p>
+          <p class="hint free-note hidden" id="ctimeNote">♾️ 시간 제한이 없어요. 모든 학생이 <span class="cubeNText">5</span>문제를 다 풀면 자동으로 끝나요. 오래 걸리는 학생이 있으면 [라운드 끝내기]를 누르세요. 그때까지 푼 문제만 채점해요.</p>
+          <p class="hint">스타트를 누르면 고른 단계에서 아직 안 나온 문제 <span class="cubeNText">5</span>개가 모든 학생에게 똑같이 나가요. 모두 맞히면 기본 점수 × 단계 배율, 일부만 맞히면 맞힌 만큼 점수를 받아요(빨리 끝내도 점수는 같아요).</p>
         </div>
         <div id="wgPanel" class="hidden">
           <div class="time-row turn-row">
@@ -920,6 +929,6 @@
 <div id="toast" class="toast"></div>
 <div id="updBar" class="upd-bar hidden"><span id="updText"></span><button class="btn primary small" id="updBtn">지금 새로고침</button></div>
 
-<script type="module" src="app.js?v=v1.95"></script>
+<script type="module" src="app.js?v=v1.96"></script>
 </body>
 </html>

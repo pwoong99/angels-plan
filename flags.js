@@ -72,10 +72,32 @@ export function makeFlagSet(trap = 2, rnd = Math.random) {
   return { show, choices: shuffle([...ans, ...wrong]) };
 }
 // 학생 한 명의 세트들: 방 시작 때 정한 seed + 학생 id + 세트 번호로 늘 같게 만듦
+// F.same: 모두 같은 문제(학생 id 대신 "*"로 만듦)
+// F.bal: 난이도 맞추기 — 그 단계의 보통 어려움을 기준으로 정하고, 세트마다 후보 30개 중 어려움이 그와 가장 가까운 것을 고름
+//   (학생끼리도, 한 판의 세트끼리도 비슷해짐)
 export function flagSetsFor(F, pid) {
   if (!F) return [];
   if (Array.isArray(F.d)) return F.d.map(decodeFlagSet); // 예전 방식(모두 같은 문제)
-  return Array.from({ length: F.n }, (_, i) => decodeFlagSet(encodeFlagSet(makeFlagSet(F.trap, seededRandom(`${F.seed}|${pid}|${i}`)))));
+  const who = F.same ? "*" : pid;
+  if (!F.bal) return Array.from({ length: F.n }, (_, i) => decodeFlagSet(encodeFlagSet(makeFlagSet(F.trap, seededRandom(`${F.seed}|${who}|${i}`)))));
+  // 기준 어려움: 이 판의 씨앗으로 만든 세트 15개의 가운데값(그 단계의 보통 어려움)
+  const refs = Array.from({ length: 15 }, (_, k) => flagDiff(makeFlagSet(F.trap, seededRandom(`${F.seed}|기준|${k}`)))).sort((x, y) => x - y);
+  const target = refs[7];
+  return Array.from({ length: F.n }, (_, i) => {
+    let best = null, bd = Infinity;
+    for (let k = 0; k < 30 && bd > 0; k++) {
+      const set = makeFlagSet(F.trap, seededRandom(`${F.seed}|${who}|${i}|${k}`)), d = Math.abs(flagDiff(set) - target);
+      if (d < bd) { bd = d; best = set; }
+    }
+    return decodeFlagSet(encodeFlagSet(best));
+  });
+}
+// 세트의 어려움: 틀린 보기 중 정답 국기와 헷갈리는 국기 ×2, 앞에서 보기만 한(정답 아닌) 국기와 헷갈리는 국기 ×1
+const GROUP_OF = (() => { const m = new Map(); GROUPS.forEach((g, gi) => g.forEach((c) => { if (!m.has(c)) m.set(c, new Set()); m.get(c).add(gi); })); return m; })();
+const near = (x, y) => { const a = GROUP_OF.get(x), b = GROUP_OF.get(y); if (!a || !b) return false; for (const g of a) if (b.has(g)) return true; return false; };
+export function flagDiff(set) {
+  const { show, choices } = set, ans = choices.filter((c) => show.includes(c)), seenOnly = show.filter((c) => !ans.includes(c));
+  return choices.filter((c) => !show.includes(c)).reduce((t, c) => t + (ans.some((a) => near(a, c)) ? 2 : seenOnly.some((a) => near(a, c)) ? 1 : 0), 0);
 }
 // 고른 보기 번호들 → 맞힌 개수
 export function scoreFlagPicks(set, picks) { return picks.filter((i) => set.ans.includes(i)).length; }
