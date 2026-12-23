@@ -1063,3 +1063,6 @@ body.st-playing #flagsArea .flag-one { width: min(90vw, calc((100 * var(--vh) - 
 .t-watch .nc-play { --tw: 46px; }
 .t-watch .td-play { --tw: 38px; }
 #tMatches .mc[data-tmid] .mc-st { order: 1; }
+/* 연습 남은 횟수 */
+.prac-left { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.75); color: var(--ink); font-size: .78rem; vertical-align: middle; }
+.prac-left.none { background: #ffe3e3; color: #c33; }
