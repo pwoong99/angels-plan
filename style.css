@@ -1066,3 +1066,11 @@ body.st-playing #flagsArea .flag-one { width: min(90vw, calc((100 * var(--vh) - 
 /* 연습 남은 횟수 */
 .prac-left { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.75); color: var(--ink); font-size: .78rem; vertical-align: middle; }
 .prac-left.none { background: #ffe3e3; color: #c33; }
+/* 선생님: 학생 연습 설정 */
+.game-pick-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.prac-cfg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 6px; }
+.prac-cfg { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 10px; border-radius: 12px; border: 2px solid var(--line); background: #fff; font-family: "Jua"; color: var(--ink); }
+.prac-cfg.all { margin: 4px 0 8px; background: #eef3ff; }
+.prac-cfg.no span { color: var(--muted); }
+.prac-cfg small { color: var(--muted); padding: 7px 0; }
+.prac-cfg select { font-family: inherit; font-size: .95rem; padding: 6px 8px; border-radius: 10px; border: 2px solid var(--line); background: #fff; color: var(--ink); }

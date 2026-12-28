@@ -6,25 +6,25 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction, query, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.97";
-import { PRACTICE } from "./practice.js?v=v1.97";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.97";
-import * as WG from "./wallgo.js?v=v1.97";
-import * as JG from "./janggi.js?v=v1.97";
-import * as CL from "./colorlink.js?v=v1.97";
-import * as EQ from "./equation.js?v=v1.97";
-import * as NC from "./numcode.js?v=v1.97";
-import * as TD from "./tiles.js?v=v1.97";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.97";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.97";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.97";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.97";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.97";
-import { CODE_POOL } from "./code_pool.js?v=v1.97";
-import { CODE_DIFF } from "./code_diff.js?v=v1.97";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.97";
+import { PUZZLES } from "./puzzles.js?v=v1.98";
+import { PRACTICE } from "./practice.js?v=v1.98";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.98";
+import * as WG from "./wallgo.js?v=v1.98";
+import * as JG from "./janggi.js?v=v1.98";
+import * as CL from "./colorlink.js?v=v1.98";
+import * as EQ from "./equation.js?v=v1.98";
+import * as NC from "./numcode.js?v=v1.98";
+import * as TD from "./tiles.js?v=v1.98";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.98";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.98";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.98";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.98";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.98";
+import { CODE_POOL } from "./code_pool.js?v=v1.98";
+import { CODE_DIFF } from "./code_diff.js?v=v1.98";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.98";
 
-const VERSION = "v1.97";
+const VERSION = "v1.98";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -1271,21 +1271,29 @@ function renderStudent() {
 
 // 선생님이 끈 게임은 연습 버튼·게임 방법 버튼을 숨기고, 열려 있던 연습 창도 닫음
 const PRAC = [["practiceBtn", "practice", ["fence"]], ["wgPracBtn", "wgPractice", ["wallgo", "wallgo2"]], ["jgPracBtn", "jgPractice", ["janggi"]], ["clPracBtn", "clPractice", ["colorlink"]], ["eqPracBtn", "eqPractice", ["equation"]], ["ncPracBtn", "ncPractice", ["davinci"]], ["tdPracBtn", "tdPractice", ["tiles"]], ["cubePracBtn", "cubePractice", ["cube"]], ["symPracBtn", "symPractice", ["sym"]], ["codePracBtn", "codePractice", ["code"]]];
-// ----- 혼자 연습 횟수 제한: 종목마다 하루 5번(이 기기에 저장, 방·이름·날짜별) -----
+// ----- 혼자 연습 설정: 선생님이 방마다 정함(방 문서 pracOn·prac), 처음 값은 연습 꺼짐 -----
+// pracOn: true일 때만 연습 가능. prac: { 종목: 하루 횟수 } — 0 = 연습 안 함, -1 = 제한 없음, 없으면 5번
+// 쓴 횟수는 학생 기기에 저장(방·이름·날짜별)
 // 새 판(새 문제)을 열 때 남은 횟수를 확인하고, 그 판에서 처음 판을 만질 때 1번으로 셈
 // (단계·AI 수준만 바꿔 보거나 열어만 보면 세지 않음)
-const PRAC_MAX = 5;
+const PRAC_DEF = 5;
+function pracMax(r, k) {
+  if (!r || r.pracOn !== true) return 0;
+  const v = r.prac && r.prac[k];
+  return !Number.isInteger(v) ? PRAC_DEF : v < 0 ? Infinity : v;
+}
 const PRAC_KEY = Object.fromEntries(PRAC.map(([btn, ov, games]) => [ov, games[0]]));   // 연습 창 → 종목(벽바둑 1·2는 함께 셈)
 const PRAC_BTN = Object.fromEntries(PRAC.map(([btn, ov, games]) => [btn, games[0]]));
 const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const pracStoreKey = () => `angel_prac:${ST.code || ""}:${ST.name || ""}:${kstDay()}`;
 function pracCounts() { try { return JSON.parse(localStorage.getItem(pracStoreKey()) || "{}") || {}; } catch (e) { return {}; } }
-const pracLeft = (k) => Math.max(0, PRAC_MAX - (pracCounts()[k] || 0));
+const pracLeft = (k) => Math.max(0, pracMax(ST.room, k) - (pracCounts()[k] || 0));
+const pracNoMsg = (k) => { const n = pracMax(ST.room, k); return n ? `오늘 ${pracName(k)} 연습은 ${n}번을 모두 했어요. 내일 또 해요!` : `지금은 ${pracName(k)} 연습을 할 수 없어요.`; };
 const PRAC_FRESH = {};
 let PRAC_LBL = null;
 const pracName = (k) => (GAMES[k] ? GAMES[k].name.replace(/ \d$/, "") : "이 게임");
 function pracStart(k) {
-  if (pracLeft(k) <= 0) { toast(`오늘 ${pracName(k)} 연습은 ${PRAC_MAX}번을 모두 했어요. 내일 또 해요!`); return false; }
+  if (pracLeft(k) <= 0) { toast(pracNoMsg(k)); return false; }
   PRAC_FRESH[k] = true;
   return true;
 }
@@ -1304,14 +1312,14 @@ function pracLabels() {
     const b = $(btn); if (!b) continue;
     if (!b.dataset.base) b.dataset.base = b.textContent.trim();
     const left = pracLeft(k);
-    b.innerHTML = `${esc(b.dataset.base)} <small class="prac-left${left ? "" : " none"}">${left ? `남은 ${left}번` : "오늘 끝"}</small>`;
+    b.innerHTML = `${esc(b.dataset.base)} <small class="prac-left${left ? "" : " none"}">${left === Infinity ? "마음껏" : left ? `남은 ${left}번` : "오늘 끝"}</small>`;
   }
 }
 // 연습 버튼: 남은 횟수가 없으면 열지 않음(버튼 자체의 열기보다 먼저 확인)
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("button");
   if (!b || !PRAC_BTN[b.id]) return;
-  if (pracLeft(PRAC_BTN[b.id]) <= 0) { e.stopImmediatePropagation(); e.preventDefault(); toast(`오늘 ${pracName(PRAC_BTN[b.id])} 연습은 ${PRAC_MAX}번을 모두 했어요. 내일 또 해요!`); }
+  if (pracLeft(PRAC_BTN[b.id]) <= 0) { e.stopImmediatePropagation(); e.preventDefault(); toast(pracNoMsg(PRAC_BTN[b.id])); }
 }, true);
 // 연습 창 안에서 판을 처음 만지면 1번으로 셈(단계 고르기·새 판·닫기 같은 버튼 줄은 빼고)
 document.addEventListener("pointerdown", (e) => {
@@ -1323,17 +1331,21 @@ document.addEventListener("pointerdown", (e) => {
 
 let gameOnKey = null;
 function applyGameOn(r) {
-  const key = JSON.stringify((r && r.off) || []);
+  const key = JSON.stringify([(r && r.off) || [], !!(r && r.pracOn), (r && r.prac) || {}]);
   if (key === gameOnKey) return;
   gameOnKey = key;
+  pracLabels();
+  let any = false;
   for (const [btn, ov, games] of PRAC) {
-    const on = games.some((g) => gameOn(r, g));
+    const gOn = games.some((g) => gameOn(r, g)), on = gOn && pracMax(r, games[0]) > 0;
+    any = any || on;
     $(btn).classList.toggle("hidden", !on);
     if (!on && !$(ov).classList.contains("hidden")) {
       if (ov === "wgPractice") closeWgPractice(); else if (ov === "jgPractice") closeJgPractice(); else if (ov === "clPractice") closeClPractice(); else if (ov === "eqPractice") closeEqPractice(); else if (ov === "ncPractice") closeNcPractice(); else if (ov === "tdPractice") closeTdPractice(); else $(ov).classList.add("hidden");
-      toast("선생님이 이 게임을 껐어요.");
+      toast(gOn ? "선생님이 연습을 껐어요." : "선생님이 이 게임을 껐어요.");
     }
   }
+  $("pracBox").classList.toggle("hidden", !any);
   document.querySelectorAll("[data-how]").forEach((b) => b.classList.toggle("hidden", !gameOn(r, b.dataset.how)));
   if (EXM.mode === "local" && EXM.game && !gameOn(r, EXM.game)) hideExplain();
   // 벽바둑 연습: 켜진 쪽만
@@ -3652,6 +3664,30 @@ function playerState(p, r) {
   return { cls: "", txt: "대기 중" };
 }
 
+// 학생 연습 설정 상자. 고르는 목록이 열려 있을 때 닫히지 않게, 설정이 바뀌었을 때만 다시 그림
+// (＋−가 아니라 고르기 목록인 까닭: 누를 때마다 저장하면 학생 수만큼 읽기가 생김)
+const PRAC_OPTS = [0, 1, 2, 3, 4, 5, 7, 10, -1];
+const pracOptName = (v) => (v === 0 ? "연습 안 함" : v < 0 ? "제한 없음" : `하루 ${v}번`);
+const pracCfgName = (k) => (k === "wallgo" ? "벽바둑 1·2" : GAMES[k].name);
+let pracCfgKey = null;
+function renderPracCfg(r) {
+  const key = JSON.stringify([T.code, !!r.pracOn, r.prac || {}, r.off || []]);
+  if (key === pracCfgKey) return;
+  pracCfgKey = key;
+  const on = r.pracOn === true;
+  $("pracCfgBtn").textContent = `✏️ 학생 연습: ${on ? "켜짐" : "꺼짐"}`;
+  $("pracOffBtn").className = `btn small ${on ? "ghost" : "primary"}`;
+  $("pracOnBtn").className = `btn small ${on ? "primary" : "ghost"}`;
+  const val = (k) => (r.prac && Number.isInteger(r.prac[k]) ? r.prac[k] : PRAC_DEF);
+  const opts = (v) => PRAC_OPTS.map((o) => `<option value="${o}" ${o === v ? "selected" : ""}>${pracOptName(o)}</option>`).join("");
+  $("pracCfgRows").innerHTML = !on ? "" : `<label class="prac-cfg all"><span>모든 게임 한꺼번에</span><select data-pracall="1"><option value="" selected>고르기</option>${PRAC_OPTS.map((o) => `<option value="${o}">${pracOptName(o)}</option>`).join("")}</select></label>`
+    + `<div class="prac-cfg-grid">${PRAC.map(([, , games]) => {
+      const k = games[0], g = games.some((x) => gameOn(r, x));
+      return `<label class="prac-cfg${g && val(k) !== 0 ? "" : " no"}"><span>${pracCfgName(k)}</span>${g ? `<select data-prack="${k}">${opts(val(k))}</select>` : `<small>끈 게임</small>`}</label>`;
+    }).join("")}</div>`;
+  $("pracCfgNote").textContent = on ? "학생 한 명이 하루에 연습할 수 있는 횟수예요. '연습 안 함'으로 둔 게임은 학생 화면에서 연습 버튼이 사라져요. 만국기와 달라진 그림 찾기는 연습이 없어요." : "학생 화면에 연습 버튼이 보이지 않아요. 켜면 게임마다 횟수를 정할 수 있어요.";
+}
+
 function renderTeacher() {
   const r = T.room;
   if (!r) return;
@@ -3667,6 +3703,7 @@ function renderTeacher() {
     return `<button class="tc-btn game-on ${on ? "active" : ""}" data-gon="${id}" ${lock ? "disabled title=\"지금 하는 게임은 끌 수 없어요\"" : ""}>${on ? "✅" : "⬜"} ${g.name}</button>`;
   }).join("");
   $("gameOnNote").textContent = `켠 게임 ${ons.length}개 · 끈 게임은 학생 연습과 게임 방법에서도 사라져요`;
+  renderPracCfg(r);
   $("gameTabs").innerHTML = Object.entries(GAMES).filter(([id]) => ons.includes(id) || (playing && r.game === id)).map(([id, g]) =>
     `<button class="game-tab ${id === game ? "active" : ""}" data-game="${id}" ${playing ? "disabled" : ""}>${g.name}</button>`).join("");
   $("gameDesc").textContent = GAMES[game].desc;
@@ -4478,6 +4515,22 @@ async function startRound() {
 
 // ----- 교사 버튼 -----
 $("gameOnBtn").addEventListener("click", () => $("gameOnBox").classList.toggle("hidden"));
+$("pracCfgBtn").addEventListener("click", () => $("pracCfgBox").classList.toggle("hidden"));
+$("pracCfgBox").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-pracon]");
+  if (!b || !T.room) return;
+  const on = b.dataset.pracon === "1";
+  if (on !== (T.room.pracOn === true)) updateDoc(T.roomRef, { pracOn: on }).catch(() => toast("바꾸지 못했어요."));
+});
+$("pracCfgBox").addEventListener("change", (e) => {
+  const x = e.target;
+  if (!T.room || x.value === "") return;
+  const v = Number(x.value), prac = { ...(T.room.prac || {}) };
+  if (x.dataset.pracall) PRAC.forEach(([, , games]) => { prac[games[0]] = v; });
+  else if (x.dataset.prack) prac[x.dataset.prack] = v;
+  else return;
+  updateDoc(T.roomRef, { prac }).catch(() => { pracCfgKey = null; renderTeacher(); toast("바꾸지 못했어요."); });
+});
 $("gameOnBtns").addEventListener("click", (e) => {
   const b = e.target.closest("[data-gon]");
   if (!b || b.disabled || !T.room) return;

@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>😇</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.97">
+<link rel="stylesheet" href="style.css?v=v1.98">
 </head>
 <body>
 
@@ -122,6 +122,7 @@
         <div class="bubble" id="stBubble">선생님이 시작하면 게임이 열려요!</div>
       </div>
       <div id="stResult" class="result hidden"></div>
+      <div id="pracBox" class="hidden">
       <p class="prac-title">기다리는 동안 혼자 연습해요</p>
       <div class="prac-btns">
         <button class="btn sun big-ish" id="practiceBtn">🧩 울타리치기 연습</button>
@@ -134,6 +135,7 @@
         <button class="btn sun big-ish" id="cubePracBtn">🧊 큐브 세기 연습</button>
         <button class="btn sun big-ish" id="symPracBtn">🦋 대칭 퍼즐 연습</button>
         <button class="btn sun big-ish" id="codePracBtn">🔐 비밀 코드 연습</button>
+      </div>
       </div>
     </div>
     <div class="lobby-grid">
@@ -574,7 +576,12 @@
   <div class="t-grid">
     <div class="t-left">
       <div class="card">
-        <div class="game-pick-head"><h3>게임 고르기</h3><button class="btn ghost small" id="gameOnBtn">⚙️ 이 방에서 쓸 게임</button></div>
+        <div class="game-pick-head"><h3>게임 고르기</h3><span class="game-pick-btns"><button class="btn ghost small" id="gameOnBtn">⚙️ 이 방에서 쓸 게임</button><button class="btn ghost small" id="pracCfgBtn">✏️ 학생 연습: 꺼짐</button></span></div>
+        <div id="pracCfgBox" class="game-on-box hidden">
+          <div class="time-row"><span>✏️ 학생 연습</span><button class="btn small" id="pracOffBtn" data-pracon="0" type="button">꺼짐</button><button class="btn small" id="pracOnBtn" data-pracon="1" type="button">켜짐</button></div>
+          <div id="pracCfgRows"></div>
+          <p class="hint" id="pracCfgNote"></p>
+        </div>
         <div id="gameOnBox" class="game-on-box hidden">
           <div id="gameOnBtns" class="tc-btns"></div>
           <p class="hint" id="gameOnNote"></p>
@@ -929,6 +936,6 @@
 <div id="toast" class="toast"></div>
 <div id="updBar" class="upd-bar hidden"><span id="updText"></span><button class="btn primary small" id="updBtn">지금 새로고침</button></div>
 
-<script type="module" src="app.js?v=v1.97"></script>
+<script type="module" src="app.js?v=v1.98"></script>
 </body>
 </html>
