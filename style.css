@@ -222,18 +222,21 @@ h3 { margin: 0 0 10px; font-size: 1.2rem; }
 #answerBtn { width: 100%; margin-top: 8px; }
 .t-right-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px; }
 .summary { color: var(--muted); font-weight: 700; }
-.players { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.players { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 6px 10px; }
 .empty { color: var(--muted); padding: 30px 0; text-align: center; grid-column: 1 / -1; }
-.pc { position: relative; border-radius: 16px; padding: 10px 12px; background: #f6f8fe; border: 2.5px solid transparent; }
-.pc .pc-top { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
-.pc .pc-name { font-weight: 800; font-size: 1.1rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pc .pc-score { font-family: "Jua"; font-size: 1.2rem; color: var(--pink-d); white-space: nowrap; }
-.pc .pc-rank { font-size: .8rem; color: var(--muted); font-weight: 700; }
-.pc .pc-st { margin-top: 6px; font-weight: 700; font-size: .92rem; }
+/* 학생 한 명 = 한 줄. 글자 크기는 모두 em이고, 넘치면 app.js fitRows가 --fs를 줄여 한 줄에 다 보이게 함 */
+.pc { --fs: 1; font-size: calc(var(--fs) * 1rem); display: flex; align-items: center; gap: .5em; border-radius: 14px; padding: 4px 8px; background: #f6f8fe; border: 2.5px solid transparent; white-space: nowrap; overflow: hidden; }
+.pc > * { flex: none; }
+.pc .pc-av { width: 30px; height: 37px; }
+.pc .pc-name { font-weight: 800; font-size: 1.15em; }
+.pc .pc-rank { font-size: .88em; color: var(--muted); font-weight: 700; }
+.pc .pc-st { margin-left: auto; font-weight: 700; font-size: .92em; }
+.pc .pc-score { font-family: "Jua"; font-size: 1.2em; color: var(--pink-d); min-width: 2.4em; text-align: right; }
+.pc .team-badge { font-size: .8em; margin-left: 0; padding: 1px .6em; }
 .pc.ok { background: #e3f8ee; border-color: #9ee2c3; }
 .pc.bad { background: #ffeef0; border-color: #ffc2c8; }
 .pc.wait { background: #fff7dc; border-color: #ffe49a; }
-.pc .kick { position: absolute; right: 4px; bottom: 4px; border: 0; background: none; color: #c0c6da; font-size: 1rem; cursor: pointer; padding: 4px 6px; }
+.pc .kick { border: 0; background: none; color: #c0c6da; font-size: 1em; cursor: pointer; padding: 4px 2px; }
 .pc .kick:hover { color: var(--red); }
 
 /* 순위판·모달 */
@@ -403,13 +406,13 @@ h3 { margin: 0 0 10px; font-size: 1.2rem; }
 .t-two { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 16px; align-items: start; }
 .t-ranks { background: #f8faff; border: 2.5px solid var(--line); border-radius: 18px; padding: 12px; position: sticky; top: 74px; }
 .t-rank-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 70vh; overflow: auto; }
-.t-rank-list li { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 12px; background: #fff; font-weight: 700; }
+.t-rank-list li { --fs: 1; font-size: calc(var(--fs) * 1rem); white-space: nowrap; overflow-x: hidden; flex: none; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 12px; background: #fff; font-weight: 700; }
 .t-rank-list li.top1 { background: #fff1b8; }
 .t-rank-list li.top2 { background: #eef1f7; }
 .t-rank-list li.top3 { background: #ffe2cc; }
-.t-rank-list .no { width: 30px; text-align: center; font-family: "Jua"; color: var(--blue); font-size: 1.05rem; }
-.t-rank-list .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.t-rank-list .nm small { display: block; font-size: .72rem; color: var(--muted); }
+.t-rank-list .no { width: 30px; text-align: center; font-family: "Jua"; color: var(--blue); font-size: 1.05em; flex: none; }
+.t-rank-list .nm { flex: 1 0 auto; }
+.t-rank-list .nm small { display: block; font-size: .72em; color: var(--muted); }
 .t-rank-list .sc { font-family: "Jua"; color: var(--pink-d); }
 .team-group { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin-top: 4px; padding: 6px 12px; border-radius: 12px; font-family: "Jua"; font-size: 1.1rem; }
 .team-group small { font-family: inherit; color: var(--muted); font-size: .85rem; }
@@ -689,7 +692,8 @@ body.st-playing #spotArea .game-top { flex-wrap: nowrap; }
 
 /* 이 방에서 쓸 게임 켜기·끄기 */
 .game-pick-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.game-pick-head h3 { margin: 0; }
+.game-pick-head { flex-wrap: wrap; margin-bottom: 10px; }
+.game-pick-head h3.game-pick-title { margin: 0; font-family: "Jua"; font-weight: 400; font-size: 1.75rem; color: var(--blue); white-space: nowrap; }
 .game-on-box { margin: 8px 0; padding: 10px; border: 2px dashed var(--line); border-radius: 14px; background: #fafbff; }
 .tc-btn.game-on:not(.active) { opacity: .6; }
 
@@ -1066,11 +1070,17 @@ body.st-playing #flagsArea .flag-one { width: min(90vw, calc((100 * var(--vh) - 
 /* 연습 남은 횟수 */
 .prac-left { display: inline-block; margin-left: 4px; padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.75); color: var(--ink); font-size: .78rem; vertical-align: middle; }
 .prac-left.none { background: #ffe3e3; color: #c33; }
-/* 선생님: 학생 연습 설정 */
-.game-pick-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+/* 관리자: 학생 연습 설정 */
+.prac-state { display: inline-block; margin-left: 6px; padding: 2px 12px; border-radius: 999px; background: #ffe3e3; color: #c33; font-size: .9rem; }
+.prac-state.on { background: #e3f8ee; color: var(--mint-d); }
+.prac-onoff { display: flex; gap: 8px; margin: 4px 0 8px; }
 .prac-cfg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 6px; }
 .prac-cfg { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 10px; border-radius: 12px; border: 2px solid var(--line); background: #fff; font-family: "Jua"; color: var(--ink); }
 .prac-cfg.all { margin: 4px 0 8px; background: #eef3ff; }
 .prac-cfg.no span { color: var(--muted); }
 .prac-cfg small { color: var(--muted); padding: 7px 0; }
 .prac-cfg select { font-family: inherit; font-size: .95rem; padding: 6px 8px; border-radius: 10px; border: 2px solid var(--line); background: #fff; color: var(--ink); }
+.modal label.prac-cfg { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin: 0; }
+.modal label.prac-cfg.all { margin: 4px 0 8px; }
+.modal .prac-cfg select { width: auto; margin: 0; }
+.game-tab { padding-left: 6px; padding-right: 6px; font-size: 1.02rem; letter-spacing: -.02em; }

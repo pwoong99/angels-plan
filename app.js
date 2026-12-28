@@ -6,25 +6,25 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction, query, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.98";
-import { PRACTICE } from "./practice.js?v=v1.98";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.98";
-import * as WG from "./wallgo.js?v=v1.98";
-import * as JG from "./janggi.js?v=v1.98";
-import * as CL from "./colorlink.js?v=v1.98";
-import * as EQ from "./equation.js?v=v1.98";
-import * as NC from "./numcode.js?v=v1.98";
-import * as TD from "./tiles.js?v=v1.98";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.98";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.98";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.98";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.98";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.98";
-import { CODE_POOL } from "./code_pool.js?v=v1.98";
-import { CODE_DIFF } from "./code_diff.js?v=v1.98";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.98";
+import { PUZZLES } from "./puzzles.js?v=v1.99";
+import { PRACTICE } from "./practice.js?v=v1.99";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.99";
+import * as WG from "./wallgo.js?v=v1.99";
+import * as JG from "./janggi.js?v=v1.99";
+import * as CL from "./colorlink.js?v=v1.99";
+import * as EQ from "./equation.js?v=v1.99";
+import * as NC from "./numcode.js?v=v1.99";
+import * as TD from "./tiles.js?v=v1.99";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.99";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.99";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.99";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.99";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.99";
+import { CODE_POOL } from "./code_pool.js?v=v1.99";
+import { CODE_DIFF } from "./code_diff.js?v=v1.99";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.99";
 
-const VERSION = "v1.98";
+const VERSION = "v1.99";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -904,6 +904,14 @@ authReady.then(() => onSnapshot(doc(db, "settings", "wings"), (snap) => {
   try { if (ST.room) renderStudent(); if (T.room) renderTeacher(); } catch (e) { console.warn(e); }
 }, (e) => console.warn("날개 설정", e)));
 
+// ---------- 학생 연습 설정 (관리자가 settings/practice에서 정함, 모든 방이 함께 씀) ----------
+let pracSet = { on: false, n: {} };
+authReady.then(() => onSnapshot(doc(db, "settings", "practice"), (snap) => {
+  const d = snap.exists() ? snap.data() : {};
+  pracSet = { on: d.on === true, n: d.n && typeof d.n === "object" ? d.n : {} };
+  try { if (ST.room) renderStudent(); renderPracCfg(); } catch (e) { console.warn(e); }
+}, (e) => console.warn("연습 설정", e)));
+
 // ---------- 입장 화면 ----------
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.addEventListener("click", () => {
@@ -1271,15 +1279,15 @@ function renderStudent() {
 
 // 선생님이 끈 게임은 연습 버튼·게임 방법 버튼을 숨기고, 열려 있던 연습 창도 닫음
 const PRAC = [["practiceBtn", "practice", ["fence"]], ["wgPracBtn", "wgPractice", ["wallgo", "wallgo2"]], ["jgPracBtn", "jgPractice", ["janggi"]], ["clPracBtn", "clPractice", ["colorlink"]], ["eqPracBtn", "eqPractice", ["equation"]], ["ncPracBtn", "ncPractice", ["davinci"]], ["tdPracBtn", "tdPractice", ["tiles"]], ["cubePracBtn", "cubePractice", ["cube"]], ["symPracBtn", "symPractice", ["sym"]], ["codePracBtn", "codePractice", ["code"]]];
-// ----- 혼자 연습 설정: 선생님이 방마다 정함(방 문서 pracOn·prac), 처음 값은 연습 꺼짐 -----
-// pracOn: true일 때만 연습 가능. prac: { 종목: 하루 횟수 } — 0 = 연습 안 함, -1 = 제한 없음, 없으면 5번
+// ----- 혼자 연습 설정: 관리자만 정하고 모든 방에 똑같이 적용(settings/practice 문서), 처음 값은 연습 꺼짐 -----
+// on: true일 때만 연습 가능. n: { 종목: 하루 횟수 } — 0 = 연습 안 함, -1 = 제한 없음, 없으면 5번
 // 쓴 횟수는 학생 기기에 저장(방·이름·날짜별)
 // 새 판(새 문제)을 열 때 남은 횟수를 확인하고, 그 판에서 처음 판을 만질 때 1번으로 셈
 // (단계·AI 수준만 바꿔 보거나 열어만 보면 세지 않음)
 const PRAC_DEF = 5;
-function pracMax(r, k) {
-  if (!r || r.pracOn !== true) return 0;
-  const v = r.prac && r.prac[k];
+function pracMax(k) {
+  if (!pracSet.on) return 0;
+  const v = pracSet.n[k];
   return !Number.isInteger(v) ? PRAC_DEF : v < 0 ? Infinity : v;
 }
 const PRAC_KEY = Object.fromEntries(PRAC.map(([btn, ov, games]) => [ov, games[0]]));   // 연습 창 → 종목(벽바둑 1·2는 함께 셈)
@@ -1287,8 +1295,8 @@ const PRAC_BTN = Object.fromEntries(PRAC.map(([btn, ov, games]) => [btn, games[0
 const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const pracStoreKey = () => `angel_prac:${ST.code || ""}:${ST.name || ""}:${kstDay()}`;
 function pracCounts() { try { return JSON.parse(localStorage.getItem(pracStoreKey()) || "{}") || {}; } catch (e) { return {}; } }
-const pracLeft = (k) => Math.max(0, pracMax(ST.room, k) - (pracCounts()[k] || 0));
-const pracNoMsg = (k) => { const n = pracMax(ST.room, k); return n ? `오늘 ${pracName(k)} 연습은 ${n}번을 모두 했어요. 내일 또 해요!` : `지금은 ${pracName(k)} 연습을 할 수 없어요.`; };
+const pracLeft = (k) => Math.max(0, pracMax(k) - (pracCounts()[k] || 0));
+const pracNoMsg = (k) => { const n = pracMax(k); return n ? `오늘 ${pracName(k)} 연습은 ${n}번을 모두 했어요. 내일 또 해요!` : `지금은 ${pracName(k)} 연습을 할 수 없어요.`; };
 const PRAC_FRESH = {};
 let PRAC_LBL = null;
 const pracName = (k) => (GAMES[k] ? GAMES[k].name.replace(/ \d$/, "") : "이 게임");
@@ -1331,13 +1339,13 @@ document.addEventListener("pointerdown", (e) => {
 
 let gameOnKey = null;
 function applyGameOn(r) {
-  const key = JSON.stringify([(r && r.off) || [], !!(r && r.pracOn), (r && r.prac) || {}]);
+  const key = JSON.stringify([(r && r.off) || [], pracSet]);
   if (key === gameOnKey) return;
   gameOnKey = key;
   pracLabels();
   let any = false;
   for (const [btn, ov, games] of PRAC) {
-    const gOn = games.some((g) => gameOn(r, g)), on = gOn && pracMax(r, games[0]) > 0;
+    const gOn = games.some((g) => gameOn(r, g)), on = gOn && pracMax(games[0]) > 0;
     any = any || on;
     $(btn).classList.toggle("hidden", !on);
     if (!on && !$(ov).classList.contains("hidden")) {
@@ -3670,20 +3678,21 @@ const PRAC_OPTS = [0, 1, 2, 3, 4, 5, 7, 10, -1];
 const pracOptName = (v) => (v === 0 ? "연습 안 함" : v < 0 ? "제한 없음" : `하루 ${v}번`);
 const pracCfgName = (k) => (k === "wallgo" ? "벽바둑 1·2" : GAMES[k].name);
 let pracCfgKey = null;
-function renderPracCfg(r) {
-  const key = JSON.stringify([T.code, !!r.pracOn, r.prac || {}, r.off || []]);
+function renderPracCfg() {
+  const key = JSON.stringify(pracSet);
   if (key === pracCfgKey) return;
   pracCfgKey = key;
-  const on = r.pracOn === true;
-  $("pracCfgBtn").textContent = `✏️ 학생 연습: ${on ? "켜짐" : "꺼짐"}`;
-  $("pracOffBtn").className = `btn small ${on ? "ghost" : "primary"}`;
-  $("pracOnBtn").className = `btn small ${on ? "primary" : "ghost"}`;
-  const val = (k) => (r.prac && Number.isInteger(r.prac[k]) ? r.prac[k] : PRAC_DEF);
+  const on = pracSet.on;
+  $("pracCfgState").textContent = on ? "켜짐" : "꺼짐";
+  $("pracCfgState").classList.toggle("on", on);
+  $("pracOffBtn").className = `btn ${on ? "ghost" : "primary"}`;
+  $("pracOnBtn").className = `btn ${on ? "primary" : "ghost"}`;
+  const val = (k) => (Number.isInteger(pracSet.n[k]) ? pracSet.n[k] : PRAC_DEF);
   const opts = (v) => PRAC_OPTS.map((o) => `<option value="${o}" ${o === v ? "selected" : ""}>${pracOptName(o)}</option>`).join("");
   $("pracCfgRows").innerHTML = !on ? "" : `<label class="prac-cfg all"><span>모든 게임 한꺼번에</span><select data-pracall="1"><option value="" selected>고르기</option>${PRAC_OPTS.map((o) => `<option value="${o}">${pracOptName(o)}</option>`).join("")}</select></label>`
     + `<div class="prac-cfg-grid">${PRAC.map(([, , games]) => {
-      const k = games[0], g = games.some((x) => gameOn(r, x));
-      return `<label class="prac-cfg${g && val(k) !== 0 ? "" : " no"}"><span>${pracCfgName(k)}</span>${g ? `<select data-prack="${k}">${opts(val(k))}</select>` : `<small>끈 게임</small>`}</label>`;
+      const k = games[0];
+      return `<label class="prac-cfg${val(k) !== 0 ? "" : " no"}"><span>${pracCfgName(k)}</span><select data-prack="${k}">${opts(val(k))}</select></label>`;
     }).join("")}</div>`;
   $("pracCfgNote").textContent = on ? "학생 한 명이 하루에 연습할 수 있는 횟수예요. '연습 안 함'으로 둔 게임은 학생 화면에서 연습 버튼이 사라져요. 만국기와 달라진 그림 찾기는 연습이 없어요." : "학생 화면에 연습 버튼이 보이지 않아요. 켜면 게임마다 횟수를 정할 수 있어요.";
 }
@@ -3703,7 +3712,6 @@ function renderTeacher() {
     return `<button class="tc-btn game-on ${on ? "active" : ""}" data-gon="${id}" ${lock ? "disabled title=\"지금 하는 게임은 끌 수 없어요\"" : ""}>${on ? "✅" : "⬜"} ${g.name}</button>`;
   }).join("");
   $("gameOnNote").textContent = `켠 게임 ${ons.length}개 · 끈 게임은 학생 연습과 게임 방법에서도 사라져요`;
-  renderPracCfg(r);
   $("gameTabs").innerHTML = Object.entries(GAMES).filter(([id]) => ons.includes(id) || (playing && r.game === id)).map(([id, g]) =>
     `<button class="game-tab ${id === game ? "active" : ""}" data-game="${id}" ${playing ? "disabled" : ""}>${g.name}</button>`).join("");
   $("gameDesc").textContent = GAMES[game].desc;
@@ -3893,9 +3901,11 @@ function renderTeacher() {
     if (st.ok || (st.done && st.cls === "ok")) nOk++; else if (st.done && !st.spectator) nBad++; else if (st.solving) nSolve++; else if (st.cls === "wait") nWait++;
     const t = teamOf(p, tc);
     return `<div class="pc ${st.cls}">
-      <div class="pc-top"><span class="pc-head"><span class="pc-av">${avHTML(p)}</span><span class="pc-name">${esc(p.name)}</span></span><span class="pc-score">${p.score || 0}점</span></div>
-      <div class="pc-rank">${p.rank}등 ${tc ? `<button class="team-badge" data-team="${esc(p.id)}" title="눌러서 팀 바꾸기">${t ? TEAMS[t].icon + " " + TEAMS[t].name.replace(" 천사팀", "") : "팀 없음"}</button>` : ""}</div>
-      <div class="pc-st">${st.txt}</div>
+      <span class="pc-av">${avHTML(p)}</span>
+      <span class="pc-name">${esc(p.name)}</span>
+      <span class="pc-rank">${p.rank}등</span>${tc ? `<button class="team-badge" data-team="${esc(p.id)}" title="눌러서 팀 바꾸기">${t ? TEAMS[t].icon + " " + TEAMS[t].name.replace(" 천사팀", "") : "팀 없음"}</button>` : ""}
+      <span class="pc-st">${st.txt}</span>
+      <span class="pc-score">${p.score || 0}점</span>
       <button class="kick" data-kick="${esc(p.id)}" title="내보내기">✕</button>
     </div>`;
   };
@@ -3912,17 +3922,33 @@ function renderTeacher() {
     if (none.length) html += `<div class="team-group t0">팀 없음 <small>${none.length}명</small></div>` + none.map(card).join("");
   } else html = list.map(card).join("");
   $("tPlayers").innerHTML = html;
+  fitRows($("tPlayers"), ".pc");
   // 점수 순위 목록
   const medal = (n) => (n === 1 ? "🥇" : n === 2 ? "🥈" : n === 3 ? "🥉" : n);
   $("tRankList").innerHTML = list.map((p) => {
     const w = wingInfo(wingScore(p));
     return `<li class="${p.rank <= 3 ? "top" + p.rank : ""}"><span class="no">${medal(p.rank)}</span><span class="pc-av">${avHTML(p)}</span><span class="nm">${esc(p.name)}<small>🪽 ${w.name}</small></span><span class="sc">${p.score || 0}<small>총 ${wingScore(p)}</small></span></li>`;
   }).join("") || `<li>아직 학생이 없어요.</li>`;
+  fitRows($("tRankList"), "li");
   $("tSummary").textContent = r.round > 0
     ? (isDuel(r.game) ? `대결 ${roundMatches().filter((m) => m.phase === "done").length} / ${roundMatches().length} 끝`
       : `정답 ${nOk} · 틀림/시간 초과 ${nBad} · 채점 중 ${nWait} · 푸는 중 ${nSolve}`) : "";
   if (!$("rankOverlay").classList.contains("hidden")) renderBigRank();
 }
+
+// 한 줄에 다 들어가게: 넘치는 줄만 글자 크기(--fs)를 줄임. 줄 안의 크기는 모두 em이라 함께 줄어듦
+function fitRows(box, sel) {
+  const rows = [...box.querySelectorAll(sel)];
+  let todo = rows.map((el) => { el.style.removeProperty("--fs"); return { el, fs: 1 }; });
+  for (let k = 0; k < 5 && todo.length; k++) {
+    todo = todo.filter((x) => { x.c = x.el.clientWidth; x.w = x.el.scrollWidth; return x.c > 0 && x.w > x.c; });   // 먼저 모두 재고
+    todo.forEach((x) => { x.fs = Math.max(0.5, x.fs * (x.c / x.w) * 0.98); x.el.style.setProperty("--fs", x.fs.toFixed(3)); });   // 그다음 한꺼번에 바꿈
+  }
+}
+let fitW = 0;
+const refit = () => { fitRows($("tPlayers"), ".pc"); fitRows($("tRankList"), "li"); };
+new ResizeObserver(() => { const w = $("tPlayers").clientWidth; if (w && w !== fitW) { fitW = w; refit(); } }).observe($("tPlayers"));
+if (document.fonts) document.fonts.addEventListener("loadingdone", refit);
 
 function renderMatches() {
   const r = T.room;
@@ -4515,21 +4541,23 @@ async function startRound() {
 
 // ----- 교사 버튼 -----
 $("gameOnBtn").addEventListener("click", () => $("gameOnBox").classList.toggle("hidden"));
-$("pracCfgBtn").addEventListener("click", () => $("pracCfgBox").classList.toggle("hidden"));
+// 관리자만(보안 규칙에서도 settings는 관리자만 쓸 수 있음)
+function savePrac(on, n) {
+  if (T.role !== "admin") return;
+  setDoc(doc(db, "settings", "practice"), { on, n, at: serverTimestamp() }).catch((e) => { console.error(e); pracCfgKey = null; renderPracCfg(); toast("바꾸지 못했어요. 관리자로 입장했는지 확인해 주세요."); });
+}
 $("pracCfgBox").addEventListener("click", (e) => {
   const b = e.target.closest("[data-pracon]");
-  if (!b || !T.room) return;
-  const on = b.dataset.pracon === "1";
-  if (on !== (T.room.pracOn === true)) updateDoc(T.roomRef, { pracOn: on }).catch(() => toast("바꾸지 못했어요."));
+  if (b && (b.dataset.pracon === "1") !== pracSet.on) savePrac(b.dataset.pracon === "1", pracSet.n);
 });
 $("pracCfgBox").addEventListener("change", (e) => {
   const x = e.target;
-  if (!T.room || x.value === "") return;
-  const v = Number(x.value), prac = { ...(T.room.prac || {}) };
-  if (x.dataset.pracall) PRAC.forEach(([, , games]) => { prac[games[0]] = v; });
-  else if (x.dataset.prack) prac[x.dataset.prack] = v;
+  if (x.value === "") return;
+  const v = Number(x.value), n = { ...pracSet.n };
+  if (x.dataset.pracall) PRAC.forEach(([, , games]) => { n[games[0]] = v; });
+  else if (x.dataset.prack) n[x.dataset.prack] = v;
   else return;
-  updateDoc(T.roomRef, { prac }).catch(() => { pracCfgKey = null; renderTeacher(); toast("바꾸지 못했어요."); });
+  savePrac(pracSet.on, n);
 });
 $("gameOnBtns").addEventListener("click", (e) => {
   const b = e.target.closest("[data-gon]");
@@ -4902,6 +4930,7 @@ $("wingSave").addEventListener("click", async () => {
   catch (e) { console.error(e); toast("저장하지 못했어요. 보안 규칙을 새로 게시했는지 확인해 주세요."); }
 });
 function renderAdmin() {
+  renderPracCfg();
   renderWingSet(wingTh);
   const acc = (T.accounts || []).slice().sort((a, b) => (ms(b.createdAt) || 0) - (ms(a.createdAt) || 0));
   const row = (a, btns) => `<div class="acc"><b>${esc(a.name)}</b><small>${esc(a.school || "")}${ms(a.createdAt) ? " · 신청 " + fmtDate(ms(a.createdAt)) : ""}</small>${btns}</div>`;

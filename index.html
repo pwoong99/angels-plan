@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>😇</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v1.98">
+<link rel="stylesheet" href="style.css?v=v1.99">
 </head>
 <body>
 
@@ -576,12 +576,7 @@
   <div class="t-grid">
     <div class="t-left">
       <div class="card">
-        <div class="game-pick-head"><h3>게임 고르기</h3><span class="game-pick-btns"><button class="btn ghost small" id="gameOnBtn">⚙️ 이 방에서 쓸 게임</button><button class="btn ghost small" id="pracCfgBtn">✏️ 학생 연습: 꺼짐</button></span></div>
-        <div id="pracCfgBox" class="game-on-box hidden">
-          <div class="time-row"><span>✏️ 학생 연습</span><button class="btn small" id="pracOffBtn" data-pracon="0" type="button">꺼짐</button><button class="btn small" id="pracOnBtn" data-pracon="1" type="button">켜짐</button></div>
-          <div id="pracCfgRows"></div>
-          <p class="hint" id="pracCfgNote"></p>
-        </div>
+        <div class="game-pick-head"><h3 class="game-pick-title">게임 고르기</h3><button class="btn ghost small" id="gameOnBtn">⚙️ 이 방에서 쓸 게임</button></div>
         <div id="gameOnBox" class="game-on-box hidden">
           <div id="gameOnBtns" class="tc-btns"></div>
           <p class="hint" id="gameOnNote"></p>
@@ -850,6 +845,13 @@
 <div id="adminModal" class="overlay hidden">
   <div class="modal wide">
     <div class="av-head"><h3>👑 관리자</h3><button class="btn ghost small" id="adminClose">닫기</button></div>
+    <h4>✏️ 학생 연습 <span id="pracCfgState" class="prac-state"></span></h4>
+    <p class="hint">관리자만 바꿀 수 있고, 모든 방에 똑같이 바로 적용돼요.</p>
+    <div id="pracCfgBox">
+      <div class="prac-onoff"><button class="btn" id="pracOffBtn" data-pracon="0" type="button">연습 끄기</button><button class="btn" id="pracOnBtn" data-pracon="1" type="button">연습 켜기</button></div>
+      <div id="pracCfgRows"></div>
+      <p class="hint" id="pracCfgNote"></p>
+    </div>
     <h4>🪽 날개 단계 기준 점수</h4>
     <p class="hint">학생의 <b>총 점수</b>가 이 점수를 넘으면 날개가 한 단계 자라요. 모든 방에 똑같이 적용돼요. 한 라운드는 보통 2~20점(평균 10점 안팎)이라, 기본값으로는 전설의 날개까지 약 100라운드가 걸려요.</p>
     <div id="wingSet" class="wing-set"></div>
@@ -936,6 +938,6 @@
 <div id="toast" class="toast"></div>
 <div id="updBar" class="upd-bar hidden"><span id="updText"></span><button class="btn primary small" id="updBtn">지금 새로고침</button></div>
 
-<script type="module" src="app.js?v=v1.98"></script>
+<script type="module" src="app.js?v=v1.99"></script>
 </body>
 </html>
