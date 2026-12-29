@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>😇</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v2.0">
+<link rel="stylesheet" href="style.css?v=v2.01">
 </head>
 <body>
 
@@ -856,6 +856,12 @@
       <div id="pracCfgRows"></div>
       <p class="hint" id="pracCfgNote"></p>
     </div>
+    <h4>🔔 라운드 효과음 <span id="sndState" class="prac-state"></span></h4>
+    <p class="hint">라운드가 시작될 때와 끝날 때 딩동 소리가 나요. 모든 방에 똑같이 적용돼요.</p>
+    <div id="sndBox">
+      <div class="prac-onoff"><button class="btn" data-snd="off" type="button">끄기</button><button class="btn" data-snd="teacher" type="button">선생님 화면만</button><button class="btn" data-snd="all" type="button">학생 화면도 함께</button></div>
+      <div class="prac-onoff"><button class="btn ghost small" data-sndtest="start" type="button">▶ 시작 소리 들어 보기</button><button class="btn ghost small" data-sndtest="end" type="button">▶ 끝 소리 들어 보기</button></div>
+    </div>
     <h4>🪽 날개 단계 기준 점수</h4>
     <p class="hint">학생의 <b>총 점수</b>가 이 점수를 넘으면 날개가 한 단계 자라요. 모든 방에 똑같이 적용돼요. 한 라운드는 보통 2~20점(평균 10점 안팎)이라, 기본값으로는 전설의 날개까지 약 100라운드가 걸려요.</p>
     <div id="wingSet" class="wing-set"></div>
@@ -942,6 +948,6 @@
 <div id="toast" class="toast"></div>
 <div id="updBar" class="upd-bar hidden"><span id="updText"></span><button class="btn primary small" id="updBtn">지금 새로고침</button></div>
 
-<script type="module" src="app.js?v=v2.0"></script>
+<script type="module" src="app.js?v=v2.01"></script>
 </body>
 </html>

@@ -1074,7 +1074,7 @@ body.st-playing #flagsArea .flag-one { width: min(90vw, calc((100 * var(--vh) - 
 /* 관리자: 학생 연습 설정 */
 .prac-state { display: inline-block; margin-left: 6px; padding: 2px 12px; border-radius: 999px; background: #ffe3e3; color: #c33; font-size: .9rem; }
 .prac-state.on { background: #e3f8ee; color: var(--mint-d); }
-.prac-onoff { display: flex; gap: 8px; margin: 4px 0 8px; }
+.prac-onoff { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
 .prac-cfg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 6px; }
 .prac-cfg { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 10px; border-radius: 12px; border: 2px solid var(--line); background: #fff; font-family: "Jua"; color: var(--ink); }
 .prac-cfg.all { margin: 4px 0 8px; background: #eef3ff; }

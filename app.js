@@ -6,25 +6,25 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction, query, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v2.0";
-import { PRACTICE } from "./practice.js?v=v2.0";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v2.0";
-import * as WG from "./wallgo.js?v=v2.0";
-import * as JG from "./janggi.js?v=v2.0";
-import * as CL from "./colorlink.js?v=v2.0";
-import * as EQ from "./equation.js?v=v2.0";
-import * as NC from "./numcode.js?v=v2.0";
-import * as TD from "./tiles.js?v=v2.0";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v2.0";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v2.0";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v2.0";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v2.0";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v2.0";
-import { CODE_POOL } from "./code_pool.js?v=v2.0";
-import { CODE_DIFF } from "./code_diff.js?v=v2.0";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v2.0";
+import { PUZZLES } from "./puzzles.js?v=v2.01";
+import { PRACTICE } from "./practice.js?v=v2.01";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v2.01";
+import * as WG from "./wallgo.js?v=v2.01";
+import * as JG from "./janggi.js?v=v2.01";
+import * as CL from "./colorlink.js?v=v2.01";
+import * as EQ from "./equation.js?v=v2.01";
+import * as NC from "./numcode.js?v=v2.01";
+import * as TD from "./tiles.js?v=v2.01";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v2.01";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v2.01";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v2.01";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v2.01";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v2.01";
+import { CODE_POOL } from "./code_pool.js?v=v2.01";
+import { CODE_DIFF } from "./code_diff.js?v=v2.01";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v2.01";
 
-const VERSION = "v2.0";
+const VERSION = "v2.01";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -912,6 +912,61 @@ authReady.then(() => onSnapshot(doc(db, "settings", "practice"), (snap) => {
   try { if (ST.room) renderStudent(); renderPracCfg(); } catch (e) { console.warn(e); }
 }, (e) => console.warn("연습 설정", e)));
 
+// ---------- 라운드 시작·끝 효과음 (관리자가 settings/sound에서 정함, 모든 방이 함께 씀) ----------
+// mode: "off" 끄기 · "teacher" 선생님 화면만(처음 값) · "all" 학생 화면도. 소리는 파일 없이 기기에서 바로 만듦
+let sndMode = "teacher";
+authReady.then(() => onSnapshot(doc(db, "settings", "sound"), (snap) => {
+  const m = snap.exists() ? snap.data().mode : null;
+  sndMode = ["off", "teacher", "all"].includes(m) ? m : "teacher";
+  renderSnd();
+}, (e) => console.warn("효과음 설정", e)));
+function renderSnd() {
+  $("sndState").textContent = { off: "꺼짐", teacher: "선생님 화면만", all: "모든 화면" }[sndMode];
+  $("sndState").classList.toggle("on", sndMode !== "off");
+  document.querySelectorAll("[data-snd]").forEach((b) => { b.className = `btn ${b.dataset.snd === sndMode ? "primary" : "ghost"}`; });
+}
+let sndCtx = null;
+function sndReady() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return null;
+  try { if (!sndCtx) sndCtx = new AC(); if (sndCtx.state !== "running") sndCtx.resume().catch(() => {}); } catch (e) { return null; }
+  return sndCtx;
+}
+// 브라우저는 화면을 한 번 누른 뒤에만 소리를 내 줌 → 누를 때마다 준비해 둠
+["pointerdown", "touchend", "keydown"].forEach((t) => document.addEventListener(t, sndReady, { capture: true, passive: true }));
+// 종소리 두 번: 시작은 올라가는 딩↗동, 끝은 내려가는 딩↘동
+function ringBell(ctx, out, kind) {
+  const notes = kind === "start" ? [659.25, 880] : [880, 659.25], t0 = ctx.currentTime + 0.03;
+  notes.forEach((f, i) => {
+    const t = t0 + i * 0.38, len = i ? 1.5 : 1.1;
+    [[1, 0.6], [2, 0.18], [3, 0.08]].forEach(([k, v]) => {   // 기본음 + 배음(종 느낌)
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = f * k;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(v, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + len / k);
+      o.connect(g); g.connect(out); o.start(t); o.stop(t + len / k + 0.05);
+    });
+  });
+}
+function chime(kind) {
+  const ctx = sndReady();
+  if (!ctx) return;
+  if (ctx.state === "running") return ringBell(ctx, ctx.destination, kind);
+  // 아직 준비가 안 됐으면 곧바로 풀릴 때만 울림(한참 뒤에 뒤늦게 울리지 않게)
+  const at = Date.now();
+  ctx.resume().then(() => { if (Date.now() - at < 700) ringBell(ctx, ctx.destination, kind); }).catch(() => {});
+}
+// 방 상태가 바뀐 순간만 울림. 처음 들어왔을 때·새로고침했을 때·방을 바꿨을 때는 울리지 않음
+const sndPrev = { teacher: null, student: null };
+function roundChime(who, code, r) {
+  const p = sndPrev[who], n = { code, round: r.round || 0, st: r.status };
+  sndPrev[who] = n;
+  if (!p || p.code !== code || sndMode === "off" || (who === "student" && sndMode !== "all")) return;
+  if (n.st === "playing" && (p.st !== "playing" || p.round !== n.round)) chime("start");
+  else if (n.st === "ended" && p.st === "playing") chime("end");
+}
+
 // ---------- 입장 화면 ----------
 document.querySelectorAll(".tab").forEach((tab) => {
   tab.addEventListener("click", () => {
@@ -1078,6 +1133,7 @@ async function joinStudent(code, name) {
   else await setDoc(pRef, { name, uid: user.uid, score: 0, edges: "", joinedAt: serverTimestamp(), lastSeen: serverTimestamp() });
   await syncClock(pRef, "lastSeen");
   localStorage.setItem("angel_student", JSON.stringify({ code, name }));
+  sndPrev.student = null;
 
   watchPlayers(false); peerAsked.clear();
   Object.assign(ST, { code, name, roomRef, pRef, room: null, me: null, players: [], round: null, joined: false, match: null, matchId: null, rankKey: null });
@@ -1089,6 +1145,7 @@ async function joinStudent(code, name) {
   ST.unsubs.push(onSnapshot(roomRef, (s) => {
     if (!s.exists()) return leaveStudent("선생님이 방을 닫았어요.");
     ST.room = s.data(EST);
+    roundChime("student", code, ST.room);
     $("stRoom").textContent = `방 ${code}${ST.room.memo ? " · " + ST.room.memo : ""}`;
     renderStudent();
   }));
@@ -3570,6 +3627,7 @@ function stopTeacher() { T.unsubs.forEach((u) => u()); T.unsubs = []; clearInter
 async function startTeacher(code) {
   stopTeacher();
   localStorage.setItem(roomKey(), code);
+  sndPrev.teacher = null;
   saveTSess({ role: T.role, name: T.role === "teacher" ? T.tname : "", room: code });
   $("tWho").textContent = T.role === "admin" ? "👑 관리자" : `🧑‍🏫 ${T.tname} 선생님`;
   $("tAdminBtn").classList.toggle("hidden", T.role !== "admin");
@@ -3582,6 +3640,7 @@ async function startTeacher(code) {
   T.unsubs.push(onSnapshot(roomRef, (s) => {
     if (!s.exists()) return;
     T.room = s.data(EST);
+    roundChime("teacher", code, T.room);
     $("tMemo").textContent = T.room.memo || "";
     $("tMemo").classList.toggle("hidden", !T.room.memo);
     if (T.sel === null || T.sel > PUZZLES.length) T.sel = Math.min(T.room.level || 1, PUZZLES.length);
@@ -4579,6 +4638,12 @@ function savePrac(on, n) {
   if (T.role !== "admin") return;
   setDoc(doc(db, "settings", "practice"), { on, n, at: serverTimestamp() }).catch((e) => { console.error(e); pracCfgKey = null; renderPracCfg(); toast("바꾸지 못했어요. 관리자로 입장했는지 확인해 주세요."); });
 }
+$("sndBox").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-snd]"), t = e.target.closest("[data-sndtest]");
+  if (t) return chime(t.dataset.sndtest);
+  if (!b || T.role !== "admin" || b.dataset.snd === sndMode) return;
+  setDoc(doc(db, "settings", "sound"), { mode: b.dataset.snd, at: serverTimestamp() }).catch((err) => { console.error(err); toast("바꾸지 못했어요. 관리자로 입장했는지 확인해 주세요."); });
+});
 $("pracCfgBox").addEventListener("click", (e) => {
   const b = e.target.closest("[data-pracon]");
   if (b && (b.dataset.pracon === "1") !== pracSet.on) savePrac(b.dataset.pracon === "1", pracSet.n);
@@ -4963,7 +5028,7 @@ $("wingSave").addEventListener("click", async () => {
   catch (e) { console.error(e); toast("저장하지 못했어요. 보안 규칙을 새로 게시했는지 확인해 주세요."); }
 });
 function renderAdmin() {
-  renderPracCfg();
+  renderPracCfg(); renderSnd();
   renderWingSet(wingTh);
   const acc = (T.accounts || []).slice().sort((a, b) => (ms(b.createdAt) || 0) - (ms(a.createdAt) || 0));
   const row = (a, btns) => `<div class="acc"><b>${esc(a.name)}</b><small>${esc(a.school || "")}${ms(a.createdAt) ? " · 신청 " + fmtDate(ms(a.createdAt)) : ""}</small>${btns}</div>`;
