@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>😇</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v2.03">
+<link rel="stylesheet" href="style.css?v=v2.04">
 </head>
 <body>
 
@@ -587,7 +587,7 @@
         </div>
         <p id="gameDragNote" class="gt-note hidden">✋ 타일을 끌어서 난이도 바꾸기 (태블릿은 길게 눌러서)</p>
         <div id="gameTabs" class="gt-wrap"></div>
-        <p id="gameDesc" class="game-desc"></p>
+        <div id="gameDesc"></div>
         <div id="fencePanel">
           <div id="levelBtns" class="level-btns"></div>
           <div class="time-row">
@@ -608,7 +608,6 @@
             <button class="btn ghost small free-btn" id="stimeFree">♾️ 제한 없음</button>
           </div>
           <p class="hint free-note hidden" id="stimeNote">♾️ 시간 제한이 없어요. 모두 완성하면 자동으로 끝나요. 오래 걸리면 [라운드 끝내기]를 누르세요. 완성한 학생은 모두 같은 점수, 못 한 학생은 참여 점수를 받아요.</p>
-          <p class="hint">스타트를 누르면 고른 단계에서 아직 안 나온 문제 하나가 모두에게 똑같이 나가요. 선대칭이 되는 순간 저절로 제출돼요. 시간 안에 완성하면 모두 같은 점수예요. 대칭축 방향이나 모양이 정답 예시와 달라도 선대칭이면 정답이에요.</p>
         </div>
         <div id="codePanel" class="hidden">
           <div id="codeLevelBtns" class="level-btns"></div>
@@ -627,7 +626,6 @@
             <small>(30초씩)</small>
           </div>
           <p class="hint" id="cdTimeNote"></p>
-          <p class="hint">게임 방법: 단서를 모두 지키는 카드(연습 1은 3장, 나머지는 4장)를 찾아 [🔓 열기]. 틀리면 10초 동안 다시 열 수 없어요. 문제는 위에서 고른 대로 모두 같게 또는 학생마다 다르게 나가고, 어느 쪽이든 어려움이 비슷한 문제로 골라요. 정답은 단 하나뿐이에요. 승부를 가리지 않고 시간 안에 푼 문제 수만큼 점수를 받아요(모두 풀면 기본 점수 × 단계 배율). 학생 혼자 연습은 연습 1·2단계만 할 수 있어요.</p>
         </div>
         <div id="flagsPanel" class="hidden">
           <div class="time-row">
@@ -658,7 +656,6 @@
           <div class="time-row" id="fgSameRow"></div>
           <p class="hint" id="fgMultNote"></p>
           <p class="hint" id="fgTimeNote"></p>
-          <p class="hint">데블스 플랜 규칙: 한 세트에 국기 10개를 1.5초씩, 같은 순서로 3번 보여 준 뒤 보기 20개(그중 5개만 앞에서 나온 국기) 중 5개를 정해진 시간(기본 1분, 30초~5분) 안에 골라요. 스타트를 누르면 10초 뒤 모든 학생이 함께 1세트를 시작하고, 다음 세트도 함께 넘어가요. 국기는 학생마다 다르게 나오지만 단계(비슷한 국기 정도)는 모두 같아요. 세트마다 맞힌 개수가 점수(최대 5점), 마지막 세트가 끝나면 저절로 제출돼요. 점수는 맞힌 개수 비율만큼(다 맞히면 기본 점수 × 배율)이고, 빨리 고른다고 더 주지 않아요.</p>
         </div>
         <div id="spotPanel" class="hidden">
           <div id="spotLevelBtns" class="level-btns"></div>
@@ -676,7 +673,6 @@
             <button class="btn ghost small free-btn" id="ptimeFree">♾️ 제한 없음</button>
           </div>
           <p class="hint free-note hidden" id="ptimeNote">♾️ 시간 제한이 없어요. 모든 학생이 다 찾으면 자동으로 끝나요. 오래 걸리면 [라운드 끝내기]를 누르세요. 그때까지 찾은 곳만큼 점수를 받아요.</p>
-          <p class="hint">게임 방법: ① 👀 외우는 시간 동안 원래 그림만 보여요(학생은 [✅ 다 외웠어요]로 먼저 넘어갈 수 있어요) → ② 원래 그림은 사라지고 바뀐 그림만 나오면, 바뀐 곳을 찾아 톡! 누를 기회는 바뀐 곳 개수만큼이고 틀리면 기회가 하나 줄어요(기회를 다 쓰면 저절로 제출). 혼자 연습은 없어요. ⭐ 개수는 그림 속 장면의 크기예요(⭐ 가까이서 본 작은 장면 → ⭐⭐⭐ 멀리서 본 넓은 장면). 스타트를 누르면 고른 단계에서 아직 안 나온 그림 하나가 모두에게 똑같이 나가요. 다 찾으면 저절로 제출되고, 찾은 만큼 점수를 받아요(빨리 찾아도 점수는 같아요). 외우는 시간·찾는 시간은 단계마다 따로 정해요.</p>
         </div>
         <div id="cubePanel" class="hidden">
           <div id="cubeLevelBtns" class="level-btns"></div>
@@ -695,7 +691,6 @@
             <button class="btn ghost small free-btn" id="ctimeFree">♾️ 제한 없음</button>
           </div>
           <p class="hint free-note hidden" id="ctimeNote">♾️ 시간 제한이 없어요. 모든 학생이 <span class="cubeNText">5</span>문제를 다 풀면 자동으로 끝나요. 오래 걸리는 학생이 있으면 [라운드 끝내기]를 누르세요. 그때까지 푼 문제만 채점해요.</p>
-          <p class="hint">스타트를 누르면 고른 단계에서 아직 안 나온 문제 <span class="cubeNText">5</span>개가 모든 학생에게 똑같이 나가요. 모두 맞히면 기본 점수 × 단계 배율, 일부만 맞히면 맞힌 만큼 점수를 받아요(빨리 끝내도 점수는 같아요).</p>
         </div>
         <div id="wgPanel" class="hidden">
           <div class="time-row turn-row">
@@ -708,28 +703,9 @@
           <div class="wg-only">
           <div class="time-row"><span>👥 몇 명씩</span><div id="wgSizeBtns" class="tc-btns"></div></div>
           <p class="hint" id="wgSizeNote"></p>
-          <p class="hint">스타트를 누르면 방에 있는 학생들이 무작위로 조가 짜여요. 딱 나누어떨어지지 않으면 몇 조만 한 명 많거나 적게(2~4명) 짜서 모두 참여해요.</p>
-          </div>
-          <div class="eq-only">
-          <p class="hint">스타트를 누르면 방에 있는 학생들이 무작위로 2명씩 짝이 돼요. 한 명이 남으면 그 학생은 AI(쉬움)와 대결해요(AI의 수는 선생님 화면이 대신 두니, 경기가 끝날 때까지 선생님 화면을 켜 두세요).</p>
-          <p class="hint">규칙: 각자 9칸짜리 참인 비밀 수식(0~9 + − × ÷ =, 등호는 딱 1개, 제곱 없음)을 2분 안에 정해요. 차례마다 둘이 함께 상대 수식을 추측(90초, 9칸만 채우면 되고 참이 아니어도 됨)하면 칸마다 🟢 자리까지 맞음 · 🟡 있지만 자리가 다름 · 🔴 없음 신호가 나와요. 먼저 다 초록이면 승리, 같은 차례에 둘 다 맞히면 재경기, 10차례까지 못 맞히면 마지막 추측의 초록 개수로 정해요.</p>
-          </div>
-          <div class="nc-only">
-          <p class="hint">스타트를 누르면 방에 있는 학생들이 무작위로 2명씩 짝이 돼요. 한 명이 남으면 그 학생은 AI와 대결해요(AI의 수는 선생님 화면이 대신 두니, 경기가 끝날 때까지 선생님 화면을 켜 두세요).</p>
-          <p class="hint">규칙(윤슬 보드게임 모둠과 같음): 0~11 검정·하양 타일 24장 + 별 타일 2장. 각자 4장을 왼쪽부터 작은 수 순서로(같은 수면 검정이 왼쪽) 숨겨 세워요. 별 타일은 원하는 자리에. 내 차례에 더미에서 검정이나 하양을 하나 가져와 상대의 숨은 타일 숫자를 맞혀요. 맞으면 열리고 한 번 더 또는 멈추기(가져온 타일은 숨겨서 놓기), 틀리면 가져온 타일을 열어서 놓아요. 상대 타일을 모두 먼저 열면 승리. 라운드를 끝내면 상대 타일을 더 많이 연 학생이 이겨요. 위의 시간은 가져오기·맞히기 같은 한 단계의 시간이에요.</p>
-          </div>
-          <div class="td-only">
-          <p class="hint">스타트를 누르면 방에 있는 학생들이 무작위로 2명씩 짝이 돼요. 한 명이 남으면 그 학생은 AI와 대결해요(AI의 수는 선생님 화면이 대신 두니, 경기가 끝날 때까지 선생님 화면을 켜 두세요).</p>
-          <p class="hint">규칙(윤슬 보드게임 모둠과 같음): 4색 1~13 타일 2벌 + 만능 2장, 각자 14장. 같은 숫자·다른 색 3~4개 또는 같은 색·이어지는 숫자 3개 이상으로 묶음을 만들어 내려놓아요. 처음엔 내 타일로만 합 30 이상, 그 뒤로는 바닥 묶음을 고쳐 써도 돼요. 낼 게 없으면 타일 1개 가져오기. 받침대를 먼저 비우면 승리. 한 차례는 2분(시간이 지나면 1개 가져오기)이고, 한 판이 오래 걸리니 라운드를 끝내면 남은 타일 합이 작은 학생이 이겨요.</p>
           </div>
           <div class="cl-only">
           <div class="time-row"><span>🔲 판</span><div id="clSizeBtns" class="tc-btns"></div></div>
-          <p class="hint">스타트를 누르면 방에 있는 학생들이 무작위로 2명씩 짝이 돼요. 한 명이 남으면 그 학생은 AI와 대결해요(AI의 수는 선생님 화면이 대신 두니, 경기가 끝날 때까지 선생님 화면을 켜 두세요).</p>
-          <p class="hint">규칙: 14가지 색 말(2개씩)을 둘이 함께 써요. 첫 차례는 1개, 그 뒤로 차례마다 서로 다른 색 2개를 놓아요. 같은 색 두 말은 겹치지 않는 6칸 이상 길로 이어질 수 있어야 해요. 내 차례에 「불가능 선언」을 하면 바로 전에 놓은 학생이 3분 안에 모든 길을 그려 증명해요(성공 = 증명한 학생 승, 실패 = 선언한 학생 승). 위의 시간은 말 놓기 한 차례 시간이에요.</p>
-          </div>
-          <div class="jg-only">
-          <p class="hint">스타트를 누르면 방에 있는 학생들이 무작위로 2명씩 짝이 돼요. 한 명이 남으면 그 학생은 AI와 대결해요(AI의 수는 선생님 화면이 대신 두니, 경기가 끝날 때까지 선생님 화면을 켜 두세요).</p>
-          <p class="hint">규칙: 판 5×6칸, 각자 큰 말 1개 + 작은 말 3개. 시작 전에 카드 5장(쥐·원숭이·코끼리·기린·말)의 순서를 몰래 정하고, 공개된 카드대로 번갈아 말을 움직여요. 상대 큰 말을 잡거나 내 큰 말이 상대 큰 말의 시작 칸에 들어가면 승리. 카드 순서는 처음 1분, 카드를 다 쓰고 다시 정할 때는 40초 안에 정해요. 둘이 합쳐 100수 동안 승부가 안 나면 무승부예요.</p>
           </div>
         </div>
         <button class="btn sun big" id="explainBtn">📖 게임 설명 시작</button>
@@ -949,6 +925,6 @@
 <div id="toast" class="toast"></div>
 <div id="updBar" class="upd-bar hidden"><span id="updText"></span><button class="btn primary small" id="updBtn">지금 새로고침</button></div>
 
-<script type="module" src="app.js?v=v2.03"></script>
+<script type="module" src="app.js?v=v2.04"></script>
 </body>
 </html>

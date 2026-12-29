@@ -6,25 +6,25 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction, query, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v2.03";
-import { PRACTICE } from "./practice.js?v=v2.03";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v2.03";
-import * as WG from "./wallgo.js?v=v2.03";
-import * as JG from "./janggi.js?v=v2.03";
-import * as CL from "./colorlink.js?v=v2.03";
-import * as EQ from "./equation.js?v=v2.03";
-import * as NC from "./numcode.js?v=v2.03";
-import * as TD from "./tiles.js?v=v2.03";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v2.03";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v2.03";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v2.03";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v2.03";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v2.03";
-import { CODE_POOL } from "./code_pool.js?v=v2.03";
-import { CODE_DIFF } from "./code_diff.js?v=v2.03";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v2.03";
+import { PUZZLES } from "./puzzles.js?v=v2.04";
+import { PRACTICE } from "./practice.js?v=v2.04";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v2.04";
+import * as WG from "./wallgo.js?v=v2.04";
+import * as JG from "./janggi.js?v=v2.04";
+import * as CL from "./colorlink.js?v=v2.04";
+import * as EQ from "./equation.js?v=v2.04";
+import * as NC from "./numcode.js?v=v2.04";
+import * as TD from "./tiles.js?v=v2.04";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v2.04";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v2.04";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v2.04";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v2.04";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v2.04";
+import { CODE_POOL } from "./code_pool.js?v=v2.04";
+import { CODE_DIFF } from "./code_diff.js?v=v2.04";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v2.04";
 
-const VERSION = "v2.03";
+const VERSION = "v2.04";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -704,7 +704,7 @@ const EXPLAIN = {
     { title: "20개 중 5개 고르기", text: "보기 20개 중 앞에서 나온 국기는 딱 5개뿐이에요. 톡 누르면 동그라미, 다시 누르면 취소!\n고르는 시간은 선생님이 정해요. 5개를 다 고르고 [✅ 결정]을 누르면 확정돼요. 시간이 끝나면 고른 것까지만 채점해요.",
       show: () => flagShow("pick") + pill("② 🔎 5개 고르기", "y") + pill("다시 누르면 취소") },
     { title: "😈 비슷한 국기 조심!", text: "색과 줄무늬가 비슷한 국기가 섞여 나와요. 이탈리아와 아일랜드, 코트디부아르처럼요!\n색의 순서와 가운데 무늬까지 꼼꼼히 외워야 해요.", show: () => flagShow("grid") + pill("비슷한 국기 = 함정", "p") },
-    { title: "다 함께 시작!", text: "선생님이 스타트하면 10초 뒤에 모두 함께 1세트가 시작되고, 다음 세트도 함께 넘어가요.\n국기는 친구마다 달라요. 옆 친구 화면을 봐도 소용없어요!\n세트마다 맞힌 개수가 점수예요(최대 5점).", show: () => flagShow("table") + pill("세트 점수 = 맞힌 개수", "g") },
+    { title: "다 함께 시작!", text: "선생님이 스타트하면 10초 뒤에 모두 함께 1세트가 시작되고, 다음 세트도 함께 넘어가요.\n친구 화면을 보지 말고, 내가 외운 것만 골라요!\n세트마다 맞힌 개수가 점수예요(최대 5점).", show: () => flagShow("table") + pill("세트 점수 = 맞힌 개수", "g") },
     { title: "점수", text: "마지막 세트가 끝나면 저절로 제출돼요. 맞힌 국기 개수만큼 점수를 받아요.\n비슷한 국기가 많고, 국기를 보는 시간이 짧을수록 점수가 커져요.",
       show: (r) => { const P = roomPts(r); flagShow("table"); const m = flagMult(flagCfgOf({ flags: (r && r.flagCfg) || (r && r.flags) })); return pill(`모두 맞히면 ${P.base}점`, "g") + pill("맞힌 개수만큼", "p") + pill(P.mult ? `이번 설정 ×${m}` : "배율 없음"); } }
   ],
@@ -784,7 +784,7 @@ const EXPLAIN = {
       show: () => codeShow({ sel: CODE_DEMO.ans, check: true }) + pill("단서를 모두 지키면 정답", "g") },
     { title: "고르고 열기", text: "카드를 톡 눌러 고르고, 다 고르면 [🔓 열기]를 눌러요.\n틀리면 10초 동안 다시 낼 수 없어요. [✖ 표시]로 아닌 카드를 흐리게 해 두면 생각하기 쉬워요.",
       show: () => codeShow({ sel: CODE_DEMO.ans.slice(0, 1), x: [0, 1, 2].filter((i) => !CODE_DEMO.ans.includes(i)) }) + pill("톡 = 고르기", "y") + pill("✖ 표시 = 흐리게") + pill("틀리면 10초 기다리기", "p") },
-    { title: "문제와 시간", text: "한 게임에 문제가 여러 개 나와요. 한 문제를 풀면 바로 다음 문제!\n문제는 친구마다 달라요. 옆 친구 화면을 봐도 소용없어요.",
+    { title: "문제와 시간", text: "한 게임에 문제가 여러 개 나와요. 한 문제를 풀면 바로 다음 문제!\n친구 화면을 보지 말고, 내 힘으로 풀어 봐요.",
       show: (r) => { noBoard(); const C = r && r.codeCfg ? { ...DEFAULT_CODECFG, ...r.codeCfg } : DEFAULT_CODECFG; return pill(`${C.n}문제`, "y") + pill(`한 문제 ${fmtTime(C.sec)} · 모두 ${fmtTime(C.n * C.sec)}`) + pill("문제는 친구마다 달라요", "p"); } },
     { title: "점수", text: "승부를 가리는 게임이 아니에요! 정해진 시간 안에 푼 문제 수만큼 점수를 받아요.\n어려운 단계일수록 점수가 커져요.",
       show: (r) => { noBoard(); const P = roomPts(r); return pill(`모두 풀면 ${P.base}점`, "g") + pill("푼 문제 수만큼", "y") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음") + pill(`못 풀어도 참여 ${P.part}점`, "p"); } }
@@ -3823,6 +3823,51 @@ function renderPracCfg() {
   $("pracCfgNote").textContent = on ? "학생 한 명이 하루에 연습할 수 있는 횟수예요. '연습 안 함'으로 둔 게임은 학생 화면에서 연습 버튼이 사라져요. 만국기와 달라진 그림 찾기는 연습이 없어요." : "학생 화면에 연습 버튼이 보이지 않아요. 켜면 게임마다 횟수를 정할 수 있어요.";
 }
 
+// ----- 고른 게임 소개 카드: 하는 법 3단계 · 점수(이기는 법) · 알아 두기, 자세한 규칙은 접어 둠 -----
+const NOTE_AI = "한 명이 남으면 AI와 대결해요. 끝날 때까지 이 화면을 켜 두세요.";
+const MORE_PAIR = "짝은 무작위로 정하고, 오늘 만난 상대는 되도록 피해요.";
+const GAME_GUIDE = {
+  cube: { steps: ["쌓인 큐브 그림 보기", "안 보이는 아래 큐브까지 세기", "개수를 넣고 다음 문제로"], win: ["점수", "맞힌 문제 수만큼"],
+    more: ["모든 학생에게 같은 문제가 나가요.", "모두 맞히면 기본 점수 × 단계 배율이에요.", "빨리 끝내도 점수는 같아요."] },
+  davinci: { steps: ["더미에서 타일 하나 가져오기", "상대의 숨은 타일 숫자 맞히기", "맞으면 한 번 더 또는 멈추기"], win: ["승리", "상대 타일을 먼저 모두 열기"], note: NOTE_AI,
+    more: ["0~11 검정·하양 24장 + 별 타일 2장, 각자 4장으로 시작해요.", "왼쪽부터 작은 수 순서, 같은 수면 검정이 왼쪽이에요. 별은 원하는 자리에 놓아요.", "맞히고 멈추면 가져온 타일을 숨겨서, 틀리면 열어서 놓아요.", "[한 수 시간]은 가져오기·맞히기 같은 한 단계의 시간이에요.", "라운드를 끝내면 상대 타일을 더 많이 연 학생이 이겨요.", MORE_PAIR] },
+  fence: { steps: ["칸 숫자만큼 둘레에 울타리 치기", "끊기지 않게 하나로 잇기", "확인하고 한 번만 제출"], win: ["점수", "시간 안에 맞히면 모두 같은 점수"],
+    more: ["숫자는 그 칸을 둘러싼 울타리 개수예요. 빈칸은 몇 개인지 몰라요.", "울타리가 두 개로 나뉘면 안 되고, 모든 점을 쓸 필요는 없어요.", "모든 학생에게 같은 문제가 나가요."] },
+  sym: { steps: ["조각을 끌어서 옮기기", "톡 눌러 90° 돌리기", "선대칭이 되면 저절로 제출"], win: ["점수", "시간 안에 완성하면 모두 같은 점수"],
+    more: ["대칭축은 세로·가로·대각선 모두 괜찮아요.", "정답 예시와 모양이 달라도 선대칭이면 정답이에요.", "조각을 뒤집을 수는 없어요.", "모든 학생에게 같은 문제가 나가요."] },
+  flags: { steps: ["국기 10개 보고 외우기", "보기 20개 중 본 국기 5개 고르기", "다 함께 다음 세트로"], win: ["점수", "맞힌 국기 수만큼"],
+    more: ["스타트를 누르면 10초 뒤에 모두 함께 시작해요.", "세트마다 최대 5점이고, 마지막 세트가 끝나면 저절로 제출돼요.", "빨리 고른다고 점수를 더 주지 않아요.", "학생마다 문제가 달라도 난이도는 비슷하게 맞춰요."] },
+  code: { steps: ["단서 읽기", "단서를 모두 지키는 카드 고르기", "[🔓 열기]로 확인하고 다음 문제로"], win: ["점수", "시간 안에 푼 문제 수만큼"],
+    more: ["연습 1은 카드 3장, 나머지 단계는 4장을 찾아요. 정답은 하나뿐이에요.", "틀리면 10초 동안 다시 열 수 없어요.", "모두 풀면 기본 점수 × 단계 배율이에요.", "학생마다 문제가 달라도 난이도는 비슷하게 맞춰요."] },
+  spot: { steps: ["원래 그림 외우기", "그림이 사라지고 바뀐 그림 나오기", "달라진 곳 톡 누르기"], win: ["점수", "찾은 곳 수만큼"],
+    more: ["누를 기회는 바뀐 곳 개수만큼이에요. 틀리면 하나 줄어요.", "학생은 [✅ 다 외웠어요]로 먼저 넘어갈 수 있어요.", "⭐가 많을수록 멀리서 본 넓은 장면이라 어려워요.", "모든 학생에게 같은 그림이 나가고, 빨리 찾아도 점수는 같아요."] },
+  janggi: { steps: ["카드 5장 순서 몰래 정하기", "나온 카드의 방법대로 말 움직이기", "번갈아 두며 큰 말 노리기"], win: ["승리", "상대 큰 말 잡기, 또는 내 큰 말이 상대 큰 말의 시작 칸에 들어가기"], note: NOTE_AI,
+    more: ["판은 5×6칸, 각자 큰 말 1개와 작은 말 3개예요.", "카드는 쥐·원숭이·코끼리·기린·말이에요.", "카드 순서는 처음 1분, 다시 정할 때는 40초 안에 정해요.", "둘이 합쳐 100수 동안 승부가 안 나면 무승부예요.", MORE_PAIR] },
+  colorlink: { steps: ["서로 다른 색 말 2개 놓기", "같은 색끼리 6칸 이상 길로 이을 수 있게", "못 잇겠다 싶으면 「불가능 선언」"], win: ["승리", "선언이 맞거나, 길을 그려 증명하기"], note: NOTE_AI,
+    more: ["14가지 색 말을 2개씩 둘이 함께 써요. 첫 차례에는 1개만 놓아요.", "길끼리는 겹칠 수 없어요.", "선언하면 바로 전에 놓은 학생이 3분 안에 모든 길을 그려요. 성공하면 증명한 학생, 실패하면 선언한 학생이 이겨요.", "[한 수 시간]은 말 놓기 한 차례의 시간이에요.", MORE_PAIR] },
+  tiles: { steps: ["같은 숫자나 이어지는 숫자 3개 이상 모으기", "묶음을 바닥에 내려놓기", "낼 게 없으면 타일 1개 가져오기"], win: ["승리", "받침대를 먼저 비우기"], note: NOTE_AI,
+    more: ["4색 1~13 타일 2벌 + 만능 2장, 각자 14장으로 시작해요.", "같은 숫자는 서로 다른 색 3~4개, 이어지는 숫자는 같은 색이어야 해요.", "처음에는 내 타일로만 합 30 이상, 그 뒤로는 바닥 묶음을 고쳐 써도 돼요.", "한 차례는 2분이에요. 시간이 지나면 타일 1개를 가져가요.", "오래 걸리는 게임이라, 라운드를 끝내면 남은 타일 합이 작은 학생이 이겨요.", MORE_PAIR] },
+  wallgo: { steps: ["내 말 하나를 1~2칸 움직이기", "움직인 칸 둘레에 벽 하나 세우기", "벽으로 막아 내 땅 만들기"], win: ["등수", "내 땅이 넓은 순서"],
+    more: ["7×7 판을 써요. 2명이면 말 4개씩, 3~4명이면 2개씩이에요.", "벽과 다른 말은 지나갈 수 없고, 벽은 없앨 수 없어요.", "서로 다른 색 말이 같은 공간에 없으면 끝나요.", "조는 무작위로 짜고, 나누어떨어지지 않으면 몇 조만 인원이 달라요."] },
+  wallgo2: { steps: ["네모 말은 곧게 1~2칸", "동그라미 말은 ㄱ자로 꼭 2칸", "움직인 칸 둘레에 벽 하나 세우기"], win: ["등수", "내 땅이 넓은 순서"],
+    more: ["벽바둑 1과 같은 판에서 두 가지 말을 써요.", "2명이면 네모 2개와 동그라미 2개, 3~4명이면 하나씩이에요.", "동그라미 말은 지나가는 칸에 벽이나 말이 있으면 그 길로 못 가요.", "서로 다른 색 말이 같은 공간에 없으면 끝나요.", "조는 무작위로 짜고, 나누어떨어지지 않으면 몇 조만 인원이 달라요."] },
+  equation: { steps: ["9칸짜리 비밀 수식 정하기", "상대 수식 추측하기", "초록·노랑·빨강 신호로 좁히기"], win: ["승리", "상대 수식을 먼저 모두 초록으로 만들기"], note: NOTE_AI,
+    more: ["비밀 수식은 2분 안에 정해요. 0~9와 + − × ÷ =를 쓰고, 등호는 1개, 참인 식이어야 해요.", "추측은 90초, 9칸만 채우면 되고 참이 아니어도 돼요.", "🟢 자리까지 맞음 · 🟡 있지만 자리가 다름 · 🔴 없음", "같은 차례에 둘 다 맞히면 재경기, 10차례까지 못 맞히면 초록 개수로 정해요.", MORE_PAIR] }
+};
+let giKey = null;
+function renderGameInfo(game) {
+  const L = gameLevels(), lv = [1, 2, 3].find((x) => L[x].includes(game)), key = game + lv;
+  if (key === giKey) return;   // 펼쳐 둔 자세한 규칙이 저절로 접히지 않게, 게임이 바뀔 때만 다시 그림
+  giKey = key;
+  const g = GAME_GUIDE[game];
+  $("gameDesc").className = `gi lv${lv}`;
+  $("gameDesc").innerHTML = `<div class="gi-head"><b>${GAMES[game].name}</b><span class="gi-chip">${PLAY_TYPE[GAME_INFO[game][1]]}</span></div>
+    <ol class="gi-steps">${g.steps.map((t) => `<li>${t}</li>`).join("")}</ol>
+    <p class="gi-win"><span>🏆 ${g.win[0]}</span>${g.win[1]}</p>
+    ${g.note ? `<p class="gi-note">🤖 ${g.note}</p>` : ""}
+    <details class="gi-more"><summary>자세한 규칙</summary><ul>${g.more.map((t) => `<li>${t}</li>`).join("")}</ul></details>`;
+}
+
 // 게임 고르기 타일. 관리자는 끌어서 난이도·순서를 바꿀 수 있어 빈 난이도 칸도 보여 줌
 function renderGameTabs(r, game, ons, playing) {
   if (GD.on) { GD.dirty = true; return; }   // 끄는 중에는 다시 그리지 않음(놓은 뒤에 그림)
@@ -3936,17 +3981,13 @@ function renderTeacher() {
   }).join("");
   $("gameOnNote").textContent = `켠 게임 ${ons.length}개 · 끈 게임은 학생 연습과 게임 방법에서도 사라져요`;
   renderGameTabs(r, game, ons, playing);
-  $("gameDesc").textContent = GAMES[game].desc;
+  renderGameInfo(game);
   $("fencePanel").classList.toggle("hidden", game !== "fence");
   $("wgPanel").classList.toggle("hidden", !isDuel(game));
   $("wgPanel").querySelector(".wg-only").classList.toggle("hidden", !isWG(game));
   $("wgPanel").querySelector(".cl-only").classList.toggle("hidden", game !== "colorlink");
-  $("wgPanel").querySelector(".eq-only").classList.toggle("hidden", game !== "equation");
   $("wgPanel").querySelector(".turn-row").classList.toggle("hidden", game === "equation" || game === "tiles");
-  $("wgPanel").querySelector(".nc-only").classList.toggle("hidden", game !== "davinci");
-  $("wgPanel").querySelector(".td-only").classList.toggle("hidden", game !== "tiles");
   $("clSizeBtns").innerHTML = [7, 9].map((z) => `<button class="tc-btn ${clSize() === z ? "active" : ""}" data-clsz="${z}">${z}×${z}${z === 9 ? " · 고정 말 X·Y" : ""}</button>`).join("");
-  $("wgPanel").querySelector(".jg-only").classList.toggle("hidden", game !== "janggi");
   $("cubePanel").classList.toggle("hidden", game !== "cube");
   $("symPanel").classList.toggle("hidden", game !== "sym");
   $("spotPanel").classList.toggle("hidden", game !== "spot");

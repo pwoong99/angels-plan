@@ -295,7 +295,24 @@ h3 { margin: 0 0 10px; font-size: 1.2rem; }
 .game-tab.active .gt-type, .game-tab.active .gt-info { color: var(--ink); }
 .game-tab:disabled:not(.active) { opacity: .5; }
 .game-tab:disabled { cursor: default; }
-.game-desc { color: var(--muted); font-weight: 700; margin: 8px 0 12px; font-size: .92rem; }
+/* 고른 게임 소개 카드(난이도 색) */
+.gi { margin: 12px 0 14px; padding: 14px 16px; border-radius: 18px; background: var(--lv-bg); border: 2.5px solid var(--lv-line); }
+.gi.lv1 { --lv: #2fae7a; --lv-d: #1f8a5e; --lv-bg: #f3fcf8; --lv-line: #a9e3c9; }
+.gi.lv2 { --lv: #e59a00; --lv-d: #a86c00; --lv-bg: #fffbef; --lv-line: #f7d98a; }
+.gi.lv3 { --lv: #e5506a; --lv-d: #c23450; --lv-bg: #fff6f8; --lv-line: #f8b9c5; }
+.gi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.gi-head b { font-family: "Jua"; font-weight: 400; font-size: 1.35rem; color: var(--ink); }
+.gi-chip { padding: 3px 12px; border-radius: 999px; background: #fff; border: 2px solid var(--lv-line); color: var(--lv-d); font-weight: 700; font-size: .88rem; white-space: nowrap; }
+.gi-steps { list-style: none; counter-reset: gi; margin: 12px 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.gi-steps li { counter-increment: gi; display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1rem; line-height: 1.35; color: var(--ink); word-break: keep-all; }
+.gi-steps li::before { content: counter(gi); flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--lv); color: #fff; font-family: "Jua"; font-weight: 400; display: flex; align-items: center; justify-content: center; }
+.gi p { margin: 0; line-height: 1.45; word-break: keep-all; }
+.gi-win { display: flex; align-items: baseline; gap: 10px; padding: 9px 12px; border-radius: 12px; background: #fff; font-weight: 700; font-size: .95rem; color: var(--ink); }
+.gi-win span { flex: none; font-family: "Jua"; font-weight: 400; color: var(--lv-d); }
+.gi .gi-note { margin-top: 8px; font-size: .86rem; font-weight: 600; color: var(--muted); }
+.gi-more { margin-top: 10px; font-size: .9rem; color: var(--ink); }
+.gi-more summary { cursor: pointer; font-weight: 700; color: var(--lv-d); }
+.gi-more ul { margin: 8px 0 0; padding-left: 1.15em; display: flex; flex-direction: column; gap: 5px; line-height: 1.45; word-break: keep-all; }
 .hint { color: var(--muted); font-size: .88rem; line-height: 1.5; }
 .tc-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .tc-btn { border: 2.5px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 13px; cursor: pointer; font-family: "Jua"; font-size: 1rem; color: var(--muted); }
