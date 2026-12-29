@@ -1099,3 +1099,14 @@ body.st-playing #flagsArea .flag-one { width: min(90vw, calc((100 * var(--vh) - 
 .resume-box { text-align: center; padding: 18px 8px; }
 .resume-box p { font-family: "Jua"; font-size: 1.2rem; color: var(--blue); margin: 0 0 10px; }
 #entry.resuming .tabs, #entry.resuming .form { display: none; }
+/* 관리자: 게임 타일 끌어 옮기기 */
+.gt-note { margin: 0 0 8px; font-size: .85rem; font-weight: 600; color: var(--muted); }
+.can-drag .game-tab { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.can-drag .gt-group { border-radius: 16px; outline: 3px dashed transparent; outline-offset: 3px; }
+.can-drag .gt-group.hot { outline-color: var(--lv); }
+.gt-empty { grid-column: 1 / -1; padding: 18px 8px; border: 2.5px dashed var(--lv-line); border-radius: 16px; text-align: center; color: var(--muted); font-weight: 600; font-size: .9rem; }
+.game-tab.dragging { opacity: .3; }
+.game-tab.drop-before { box-shadow: -6px 0 0 -1px var(--lv-d); }
+.game-tab.drop-after { box-shadow: 6px 0 0 -1px var(--lv-d); }
+.gt-ghost { position: fixed; z-index: 60; pointer-events: none; margin: 0; transform: rotate(-3deg) scale(1.05); box-shadow: 0 14px 28px rgba(60, 70, 120, .35); }
+body.gt-dragging, body.gt-dragging * { cursor: grabbing !important; }

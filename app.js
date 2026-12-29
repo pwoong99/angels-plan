@@ -6,25 +6,25 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction, query, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v2.02";
-import { PRACTICE } from "./practice.js?v=v2.02";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v2.02";
-import * as WG from "./wallgo.js?v=v2.02";
-import * as JG from "./janggi.js?v=v2.02";
-import * as CL from "./colorlink.js?v=v2.02";
-import * as EQ from "./equation.js?v=v2.02";
-import * as NC from "./numcode.js?v=v2.02";
-import * as TD from "./tiles.js?v=v2.02";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v2.02";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v2.02";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v2.02";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v2.02";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v2.02";
-import { CODE_POOL } from "./code_pool.js?v=v2.02";
-import { CODE_DIFF } from "./code_diff.js?v=v2.02";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v2.02";
+import { PUZZLES } from "./puzzles.js?v=v2.03";
+import { PRACTICE } from "./practice.js?v=v2.03";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v2.03";
+import * as WG from "./wallgo.js?v=v2.03";
+import * as JG from "./janggi.js?v=v2.03";
+import * as CL from "./colorlink.js?v=v2.03";
+import * as EQ from "./equation.js?v=v2.03";
+import * as NC from "./numcode.js?v=v2.03";
+import * as TD from "./tiles.js?v=v2.03";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v2.03";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v2.03";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v2.03";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v2.03";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v2.03";
+import { CODE_POOL } from "./code_pool.js?v=v2.03";
+import { CODE_DIFF } from "./code_diff.js?v=v2.03";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v2.03";
 
-const VERSION = "v2.02";
+const VERSION = "v2.03";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -54,7 +54,7 @@ const GAMES = {
   code: { name: "비밀 코드", icon: "🔐", desc: "단서를 보고 카드 중 비밀 코드 카드를 찾아내기 · 개인전 · 문제는 모두 같게/학생마다 다르게 고를 수 있음(난이도는 비슷하게) · 승부가 아니라 시간 안에 푼 문제 수만큼 점수", team: false },
   spot: { name: "달라진 그림 찾기", icon: "🔍", desc: "원래 그림을 외운 뒤, 사라지고 나온 바뀐 그림에서 바뀐 곳 찾기 · 개인전 · 찾은 만큼 점수", team: false }
 };
-// 게임 고르기 타일: 난이도(1 초급·2 중급·3 고급) · 경기 방식(solo 개인전, duel 1:1, group 2~4명) · 한마디 소개
+// 게임 고르기 타일: 처음 난이도(관리자가 끌어서 바꾸면 settings/levels가 우선. 1 초급·2 중급·3 고급) · 경기 방식(solo 개인전, duel 1:1, group 2~4명) · 한마디 소개
 const LEVELS = { 1: "초급", 2: "중급", 3: "고급" };
 const PLAY_TYPE = { solo: "👤 개인전", duel: "⚔️ 1:1 대결", group: "👥 2~4명 대결" };
 const GAME_INFO = {
@@ -983,6 +983,20 @@ function roundChime(who, code, r) {
   if (!p || p.code !== code || sndMode === "off" || (who === "student" && sndMode !== "all")) return;
   if (n.st === "playing" && (p.st !== "playing" || p.round !== n.round)) chime("start");
   else if (n.st === "ended" && p.st === "playing") chime("end");
+}
+
+// ---------- 게임 난이도·순서 (관리자가 타일을 끌어서 정함, settings/levels, 모든 방이 함께 씀) ----------
+// 저장 모양: { l1: [게임…], l2: […], l3: […] }. 목록에 없는 게임(새로 만든 게임 등)은 GAME_INFO의 처음 난이도 끝에 붙임
+let lvSaved = null;
+authReady.then(() => onSnapshot(doc(db, "settings", "levels"), (snap) => {
+  lvSaved = snap.exists() ? snap.data() : null;
+  try { if (T.room) renderTeacher(); } catch (e) { console.warn(e); }
+}, (e) => console.warn("난이도 설정", e)));
+function gameLevels() {
+  const out = { 1: [], 2: [], 3: [] }, seen = new Set();
+  for (const lv of [1, 2, 3]) for (const id of (lvSaved && Array.isArray(lvSaved["l" + lv]) ? lvSaved["l" + lv] : [])) if (GAME_INFO[id] && !seen.has(id)) { seen.add(id); out[lv].push(id); }
+  for (const id of Object.keys(GAME_INFO)) if (!seen.has(id)) out[GAME_INFO[id][0]].push(id);
+  return out;
 }
 
 // ---------- 입장 화면 ----------
@@ -3809,6 +3823,103 @@ function renderPracCfg() {
   $("pracCfgNote").textContent = on ? "학생 한 명이 하루에 연습할 수 있는 횟수예요. '연습 안 함'으로 둔 게임은 학생 화면에서 연습 버튼이 사라져요. 만국기와 달라진 그림 찾기는 연습이 없어요." : "학생 화면에 연습 버튼이 보이지 않아요. 켜면 게임마다 횟수를 정할 수 있어요.";
 }
 
+// 게임 고르기 타일. 관리자는 끌어서 난이도·순서를 바꿀 수 있어 빈 난이도 칸도 보여 줌
+function renderGameTabs(r, game, ons, playing) {
+  if (GD.on) { GD.dirty = true; return; }   // 끄는 중에는 다시 그리지 않음(놓은 뒤에 그림)
+  const L = gameLevels(), admin = T.role === "admin", drag = admin && !playing;
+  $("gameTabs").classList.toggle("can-drag", drag);
+  $("gameDragNote").classList.toggle("hidden", !drag);
+  $("gameTabs").innerHTML = [1, 2, 3].map((lv) => {
+    const ids = L[lv].filter((id) => ons.includes(id) || (playing && r.game === id));
+    if (!ids.length && !drag) return "";
+    return `<div class="gt-group lv${lv}" data-lvbox="${lv}"><div class="gt-level">${LEVELS[lv]}</div><div class="game-tabs">${ids.map((id) => {
+      const [, type, info] = GAME_INFO[id];
+      return `<button class="game-tab ${id === game ? "active" : ""}" data-game="${id}" ${playing ? "disabled" : ""}><span class="gt-line gt-name">${GAMES[id].name}</span><span class="gt-line gt-type">${PLAY_TYPE[type]}</span><span class="gt-line gt-info">${info}</span></button>`;
+    }).join("") || `<div class="gt-empty">여기로 끌어 놓을 수 있어요</div>`}</div></div>`;
+  }).join("");
+  fitRows($("gameTabs"), ".gt-line");
+}
+// ----- 관리자: 타일 끌어서 옮기기 (마우스는 바로, 손가락은 길게 눌러서 — 화면 넘기기와 헷갈리지 않게) -----
+const GD = { on: false, dirty: false, cand: null, noClick: false };
+function gdMark(x, y) {
+  document.querySelectorAll("#gameTabs .hot, #gameTabs .drop-before, #gameTabs .drop-after").forEach((e) => e.classList.remove("hot", "drop-before", "drop-after"));
+  GD.to = null;
+  const el = document.elementFromPoint(x, y), box = el && el.closest("#gameTabs [data-lvbox]");
+  if (!box) return;
+  box.classList.add("hot");
+  const lv = Number(box.dataset.lvbox), tile = el.closest(".game-tab");
+  if (tile && tile.dataset.game === GD.id) { GD.to = { lv, same: true }; return; }
+  let before = null;
+  if (tile) {
+    const b = tile.getBoundingClientRect(), left = x < b.left + b.width / 2;
+    tile.classList.add(left ? "drop-before" : "drop-after");
+    GD.to = { lv, near: tile.dataset.game, after: !left };
+  } else GD.to = { lv, near: null };
+}
+function gdStart() {
+  const c = GD.cand, el = c.el, b = el.getBoundingClientRect();
+  clearTimeout(c.timer);
+  Object.assign(GD, { on: true, dirty: false, id: el.dataset.game, dx: c.x - b.left, dy: c.y - b.top, to: null });
+  const g = el.cloneNode(true);
+  g.className = `game-tab gt-ghost ${el.closest(".gt-group").className}`; g.style.width = b.width + "px";
+  g.style.left = b.left + "px"; g.style.top = b.top + "px";
+  document.body.appendChild(g); GD.ghost = g;
+  el.classList.add("dragging"); document.body.classList.add("gt-dragging");
+  GD.x = c.x; GD.y = c.y;
+  GD.scroll = setInterval(() => {   // 화면 위·아래 끝에 대면 저절로 넘김
+    const d = GD.y < 110 ? -14 : GD.y > innerHeight - 70 ? 14 : 0;
+    if (d) { scrollBy(0, d); gdMark(GD.x, GD.y); }
+  }, 16);
+  gdMark(c.x, c.y);
+}
+function gdEnd(drop) {
+  const c = GD.cand; GD.cand = null;
+  if (c) clearTimeout(c.timer);
+  if (!GD.on) return;
+  clearInterval(GD.scroll); GD.ghost.remove(); document.body.classList.remove("gt-dragging");
+  GD.on = false; GD.noClick = true; setTimeout(() => (GD.noClick = false), 60);
+  const to = GD.to, id = GD.id;
+  if (drop && to && !to.same && T.role === "admin") {
+    const L = gameLevels(), from = [1, 2, 3].find((lv) => L[lv].includes(id)), was = JSON.stringify(L);
+    L[from] = L[from].filter((x) => x !== id);
+    const k = to.near ? L[to.lv].indexOf(to.near) + (to.after ? 1 : 0) : L[to.lv].length;
+    L[to.lv].splice(k, 0, id);
+    if (JSON.stringify(L) !== was) {
+      setDoc(doc(db, "settings", "levels"), { l1: L[1], l2: L[2], l3: L[3], at: serverTimestamp() })
+        .catch((e) => { console.error(e); toast("옮기지 못했어요. 관리자로 입장했는지 확인해 주세요."); });
+      if (from !== to.lv) toast(`${GAMES[id].name} → ${LEVELS[to.lv]}으로 옮겼어요. 모든 방에 적용돼요.`);
+    }
+  }
+  renderTeacher();
+}
+$("gameTabs").addEventListener("pointerdown", (e) => {
+  const el = e.target.closest(".game-tab");
+  if (!el || el.disabled || e.button > 0 || GD.on || T.role !== "admin") return;
+  const touch = e.pointerType !== "mouse";
+  GD.cand = { el, x: e.clientX, y: e.clientY, pid: e.pointerId, touch };
+  if (touch) GD.cand.timer = setTimeout(() => { if (GD.cand && !GD.on && GD.cand.el.isConnected) gdStart(); }, 350);
+});
+window.addEventListener("pointermove", (e) => {
+  const c = GD.cand;
+  if (!c || e.pointerId !== c.pid) return;
+  if (!GD.on) {
+    const far = Math.hypot(e.clientX - c.x, e.clientY - c.y);
+    if (c.touch) { if (far > 10) gdEnd(false); return; }   // 길게 누르기 전에 움직이면 화면 넘기기로 봄
+    if (far < 6) return;
+    if (!c.el.isConnected) { GD.cand = null; return; }
+    gdStart();
+  }
+  GD.x = e.clientX; GD.y = e.clientY;
+  GD.ghost.style.left = e.clientX - GD.dx + "px"; GD.ghost.style.top = e.clientY - GD.dy + "px";
+  gdMark(e.clientX, e.clientY);
+});
+window.addEventListener("pointerup", (e) => { if (GD.cand && e.pointerId === GD.cand.pid) gdEnd(true); });
+window.addEventListener("pointercancel", (e) => { if (GD.cand && e.pointerId === GD.cand.pid) gdEnd(false); });
+window.addEventListener("keydown", (e) => { if (e.key === "Escape" && GD.on) gdEnd(false); });
+window.addEventListener("touchmove", (e) => { if (GD.on) e.preventDefault(); }, { passive: false });
+$("gameTabs").addEventListener("contextmenu", (e) => { if (GD.cand || GD.on) e.preventDefault(); });
+$("gameTabs").addEventListener("dragstart", (e) => e.preventDefault());
+
 function renderTeacher() {
   const r = T.room;
   if (!r) return;
@@ -3824,16 +3935,7 @@ function renderTeacher() {
     return `<button class="tc-btn game-on ${on ? "active" : ""}" data-gon="${id}" ${lock ? "disabled title=\"지금 하는 게임은 끌 수 없어요\"" : ""}>${on ? "✅" : "⬜"} ${g.name}</button>`;
   }).join("");
   $("gameOnNote").textContent = `켠 게임 ${ons.length}개 · 끈 게임은 학생 연습과 게임 방법에서도 사라져요`;
-  const shown = Object.keys(GAME_INFO).filter((id) => ons.includes(id) || (playing && r.game === id));
-  $("gameTabs").innerHTML = [1, 2, 3].map((lv) => {
-    const ids = shown.filter((id) => GAME_INFO[id][0] === lv);
-    if (!ids.length) return "";
-    return `<div class="gt-group lv${lv}"><div class="gt-level">${LEVELS[lv]}</div><div class="game-tabs">${ids.map((id) => {
-      const [, type, info] = GAME_INFO[id];
-      return `<button class="game-tab ${id === game ? "active" : ""}" data-game="${id}" ${playing ? "disabled" : ""}><span class="gt-line gt-name">${GAMES[id].name}</span><span class="gt-line gt-type">${PLAY_TYPE[type]}</span><span class="gt-line gt-info">${info}</span></button>`;
-    }).join("")}</div></div>`;
-  }).join("");
-  fitRows($("gameTabs"), ".gt-line");
+  renderGameTabs(r, game, ons, playing);
   $("gameDesc").textContent = GAMES[game].desc;
   $("fencePanel").classList.toggle("hidden", game !== "fence");
   $("wgPanel").classList.toggle("hidden", !isDuel(game));
@@ -4696,7 +4798,7 @@ $("gameOnBtns").addEventListener("click", (e) => {
 });
 $("gameTabs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-game]");
-  if (!b || b.disabled) return;
+  if (!b || b.disabled || GD.noClick) return;
   T.game = b.dataset.game; renderTeacher();
 });
 $("levelBtns").addEventListener("click", (e) => {
