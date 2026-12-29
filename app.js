@@ -6,25 +6,25 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction, query, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v1.99";
-import { PRACTICE } from "./practice.js?v=v1.99";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v1.99";
-import * as WG from "./wallgo.js?v=v1.99";
-import * as JG from "./janggi.js?v=v1.99";
-import * as CL from "./colorlink.js?v=v1.99";
-import * as EQ from "./equation.js?v=v1.99";
-import * as NC from "./numcode.js?v=v1.99";
-import * as TD from "./tiles.js?v=v1.99";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v1.99";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v1.99";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v1.99";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v1.99";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v1.99";
-import { CODE_POOL } from "./code_pool.js?v=v1.99";
-import { CODE_DIFF } from "./code_diff.js?v=v1.99";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v1.99";
+import { PUZZLES } from "./puzzles.js?v=v2.0";
+import { PRACTICE } from "./practice.js?v=v2.0";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v2.0";
+import * as WG from "./wallgo.js?v=v2.0";
+import * as JG from "./janggi.js?v=v2.0";
+import * as CL from "./colorlink.js?v=v2.0";
+import * as EQ from "./equation.js?v=v2.0";
+import * as NC from "./numcode.js?v=v2.0";
+import * as TD from "./tiles.js?v=v2.0";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v2.0";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v2.0";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v2.0";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v2.0";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v2.0";
+import { CODE_POOL } from "./code_pool.js?v=v2.0";
+import { CODE_DIFF } from "./code_diff.js?v=v2.0";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v2.0";
 
-const VERSION = "v1.99";
+const VERSION = "v2.0";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -880,7 +880,7 @@ $("introAgain").addEventListener("click", () => { showScreen("intro"); introShow
 (() => {
   let seen = false;
   try { seen = sessionStorage.getItem("angel_intro_seen") === "1"; } catch (e) { /* 없음 */ }
-  if (seen) showScreen("entry"); else introShow(0);
+  if (seen || readTSess()) showScreen("entry"); else introShow(0);
 })();
 
 // ---------- 익명 로그인 ----------
@@ -3499,6 +3499,40 @@ async function teacherLogin(pw, name = "") {
   }
   startTeacher(await pickRoom());
 }
+// ----- 새로고침해도 선생님·관리자 화면 이어가기 -----
+// 이 탭에만 { role, name, room }을 적어 둠(sessionStorage: 새로고침하면 남고, 탭을 닫거나 [나가기]를 누르면 사라짐). 비밀번호는 저장하지 않음
+// 이어갈 때는 서버의 입장 기록(teachers·tsessions)과 승인 여부를 다시 확인함
+function readTSess() { try { const v = JSON.parse(sessionStorage.getItem("angel_tsess") || "null"); return v && (v.role === "admin" || (v.role === "teacher" && v.name)) ? v : null; } catch (e) { return null; } }
+function saveTSess(v) { try { if (v) sessionStorage.setItem("angel_tsess", JSON.stringify(v)); else sessionStorage.removeItem("angel_tsess"); } catch (e) { /* 저장 안 됨 */ } }
+async function resumeTeacher() {
+  const v = readTSess();
+  if (!v) return;
+  let cancel = false;
+  const entry = $("entry");
+  const done = (msg) => { entry.classList.remove("resuming"); $("resumeBox").classList.add("hidden"); if (msg) { document.querySelector('.tab[data-tab="teacher"]').click(); $("entryMsg").textContent = msg; } };
+  $("resumeBox").classList.remove("hidden"); entry.classList.add("resuming");
+  $("resumeCancel").onclick = () => { cancel = true; saveTSess(null); done(); };
+  try {
+    await authReady;
+    let ok = false;
+    if (v.role === "admin") ok = (await getDoc(doc(db, "teachers", user.uid))).exists();
+    else {
+      const [ss, acc] = await Promise.all([getDoc(doc(db, "tsessions", user.uid)), getDoc(doc(db, "teacherAccounts", v.name))]);
+      ok = ss.exists() && ss.get("name") === v.name && acc.exists() && acc.get("approved") === true;
+    }
+    if (cancel) return;
+    if (!ok) { saveTSess(null); return done("입장 기록이 끝났어요. 다시 입장해 주세요."); }
+    Object.assign(T, v.role === "admin" ? { role: "admin", owner: "admin", tname: "관리자" } : { role: "teacher", owner: v.name, tname: v.name });
+    if (v.room) localStorage.setItem(roomKey(), v.room);   // 이 탭에서 쓰던 방
+    const code = await pickRoom();
+    if (cancel) return;
+    done();
+    startTeacher(code);
+  } catch (e) {
+    console.error(e);
+    if (!cancel) done("다시 들어가지 못했어요. 인터넷 연결을 확인하고 새로고침하거나, 비밀번호로 입장해 주세요.");
+  }
+}
 const roomKey = () => "angel_teacher_room_" + T.owner;
 const canUseRoom = (r) => T.role === "admin" || (r && r.owner === T.owner);
 async function pickRoom() {
@@ -3536,6 +3570,7 @@ function stopTeacher() { T.unsubs.forEach((u) => u()); T.unsubs = []; clearInter
 async function startTeacher(code) {
   stopTeacher();
   localStorage.setItem(roomKey(), code);
+  saveTSess({ role: T.role, name: T.role === "teacher" ? T.tname : "", room: code });
   $("tWho").textContent = T.role === "admin" ? "👑 관리자" : `🧑‍🏫 ${T.tname} 선생님`;
   $("tAdminBtn").classList.toggle("hidden", T.role !== "admin");
   const roomRef = doc(db, "rooms", code);
@@ -3901,11 +3936,9 @@ function renderTeacher() {
     if (st.ok || (st.done && st.cls === "ok")) nOk++; else if (st.done && !st.spectator) nBad++; else if (st.solving) nSolve++; else if (st.cls === "wait") nWait++;
     const t = teamOf(p, tc);
     return `<div class="pc ${st.cls}">
-      <span class="pc-av">${avHTML(p)}</span>
-      <span class="pc-name">${esc(p.name)}</span>
-      <span class="pc-rank">${p.rank}등</span>${tc ? `<button class="team-badge" data-team="${esc(p.id)}" title="눌러서 팀 바꾸기">${t ? TEAMS[t].icon + " " + TEAMS[t].name.replace(" 천사팀", "") : "팀 없음"}</button>` : ""}
-      <span class="pc-st">${st.txt}</span>
-      <span class="pc-score">${p.score || 0}점</span>
+      <div class="pc-line pc-top"><span class="pc-av">${avHTML(p)}</span><span class="pc-name">${esc(p.name)}</span></div>
+      <div class="pc-line pc-mid"><span class="pc-rank">${p.rank}등</span>${tc ? `<button class="team-badge" data-team="${esc(p.id)}" title="눌러서 팀 바꾸기">${t ? TEAMS[t].icon + " " + TEAMS[t].name.replace(" 천사팀", "") : "팀 없음"}</button>` : ""}<span class="pc-score">${p.score || 0}점</span></div>
+      <div class="pc-line pc-st">${st.txt}</div>
       <button class="kick" data-kick="${esc(p.id)}" title="내보내기">✕</button>
     </div>`;
   };
@@ -3922,7 +3955,7 @@ function renderTeacher() {
     if (none.length) html += `<div class="team-group t0">팀 없음 <small>${none.length}명</small></div>` + none.map(card).join("");
   } else html = list.map(card).join("");
   $("tPlayers").innerHTML = html;
-  fitRows($("tPlayers"), ".pc");
+  fitRows($("tPlayers"), ".pc-line");
   // 점수 순위 목록
   const medal = (n) => (n === 1 ? "🥇" : n === 2 ? "🥈" : n === 3 ? "🥉" : n);
   $("tRankList").innerHTML = list.map((p) => {
@@ -3946,7 +3979,7 @@ function fitRows(box, sel) {
   }
 }
 let fitW = 0;
-const refit = () => { fitRows($("tPlayers"), ".pc"); fitRows($("tRankList"), "li"); };
+const refit = () => { fitRows($("tPlayers"), ".pc-line"); fitRows($("tRankList"), "li"); };
 new ResizeObserver(() => { const w = $("tPlayers").clientWidth; if (w && w !== fitW) { fitW = w; refit(); } }).observe($("tPlayers"));
 if (document.fonts) document.fonts.addEventListener("loadingdone", refit);
 
@@ -4908,7 +4941,7 @@ $("newRoomBtn").addEventListener("click", async () => {
   finally { $("newRoomBtn").disabled = false; }
 });
 $("tLeave").addEventListener("click", async () => {
-  stopTeacher(); hideExplain(); showScreen("entry");
+  stopTeacher(); saveTSess(null); hideExplain(); showScreen("entry");
   if (T.role === "teacher" && user) deleteDoc(doc(db, "tsessions", user.uid)).catch(() => {});
 });
 // ----- 관리자: 교사 승인 -----
@@ -4974,3 +5007,6 @@ document.querySelectorAll(".fs-btn").forEach((b) => b.addEventListener("click", 
 document.addEventListener("fullscreenchange", fsSync);
 document.addEventListener("webkitfullscreenchange", fsSync);
 if (!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)) document.querySelectorAll(".fs-btn").forEach((b) => (b.style.display = "none"));
+
+// 새로고침한 선생님·관리자는 쓰던 방으로 바로 들어감
+resumeTeacher();
