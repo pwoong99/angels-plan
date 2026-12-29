@@ -6,25 +6,25 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction, query, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v2.01";
-import { PRACTICE } from "./practice.js?v=v2.01";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v2.01";
-import * as WG from "./wallgo.js?v=v2.01";
-import * as JG from "./janggi.js?v=v2.01";
-import * as CL from "./colorlink.js?v=v2.01";
-import * as EQ from "./equation.js?v=v2.01";
-import * as NC from "./numcode.js?v=v2.01";
-import * as TD from "./tiles.js?v=v2.01";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v2.01";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v2.01";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v2.01";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v2.01";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v2.01";
-import { CODE_POOL } from "./code_pool.js?v=v2.01";
-import { CODE_DIFF } from "./code_diff.js?v=v2.01";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v2.01";
+import { PUZZLES } from "./puzzles.js?v=v2.02";
+import { PRACTICE } from "./practice.js?v=v2.02";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v2.02";
+import * as WG from "./wallgo.js?v=v2.02";
+import * as JG from "./janggi.js?v=v2.02";
+import * as CL from "./colorlink.js?v=v2.02";
+import * as EQ from "./equation.js?v=v2.02";
+import * as NC from "./numcode.js?v=v2.02";
+import * as TD from "./tiles.js?v=v2.02";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v2.02";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v2.02";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v2.02";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v2.02";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v2.02";
+import { CODE_POOL } from "./code_pool.js?v=v2.02";
+import { CODE_DIFF } from "./code_diff.js?v=v2.02";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v2.02";
 
-const VERSION = "v2.01";
+const VERSION = "v2.02";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -53,6 +53,24 @@ const GAMES = {
   flags: { name: "만국기", icon: "🚩", desc: "국기 10개를 1.5초씩 3번 보고 외운 뒤, 보기 20개 중 앞에서 본 국기 5개 고르기 · 개인전 · 모두 함께 시작 · 문제는 모두 같게/학생마다 다르게 고를 수 있음(난이도는 비슷하게) · 세트마다 맞힌 개수만큼 점수", team: false },
   code: { name: "비밀 코드", icon: "🔐", desc: "단서를 보고 카드 중 비밀 코드 카드를 찾아내기 · 개인전 · 문제는 모두 같게/학생마다 다르게 고를 수 있음(난이도는 비슷하게) · 승부가 아니라 시간 안에 푼 문제 수만큼 점수", team: false },
   spot: { name: "달라진 그림 찾기", icon: "🔍", desc: "원래 그림을 외운 뒤, 사라지고 나온 바뀐 그림에서 바뀐 곳 찾기 · 개인전 · 찾은 만큼 점수", team: false }
+};
+// 게임 고르기 타일: 난이도(1 초급·2 중급·3 고급) · 경기 방식(solo 개인전, duel 1:1, group 2~4명) · 한마디 소개
+const LEVELS = { 1: "초급", 2: "중급", 3: "고급" };
+const PLAY_TYPE = { solo: "👤 개인전", duel: "⚔️ 1:1 대결", group: "👥 2~4명 대결" };
+const GAME_INFO = {
+  cube: [1, "solo", "큐브 개수 세기"],
+  davinci: [1, "duel", "숨은 숫자 추리"],
+  fence: [2, "solo", "울타리 하나로 잇기"],
+  sym: [2, "solo", "선대칭 모양 만들기"],
+  flags: [2, "solo", "국기 보고 외우기"],
+  code: [2, "solo", "단서로 카드 찾기"],
+  spot: [2, "solo", "바뀐 곳 찾기"],
+  janggi: [2, "duel", "카드 순서로 말 잡기"],
+  colorlink: [2, "duel", "같은 색 길 잇기"],
+  tiles: [2, "duel", "숫자 묶음 만들기"],
+  wallgo: [2, "group", "벽 세워 땅 넓히기"],
+  wallgo2: [3, "group", "두 가지 말로 땅 넓히기"],
+  equation: [3, "duel", "비밀 수식 맞히기"]
 };
 // 만국기: 단계 = 비슷한 국기를 섞는 정도(1 적게 · 2 보통 · 3 많이), 세트 수·국기 하나 보는 시간·보여 주는 횟수는 선생님이 정함
 // 데블스 플랜 규칙: 국기 10개를 1.5초씩, 같은 순서로 3번 보여 줌. 모두 같은 시각에 함께 진행, 문제는 학생마다 다름(같은 단계)
@@ -3806,8 +3824,16 @@ function renderTeacher() {
     return `<button class="tc-btn game-on ${on ? "active" : ""}" data-gon="${id}" ${lock ? "disabled title=\"지금 하는 게임은 끌 수 없어요\"" : ""}>${on ? "✅" : "⬜"} ${g.name}</button>`;
   }).join("");
   $("gameOnNote").textContent = `켠 게임 ${ons.length}개 · 끈 게임은 학생 연습과 게임 방법에서도 사라져요`;
-  $("gameTabs").innerHTML = Object.entries(GAMES).filter(([id]) => ons.includes(id) || (playing && r.game === id)).map(([id, g]) =>
-    `<button class="game-tab ${id === game ? "active" : ""}" data-game="${id}" ${playing ? "disabled" : ""}>${g.name}</button>`).join("");
+  const shown = Object.keys(GAME_INFO).filter((id) => ons.includes(id) || (playing && r.game === id));
+  $("gameTabs").innerHTML = [1, 2, 3].map((lv) => {
+    const ids = shown.filter((id) => GAME_INFO[id][0] === lv);
+    if (!ids.length) return "";
+    return `<div class="gt-group lv${lv}"><div class="gt-level">${LEVELS[lv]}</div><div class="game-tabs">${ids.map((id) => {
+      const [, type, info] = GAME_INFO[id];
+      return `<button class="game-tab ${id === game ? "active" : ""}" data-game="${id}" ${playing ? "disabled" : ""}><span class="gt-line gt-name">${GAMES[id].name}</span><span class="gt-line gt-type">${PLAY_TYPE[type]}</span><span class="gt-line gt-info">${info}</span></button>`;
+    }).join("")}</div></div>`;
+  }).join("");
+  fitRows($("gameTabs"), ".gt-line");
   $("gameDesc").textContent = GAMES[game].desc;
   $("fencePanel").classList.toggle("hidden", game !== "fence");
   $("wgPanel").classList.toggle("hidden", !isDuel(game));
@@ -4038,7 +4064,7 @@ function fitRows(box, sel) {
   }
 }
 let fitW = 0;
-const refit = () => { fitRows($("tPlayers"), ".pc-line"); fitRows($("tRankList"), "li"); };
+const refit = () => { fitRows($("gameTabs"), ".gt-line"); fitRows($("tPlayers"), ".pc-line"); fitRows($("tRankList"), "li"); };
 new ResizeObserver(() => { const w = $("tPlayers").clientWidth; if (w && w !== fitW) { fitW = w; refit(); } }).observe($("tPlayers"));
 if (document.fonts) document.fonts.addEventListener("loadingdone", refit);
 

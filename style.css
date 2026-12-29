@@ -279,11 +279,22 @@ h3 { margin: 0 0 10px; font-size: 1.2rem; }
 .team-chip { background: #f1eaff; color: #7a55d8; }
 .sub-note { font-family: inherit; font-size: .8rem; color: var(--muted); font-weight: 600; }
 .game-area { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.game-tabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; }
-.game-tab { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 12px 8px; border-radius: 16px; border: 2.5px solid var(--line); background: #fff; cursor: pointer; font-family: "Jua"; font-size: 1.08rem; color: var(--ink); white-space: nowrap; }
-.game-tab span { font-size: 1.3rem; }
-.game-tab.active { border-color: var(--pink); background: #fff0f5; color: var(--pink-d); box-shadow: 0 4px 0 #ffc9da; }
-.game-tab:disabled { opacity: .5; cursor: default; }
+/* 게임 고르기: 난이도별 묶음(초급 초록·중급 노랑·고급 빨강), 타일에 이름·경기 방식·한마디 소개 */
+.gt-wrap { display: flex; flex-direction: column; gap: 10px; }
+.gt-group.lv1 { --lv: #2fae7a; --lv-d: #1f8a5e; --lv-bg: #e9f9f1; --lv-line: #a9e3c9; --lv-on: #9be6c3; }
+.gt-group.lv2 { --lv: #e59a00; --lv-d: #a86c00; --lv-bg: #fff7e0; --lv-line: #f7d98a; --lv-on: #ffd561; }
+.gt-group.lv3 { --lv: #e5506a; --lv-d: #c23450; --lv-bg: #ffeef1; --lv-line: #f8b9c5; --lv-on: #ffabba; }
+.gt-level { display: inline-block; margin-bottom: 6px; padding: 2px 16px; border-radius: 999px; background: var(--lv); color: #fff; font-family: "Jua"; font-size: 1.05rem; }
+.game-tabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.game-tab { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; padding: 9px 8px; border-radius: 16px; border: 2.5px solid var(--lv-line); background: var(--lv-bg); cursor: pointer; color: var(--ink); font-family: inherit; text-align: center; }
+.gt-line { --fs: 1; display: block; white-space: nowrap; overflow: hidden; }
+.gt-name { font-family: "Jua"; font-size: calc(var(--fs) * 1.15rem); height: 1.5rem; line-height: 1.5rem; }
+.gt-type { font-weight: 700; font-size: calc(var(--fs) * .88rem); color: var(--lv-d); }
+.gt-info { font-weight: 600; font-size: calc(var(--fs) * .78rem); color: var(--muted); }
+.game-tab.active { border-color: var(--lv-d); background: var(--lv-on); box-shadow: 0 4px 0 var(--lv-d); }
+.game-tab.active .gt-type, .game-tab.active .gt-info { color: var(--ink); }
+.game-tab:disabled:not(.active) { opacity: .5; }
+.game-tab:disabled { cursor: default; }
 .game-desc { color: var(--muted); font-weight: 700; margin: 8px 0 12px; font-size: .92rem; }
 .hint { color: var(--muted); font-size: .88rem; line-height: 1.5; }
 .tc-btns { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
@@ -1084,7 +1095,6 @@ body.st-playing #flagsArea .flag-one { width: min(90vw, calc((100 * var(--vh) - 
 .modal label.prac-cfg { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin: 0; }
 .modal label.prac-cfg.all { margin: 4px 0 8px; }
 .modal .prac-cfg select { width: auto; margin: 0; }
-.game-tab { padding-left: 6px; padding-right: 6px; font-size: 1.02rem; letter-spacing: -.02em; }
 /* 새로고침 뒤 이어서 들어가기 */
 .resume-box { text-align: center; padding: 18px 8px; }
 .resume-box p { font-family: "Jua"; font-size: 1.2rem; color: var(--blue); margin: 0 0 10px; }
