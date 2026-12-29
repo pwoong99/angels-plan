@@ -7,7 +7,7 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>😇</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=v2.04">
+<link rel="stylesheet" href="style.css?v=v2.05">
 </head>
 <body>
 
@@ -833,6 +833,9 @@
       <div id="pracCfgRows"></div>
       <p class="hint" id="pracCfgNote"></p>
     </div>
+    <h4>🎯 난이도별 점수</h4>
+    <p class="hint">어려운 게임일수록 점수를 더 받아요. 이기거나 맞혀서 얻는 점수에 곱하고, 참여 점수와 패배 점수는 그대로예요. 모든 방에 똑같이, 다음 라운드부터 적용돼요.</p>
+    <div id="lvmRows"></div>
     <h4>🔔 라운드 효과음 <span id="sndState" class="prac-state"></span></h4>
     <p class="hint">라운드가 시작될 때와 끝날 때 딩동 소리가 나요. 모든 방에 똑같이 적용돼요.</p>
     <div id="sndBox">
@@ -871,7 +874,8 @@
 <div id="ptsModal" class="overlay hidden">
   <div class="modal wide">
     <h3>⚙️ 점수 설정</h3>
-    <p class="hint">모든 게임이 비슷한 크기의 점수를 주도록 맞춰 두었어요. 시간 안에 맞히면 빨리 내든 늦게 내든 모두 같은 점수예요.</p>
+    <p class="hint">여기 적은 점수에 게임 난이도 배율(초급·중급·고급)이 곱해져요. 배율은 게임 고르기에서 볼 수 있어요.</p>
+    <p class="hint">시간 안에 맞히면 빨리 내든 늦게 내든 모두 같은 점수예요.</p>
     <h4>🧩 혼자 푸는 게임 (울타리치기 · 대칭 퍼즐 · 큐브 세기 · 달라진 그림 찾기 · 만국기 · 비밀 코드)</h4>
     <p class="hint">다 맞히면 <b>기본 점수 × 단계 배율</b>. 여러 문제·여러 곳을 푸는 게임은 맞힌 비율만큼 받아요.<br>
       이번 판에 참여한 학생은 틀려도 참여 점수를 받고, 아무것도 하지 않은 학생(결석 등)은 0점이에요.</p>
@@ -886,7 +890,7 @@
       <label>중간·무승부 <input id="wgDraw" type="number" min="0" max="100"></label>
       <label>꼴찌(패배) <input id="wgLose" type="number" min="0" max="100"></label>
     </div>
-    <p class="hint">3~4명 조에서는 1등이 승리 점수, 꼴찌가 패배(참여) 점수, 그 사이 등수가 중간 점수를 받아요. 모두 같은 땅이면 무승부예요. 카드 장기·컬러 링크·수식 신호등·다빈치 코드·루미큐브은 승리·무승부·패배 점수를 받아요.</p>
+    <p class="hint">3~4명 조에서는 1등이 승리 점수, 꼴찌가 패배(참여) 점수, 그 사이 등수가 중간 점수를 받아요. 모두 같은 땅이면 무승부예요. 카드 장기·컬러 링크·수식 신호등·다빈치 코드·루미큐브는 승리·무승부·패배 점수를 받아요.</p>
     <div class="modal-btns">
       <button class="btn ghost" id="ptsDefault">기본값으로</button>
       <button class="btn ghost" id="ptsCancel">취소</button>
@@ -925,6 +929,6 @@
 <div id="toast" class="toast"></div>
 <div id="updBar" class="upd-bar hidden"><span id="updText"></span><button class="btn primary small" id="updBtn">지금 새로고침</button></div>
 
-<script type="module" src="app.js?v=v2.04"></script>
+<script type="module" src="app.js?v=v2.05"></script>
 </body>
 </html>

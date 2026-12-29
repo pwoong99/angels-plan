@@ -6,25 +6,25 @@ import {
   onSnapshot, serverTimestamp, increment, arrayUnion, writeBatch, deleteField, runTransaction, query, where
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import { PUZZLES } from "./puzzles.js?v=v2.04";
-import { PRACTICE } from "./practice.js?v=v2.04";
-import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v2.04";
-import * as WG from "./wallgo.js?v=v2.04";
-import * as JG from "./janggi.js?v=v2.04";
-import * as CL from "./colorlink.js?v=v2.04";
-import * as EQ from "./equation.js?v=v2.04";
-import * as NC from "./numcode.js?v=v2.04";
-import * as TD from "./tiles.js?v=v2.04";
-import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v2.04";
-import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v2.04";
-import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v2.04";
-import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v2.04";
-import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v2.04";
-import { CODE_POOL } from "./code_pool.js?v=v2.04";
-import { CODE_DIFF } from "./code_diff.js?v=v2.04";
-import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v2.04";
+import { PUZZLES } from "./puzzles.js?v=v2.05";
+import { PRACTICE } from "./practice.js?v=v2.05";
+import { Board, checkSolution, diagnose, encodeEdges, decodeEdges, decodeAnswer } from "./board.js?v=v2.05";
+import * as WG from "./wallgo.js?v=v2.05";
+import * as JG from "./janggi.js?v=v2.05";
+import * as CL from "./colorlink.js?v=v2.05";
+import * as EQ from "./equation.js?v=v2.05";
+import * as NC from "./numcode.js?v=v2.05";
+import * as TD from "./tiles.js?v=v2.05";
+import { CUBES, cubeSVG, cubeCount, cubeTopHTML } from "./cubes.js?v=v2.05";
+import { SYM, symInfo, SymBoard, checkSym, decodeState, encodeState, initialState, answerState } from "./sym.js?v=v2.05";
+import { SPOT_LEVELS, SpotGame, spotBoxes, spotTitle, preloadSpot } from "./spot.js?v=v2.05";
+import { FLAG_NAMES, FLAG_SHOW, FLAG_PICK, TRAP_NAMES, FLAG_LEAD, FLAG_PICK_SEC, flagImg, decodeFlagSet, scoreFlagPicks, preloadFlags, flagTimes, flagPhaseAt, flagSetsFor } from "./flags.js?v=v2.05";
+import { CODE_LEVELS, CODE_COLORS, CODE_SHAPES, makeCodeProblem, decodeCodeProblem, codeRandom, codeCorrect, codeStr, codeParse, clueOk, codeCardHTML, letterOf } from "./code.js?v=v2.05";
+import { CODE_POOL } from "./code_pool.js?v=v2.05";
+import { CODE_DIFF } from "./code_diff.js?v=v2.05";
+import { avatarSVG, preloadAvatar, PARTS, PART_ORDER, OPTION_LABELS, randomAvatar, cleanAvatar, shownOptions, wingInfo, WING_LEVELS, DEFAULT_WING_TH, validWingTh, setWingThresholds } from "./avatar.js?v=v2.05";
 
-const VERSION = "v2.04";
+const VERSION = "v2.05";
 
 const firebaseConfig = {
   apiKey: "AIzaSyCcHVmlC3jmTnECeB4NwKh65TdXhuNt80w",
@@ -666,7 +666,7 @@ const EXPLAIN = {
     { title: "하나로 닫힌 울타리", text: "울타리는 끊기지 않고 하나로 닫혀야 해요.\n두 개로 나뉘면 안 되고, 모든 점을 쓸 필요는 없어요.", show: () => fenceShow(FENCE_DEMO.ans, { fill: true }) },
     { title: "울타리 치는 법", text: "점과 점 사이를 톡 누르거나, 점을 따라 쭉 그어요.\n[지우기]를 켜고 울타리를 누르면 지워져요.", show: () => fenceShow(new Set([...FENCE_DEMO.ans].slice(0, Math.ceil(FENCE_DEMO.ans.size / 2)))) },
     { title: "점수", text: "제출은 딱 한 번! 시간 안에 맞히면 모두 같은 점수예요. 빨리 낸다고 더 주지 않으니 차분히 확인하고 내요.\n어려운 단계일수록 점수가 커져요.",
-      show: (r) => { noBoard(); const P = roomPts(r); return pill(`맞히면 ${P.base}점`, "g") + pill("빨리 내도 점수는 같아요", "y") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음", "p") + pill(`틀려도 참여 ${P.part}점`); } }
+      show: (r) => { noBoard(); const P = roomPts(r, lvMult("fence")); return pill(`맞히면 ${P.base}점`, "g") + pill("빨리 내도 점수는 같아요", "y") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음", "p") + pill(`틀려도 참여 ${P.part}점`); } }
   ],
   wallgo: [
     { title: "🧱 벽바둑 1이란?", text: "친구들과 2~4명이 겨루는 땅따먹기 게임이에요. 7×7 판을 써요.\n2명이면 말 4개씩, 3~4명이면 말 2개씩!", show: () => wallShow(WG_DEMO.init) },
@@ -678,7 +678,7 @@ const EXPLAIN = {
     { title: "끝과 승부", text: "서로 다른 색 말이 같은 공간에 없으면 끝!\n내 말만 있는 공간의 칸 수가 내 땅이에요. 땅이 넓은 순서로 등수가 정해져요.",
       show: () => { const m = WG_DEMO.end; wallShow(m, { regions: true }); return pill(`분홍 땅 ${m.scores.a}칸`, "p") + pill(`파랑 땅 ${m.scores.b}칸`); } },
     { title: "시간과 점수", text: "한 수마다 제한 시간이 있어요. 시간이 지나면 아무 곳에나 저절로 둬요.\n져도 참여 점수를 받아요!",
-      show: (r) => { noBoard(); const W = roomWg(r); return pill(`한 수 ${(r && r.turnSec) || DEFAULT_TURN}초`) + pill(`1등 ${W.win}점`, "g") + pill(`중간 등수·무승부 ${W.draw}점`, "y") + pill(`꼴찌 ${W.lose}점`, "p"); } }
+      show: (r) => { noBoard(); const W = roomWg(r, lvMult("wallgo")); return pill(`한 수 ${(r && r.turnSec) || DEFAULT_TURN}초`) + pill(`1등 ${W.win}점`, "g") + pill(`중간 등수·무승부 ${W.draw}점`, "y") + pill(`꼴찌 ${W.lose}점`, "p"); } }
   ],
   wallgo2: [
     { title: "🔷 벽바둑 2란?", text: "벽바둑 1과 같은 땅따먹기인데, 말이 두 종류예요!\n네모 말과 동그라미 말을 잘 골라 써야 해요.", show: () => wallShow(WG2_DEMO.init) },
@@ -690,14 +690,14 @@ const EXPLAIN = {
     { title: "벽 세우기와 끝", text: "움직인 칸 둘레에 벽을 꼭 하나 세워요.\n서로 다른 색 말이 같은 공간에 없으면 끝! 내 말만 있는 공간이 내 땅이에요.",
       show: () => { const m = WG2_DEMO.end; wallShow(m, { regions: true }); return pill(`분홍 땅 ${m.scores.a}칸`, "p") + pill(`파랑 땅 ${m.scores.b}칸`); } },
     { title: "시간과 점수", text: "한 수마다 제한 시간이 있어요. 시간이 지나면 아무 곳에나 저절로 둬요.\n져도 참여 점수를 받아요!",
-      show: (r) => { noBoard(); const W = roomWg(r); return pill(`한 수 ${(r && r.turnSec) || DEFAULT_TURN}초`) + pill(`1등 ${W.win}점`, "g") + pill(`중간 등수·무승부 ${W.draw}점`, "y") + pill(`꼴찌 ${W.lose}점`, "p"); } }
+      show: (r) => { noBoard(); const W = roomWg(r, lvMult("wallgo2")); return pill(`한 수 ${(r && r.turnSec) || DEFAULT_TURN}초`) + pill(`1등 ${W.win}점`, "g") + pill(`중간 등수·무승부 ${W.draw}점`, "y") + pill(`꼴찌 ${W.lose}점`, "p"); } }
   ],
   sym: [
     { title: "🦋 대칭 퍼즐이란?", text: "흩어진 조각들을 모아서 선대칭 모양을 만드는 퍼즐이에요.\n선대칭: 한 줄을 따라 접으면 양쪽이 꼭 겹치는 모양!", show: () => symShow(false) },
     { title: "옮기고 돌리기", text: "조각을 손가락으로 끌면 옮겨져요.\n조각을 한 번 톡 누르면 오른쪽으로 90° 돌아가요. (뒤집기는 안 돼요)", show: () => { symShow(false); return pill("끌기 = 옮기기", "y") + pill("톡 = 돌리기", "g"); } },
     { title: "완성하면 저절로 제출!", text: "조각을 모두 겹치지 않게 붙여서 선대칭 모양을 만들면 바로 제출돼요.\n대칭축은 세로·가로·대각선 어느 쪽이든 괜찮아요. 정답 모양이 여러 개일 수도 있어요!", show: () => { symShow(true); return pill("점선 = 대칭축", "p"); } },
     { title: "점수", text: "시간 안에 완성하면 모두 같은 점수예요!\n어려운 단계일수록 점수가 커져요.",
-      show: (r) => { noBoard(); const P = roomPts(r); return pill(`완성 ${P.base}점`, "g") + pill("빨리 해도 점수는 같아요", "y") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음") + pill(`틀려도 참여 ${P.part}점`); } }
+      show: (r) => { noBoard(); const P = roomPts(r, lvMult("sym")); return pill(`완성 ${P.base}점`, "g") + pill("빨리 해도 점수는 같아요", "y") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음") + pill(`틀려도 참여 ${P.part}점`); } }
   ],
   flags: [
     { title: "🚩 만국기란?", text: "국기 10개가 1.5초씩 하나씩 나와요. 같은 순서로 3번 보여 줄 테니 잘 외워 두세요!\n그다음 국기 20개가 한꺼번에 나오면, 그중 앞에서 본 국기 5개를 골라요.", show: () => flagShow("one") + pill("① 👀 10개 × 1.5초 × 3번", "y") },
@@ -706,7 +706,7 @@ const EXPLAIN = {
     { title: "😈 비슷한 국기 조심!", text: "색과 줄무늬가 비슷한 국기가 섞여 나와요. 이탈리아와 아일랜드, 코트디부아르처럼요!\n색의 순서와 가운데 무늬까지 꼼꼼히 외워야 해요.", show: () => flagShow("grid") + pill("비슷한 국기 = 함정", "p") },
     { title: "다 함께 시작!", text: "선생님이 스타트하면 10초 뒤에 모두 함께 1세트가 시작되고, 다음 세트도 함께 넘어가요.\n친구 화면을 보지 말고, 내가 외운 것만 골라요!\n세트마다 맞힌 개수가 점수예요(최대 5점).", show: () => flagShow("table") + pill("세트 점수 = 맞힌 개수", "g") },
     { title: "점수", text: "마지막 세트가 끝나면 저절로 제출돼요. 맞힌 국기 개수만큼 점수를 받아요.\n비슷한 국기가 많고, 국기를 보는 시간이 짧을수록 점수가 커져요.",
-      show: (r) => { const P = roomPts(r); flagShow("table"); const m = flagMult(flagCfgOf({ flags: (r && r.flagCfg) || (r && r.flags) })); return pill(`모두 맞히면 ${P.base}점`, "g") + pill("맞힌 개수만큼", "p") + pill(P.mult ? `이번 설정 ×${m}` : "배율 없음"); } }
+      show: (r) => { const P = roomPts(r, lvMult("flags")); flagShow("table"); const m = flagMult(flagCfgOf({ flags: (r && r.flagCfg) || (r && r.flags) })); return pill(`모두 맞히면 ${P.base}점`, "g") + pill("맞힌 개수만큼", "p") + pill(P.mult ? `이번 설정 ×${m}` : "배율 없음"); } }
   ],
   equation: [
     { title: "🚦 수식 신호등이란?", text: "둘이 각자 9칸짜리 비밀 수식을 정하고, 상대의 수식을 먼저 맞히는 대결이에요.\n추측을 내면 칸마다 신호등 색으로 힌트가 나와요.",
@@ -720,7 +720,7 @@ const EXPLAIN = {
     { title: "⌨️ 입력하기", text: "아래 키를 눌러 9칸을 채우고 [✅ 내기]를 눌러요. 키 색은 지금까지 나온 가장 좋은 신호예요.\n수식 정하기에서는 🎲 예시 수식으로 아무 수식이나 받아서 고쳐 써도 돼요.",
       show: () => eqShow(EQ.keypadHTML(EQ_DEMO.slice(0, 2), { ready: false })) },
     { title: "시간과 점수", text: "수식 정하기는 2분, 추측은 한 차례 90초예요. 시간이 지나면 수식은 아무거나 정해지고, 추측은 그 차례를 건너뛰어요.\n10차례까지 못 맞히면 마지막 추측의 초록이 많은 사람이 이겨요.",
-      show: (r) => { noBoard(); const W = roomWg(r); return pill(`정하기 ${EQ.WRITE_SEC / 60}분`) + pill(`추측 ${EQ.GUESS_SEC}초`) + pill(`최대 ${EQ.MAX_TURNS}차례`) + pill(`승리 ${W.win}점`, "g") + pill(`무승부 ${W.draw}점`, "y") + pill(`패배 ${W.lose}점`, "p"); } }
+      show: (r) => { noBoard(); const W = roomWg(r, lvMult("equation")); return pill(`정하기 ${EQ.WRITE_SEC / 60}분`) + pill(`추측 ${EQ.GUESS_SEC}초`) + pill(`최대 ${EQ.MAX_TURNS}차례`) + pill(`승리 ${W.win}점`, "g") + pill(`무승부 ${W.draw}점`, "y") + pill(`패배 ${W.lose}점`, "p"); } }
   ],
   davinci: [
     { title: "🔢 다빈치 코드란?", text: "검정·하양 숫자 타일(0~11)을 내 앞에 숨겨 세워 두고, 상대 타일의 숫자를 추리해서 맞히는 대결이에요.\n상대의 숨은 타일을 먼저 모두 열면 승리!",
@@ -734,7 +734,7 @@ const EXPLAIN = {
     { title: "❌ 틀리면", text: "틀리면 가져온 타일을 모두가 보게 열어서 내 줄에 놓아요(더미가 비었으면 내 숨은 타일 하나를 직접 열어요).\n내 타일이 모두 열리면 져요. 그러니 자신 있을 때만 한 번 더!",
       show: () => tileShow(NC.rowHTML(NC_DEMO.open, { mine: true })) + pill("틀리면 내 타일 공개", "p") },
     { title: "시간과 점수", text: "가져오기·맞히기·자리 고르기마다 제한 시간이 있어요. 시간이 지나면 아무렇게나 골라져요.\n선생님이 라운드를 끝내면 상대 타일을 더 많이 연 사람이 이겨요.",
-      show: (r) => { noBoard(); const W = roomWg(r); return pill(`한 단계 ${(r && r.turnSec) || DEFAULT_TURN}초`) + pill(`승리 ${W.win}점`, "g") + pill(`무승부 ${W.draw}점`, "y") + pill(`패배 ${W.lose}점`, "p"); } }
+      show: (r) => { noBoard(); const W = roomWg(r, lvMult("davinci")); return pill(`한 단계 ${(r && r.turnSec) || DEFAULT_TURN}초`) + pill(`승리 ${W.win}점`, "g") + pill(`무승부 ${W.draw}점`, "y") + pill(`패배 ${W.lose}점`, "p"); } }
   ],
   tiles: [
     { title: "🌈 루미큐브란?", text: "4가지 색(♥빨강 ◆파랑 ●주황 ▲검정) 1~13 숫자 타일과 만능 타일(★)로 묶음을 만들어 바닥에 내려놓는 대결이에요.\n각자 14장으로 시작하고, 받침대를 먼저 비우면 승리!",
@@ -748,7 +748,7 @@ const EXPLAIN = {
     { title: "✋ 내 차례", text: "타일을 눌러 고른 뒤 묶음이나 「새 묶음」을 누르면 옮겨져요(끌어서 놓아도 돼요).\n다 됐으면 [✅ 차례 끝내기]! 낼 게 없으면 [🎁 타일 가져오기]로 1개를 가져가요.",
       show: () => { noBoard(); return pill("누르고 → 놓을 곳 누르기", "y") + pill("✅ 차례 끝내기", "g") + pill("🎁 타일 가져오기"); } },
     { title: "시간과 점수", text: `한 차례는 ${TD.TURN_SEC / 60}분이에요. 시간이 지나면 내려놓던 타일은 받침대로 돌아가고 타일 1개를 가져와요.\n선생님이 라운드를 끝내면 남은 타일 숫자의 합이 작은 사람이 이겨요(만능은 30).`,
-      show: (r) => { noBoard(); const W = roomWg(r); return pill(`한 차례 ${TD.TURN_SEC / 60}분`) + pill(`승리 ${W.win}점`, "g") + pill(`무승부 ${W.draw}점`, "y") + pill(`패배 ${W.lose}점`, "p"); } }
+      show: (r) => { noBoard(); const W = roomWg(r, lvMult("tiles")); return pill(`한 차례 ${TD.TURN_SEC / 60}분`) + pill(`승리 ${W.win}점`, "g") + pill(`무승부 ${W.draw}점`, "y") + pill(`패배 ${W.lose}점`, "p"); } }
   ],
   colorlink: [
     { title: "🔗 컬러 링크란?", text: "둘이 번갈아 판에 색깔 말을 놓는 대결이에요. 14가지 색 말이 2개씩 있고 둘이 함께 써요.\n판 위의 같은 색 두 말은 언제나 길로 이어질 수 있어야 해요.",
@@ -762,7 +762,7 @@ const EXPLAIN = {
     { title: "✍️ 증명하기", text: "선언을 받으면 바로 전에 놓은 사람이 3분 안에 증명해요. 말을 누르고 이웃 칸을 차례로 누르거나 끌어서 모든 색의 길을 그려요.\n짝 없는 말은 6칸 이상 길을 그리면 길 끝에 짝이 놓여요. 증명하면 증명한 사람이, 못 하면 선언한 사람이 이겨요.",
       show: () => clShow(CL.boardHTML(CL_DEMO.m, { small: true, paths: CL_DEMO.paths, partner: new Set(["C", "H"]) })) + pill("증명 성공 = 증명한 사람 승", "g") + pill("포기·시간 초과 = 선언한 사람 승", "p") },
     { title: "시간과 점수", text: "한 차례(말 놓기)를 정해진 시간 안에 해요. 시간이 지나면 아무 곳에나 저절로 놓여요.\n오래 끌어서 끝나지 않거나 선생님이 라운드를 끝내면 무승부예요.",
-      show: (r) => { noBoard(); const W = roomWg(r); return pill(`한 차례 ${(r && r.turnSec) || DEFAULT_TURN}초`) + pill(`증명 ${CL.PROOF_SEC / 60}분`) + pill(`승리 ${W.win}점`, "g") + pill(`무승부 ${W.draw}점`, "y") + pill(`패배 ${W.lose}점`, "p"); } }
+      show: (r) => { noBoard(); const W = roomWg(r, lvMult("colorlink")); return pill(`한 차례 ${(r && r.turnSec) || DEFAULT_TURN}초`) + pill(`증명 ${CL.PROOF_SEC / 60}분`) + pill(`승리 ${W.win}점`, "g") + pill(`무승부 ${W.draw}점`, "y") + pill(`패배 ${W.lose}점`, "p"); } }
   ],
   janggi: [
     { title: "🐾 카드 장기란?", text: "가로 5칸, 세로 6칸 판에서 둘이 겨루는 장기예요. 각자 큰 말 👑 1개와 작은 말 3개!\n어떻게 움직일지는 내가 미리 정해 둔 카드 순서가 정해요.",
@@ -776,7 +776,7 @@ const EXPLAIN = {
     { title: "🏆 이기는 방법", text: "상대 큰 말 👑을 잡거나, 내 큰 말이 상대 큰 말의 시작 칸 🏁에 들어가면 승리!\n상대의 다음 카드는 공개돼 있어요. 상대가 그 카드로 내 큰 말을 잡을 수 있는지 꼭 살펴요.",
       show: () => jgShow(JG.boardHTML(JG_DEMO_WIN, "b", { small: true })) + pill("👑 잡기 = 승리", "g") + pill("🏁 상대 시작 칸 = 승리", "g") + pill("내 🏠도 지켜요", "p") },
     { title: "시간과 점수", text: "한 수를 정해진 시간 안에 둬요. 시간이 지나면 아무 곳에나 저절로 둬요.\n둘이 합쳐 100수 동안 승부가 안 나거나 선생님이 라운드를 끝내면 무승부예요.",
-      show: (r) => { noBoard(); const W = roomWg(r); return pill(`한 수 ${(r && r.turnSec) || DEFAULT_TURN}초`) + pill(`승리 ${W.win}점`, "g") + pill(`무승부 ${W.draw}점`, "y") + pill(`패배 ${W.lose}점`, "p"); } }
+      show: (r) => { noBoard(); const W = roomWg(r, lvMult("janggi")); return pill(`한 수 ${(r && r.turnSec) || DEFAULT_TURN}초`) + pill(`승리 ${W.win}점`, "g") + pill(`무승부 ${W.draw}점`, "y") + pill(`패배 ${W.lose}점`, "p"); } }
   ],
   code: [
     { title: "🔐 비밀 코드란?", text: "카드마다 알파벳·숫자·색·모양이 있어요. 숫자는 알파벳 순서예요(A=1, B=2 …).\n단서를 모두 지키는 카드 몇 장이 비밀 코드예요. 단서를 보고 그 카드를 찾아내요!", show: () => codeShow() + pill("카드 = 알파벳 · 숫자 · 색 · 모양", "y") },
@@ -787,7 +787,7 @@ const EXPLAIN = {
     { title: "문제와 시간", text: "한 게임에 문제가 여러 개 나와요. 한 문제를 풀면 바로 다음 문제!\n친구 화면을 보지 말고, 내 힘으로 풀어 봐요.",
       show: (r) => { noBoard(); const C = r && r.codeCfg ? { ...DEFAULT_CODECFG, ...r.codeCfg } : DEFAULT_CODECFG; return pill(`${C.n}문제`, "y") + pill(`한 문제 ${fmtTime(C.sec)} · 모두 ${fmtTime(C.n * C.sec)}`) + pill("문제는 친구마다 달라요", "p"); } },
     { title: "점수", text: "승부를 가리는 게임이 아니에요! 정해진 시간 안에 푼 문제 수만큼 점수를 받아요.\n어려운 단계일수록 점수가 커져요.",
-      show: (r) => { noBoard(); const P = roomPts(r); return pill(`모두 풀면 ${P.base}점`, "g") + pill("푼 문제 수만큼", "y") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음") + pill(`못 풀어도 참여 ${P.part}점`, "p"); } }
+      show: (r) => { noBoard(); const P = roomPts(r, lvMult("code")); return pill(`모두 풀면 ${P.base}점`, "g") + pill("푼 문제 수만큼", "y") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음") + pill(`못 풀어도 참여 ${P.part}점`, "p"); } }
   ],
   spot: [
     { title: "🔍 달라진 그림 찾기란?", text: "먼저 원래 그림을 잘 보고 외워요. 시간이 지나면 원래 그림은 사라져요!\n그다음 몇 곳이 바뀐 그림이 나오면, 외운 것과 달라진 곳을 모두 찾아요.", show: () => spotShow([], "orig") + pill("① 👀 외우기", "y") },
@@ -799,14 +799,14 @@ const EXPLAIN = {
       show: () => spotShow([0, 1], "chg") + pill("② 🔍 찾기", "y") + pill("맞으면 ⭕", "g") + pill("틀리면 ✕ · 기회 −1", "p") },
     { title: "🔍 크게 보기", text: "작은 곳이 잘 안 보이면 [🔍 크게]를 눌러요.\n크게 본 채로 그림을 끌면 둘러볼 수 있어요.", show: () => spotShow([], "chg") + pill("🔍 크게 / 작게", "y") + pill("끌기 = 둘러보기") },
     { title: "점수", text: "바뀐 곳을 모두 찾으면 저절로 제출! 시간 안에 찾으면 빨리 찾아도 늦게 찾아도 같은 점수예요.\n일부만 찾아도 찾은 만큼 점수를 받아요. ⭐가 많고 어려운 단계일수록 점수가 커져요.",
-      show: (r) => { const P = roomPts(r); return spotShow([0, 1, 2, 3, 4], "both") + pill(`모두 찾으면 ${P.base}점`, "g") + pill("일부만 찾으면 찾은 만큼", "p") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음"); } }
+      show: (r) => { const P = roomPts(r, lvMult("spot")); return spotShow([0, 1, 2, 3, 4], "both") + pill(`모두 찾으면 ${P.base}점`, "g") + pill("일부만 찾으면 찾은 만큼", "p") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음"); } }
   ],
   cube: [
     { title: "🧊 큐브 세기란?", text: "쌓여 있는 큐브가 모두 몇 개인지 세는 게임이에요.\n한 판에 여러 문제(선생님이 정해요)! 정확하게, 그리고 빠르게 세어 봐요.", show: () => cubeShow(false) },
     { title: "보이지 않는 큐브도 세요", text: "큐브는 공중에 떠 있지 않아요. 위에 큐브가 보이면 그 아래에도 큐브가 있어요.\n칸마다 몇 층인지 세어서 모두 더하면 돼요!", show: () => { cubeShow(true); return pill(`이 모양은 모두 ${cubeCount(CUBE_DEMO.key)}개`, "g"); } },
     { title: "답 입력하기", text: "숫자 버튼으로 개수를 누르고 [확인]을 눌러요.\n확인하면 바로 다음 문제로 넘어가고, 앞 문제는 고칠 수 없어요.", show: () => { cubeShow(false); return pill("숫자 누르기 → 확인", "y") + pill("⌫ 로 지우기"); } },
     { title: "점수", text: "모든 문제를 맞히면 기본 점수! 빨리 끝내도 점수는 같으니 차분히 세어요.\n일부만 맞혀도 맞힌 만큼 점수를 받아요. 어려운 단계일수록 점수가 커져요.",
-      show: (r) => { noBoard(); const P = roomPts(r); return pill(`모두 맞히면 ${P.base}점`, "g") + pill("일부만 맞히면 맞힌 만큼", "p") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음"); } }
+      show: (r) => { noBoard(); const P = roomPts(r, lvMult("cube")); return pill(`모두 맞히면 ${P.base}점`, "g") + pill("일부만 맞히면 맞힌 만큼", "p") + pill(P.mult ? "어려운 단계 ×1.5까지" : "배율 없음"); } }
   ]
 };
 let exKey = null;
@@ -992,6 +992,20 @@ authReady.then(() => onSnapshot(doc(db, "settings", "levels"), (snap) => {
   lvSaved = snap.exists() ? snap.data() : null;
   try { if (T.room) renderTeacher(); } catch (e) { console.warn(e); }
 }, (e) => console.warn("난이도 설정", e)));
+// 난이도별 점수 배율(관리자가 settings/levelpts에서 정함, 모든 방 공통)
+const LVM_DEF = { 1: 0.75, 2: 1, 3: 1.25 }, LVM_OPTS = [0.5, 0.6, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2];
+let lvmSet = { ...LVM_DEF };
+authReady.then(() => onSnapshot(doc(db, "settings", "levelpts"), (snap) => {
+  const d = snap.exists() ? snap.data() : {};
+  for (const lv of [1, 2, 3]) { const v = d["m" + lv]; lvmSet[lv] = Number.isFinite(v) && v >= 0.1 && v <= 5 ? v : LVM_DEF[lv]; }
+  renderLvm();
+  try { if (T.room) renderTeacher(); } catch (e) { console.warn(e); }
+}, (e) => console.warn("난이도 점수", e)));
+const levelOf = (game) => { const L = gameLevels(); return [1, 2, 3].find((lv) => L[lv].includes(game)) || 2; };
+const lvMult = (game) => lvmSet[levelOf(game)];
+function renderLvm() {
+  $("lvmRows").innerHTML = [1, 2, 3].map((lv) => `<label class="prac-cfg lvm lv${lv}"><span class="gt-level">${LEVELS[lv]}</span><small>승리 ${roomWg(T.room, lvmSet[lv]).win}점</small><select data-lvm="${lv}">${[...new Set([...LVM_OPTS, lvmSet[lv]])].sort((a, b) => a - b).map((o) => `<option value="${o}" ${o === lvmSet[lv] ? "selected" : ""}>×${o}</option>`).join("")}</select></label>`).join("");
+}
 function gameLevels() {
   const out = { 1: [], 2: [], 3: [] }, seen = new Set();
   for (const lv of [1, 2, 3]) for (const id of (lvSaved && Array.isArray(lvSaved["l" + lv]) ? lvSaved["l" + lv] : [])) if (GAME_INFO[id] && !seen.has(id)) { seen.add(id); out[lv].push(id); }
@@ -3706,14 +3720,21 @@ const stimes = () => { const t = T.room && T.room.stimes; return Array.isArray(t
 const ctimes = () => { const t = T.room && T.room.ctimes; return Array.isArray(t) && t.length === CUBES.length ? t : DEFAULT_CTIMES; };   // 0 = 제한 시간 없음
 const pmems = () => { const t = T.room && T.room.pmem; return Array.isArray(t) && t.length === SPOT_LEVELS.length ? t : DEFAULT_PMEM; };
 const ptimes = () => { const t = T.room && T.room.ptimes; return Array.isArray(t) && t.length === SPOT_LEVELS.length ? t : DEFAULT_PTIMES; };   // 0 = 제한 시간 없음
-const roomPts = (r) => {
+// m = 게임 난이도 배율(초급·중급·고급). 기본 점수와 승리·무승부 점수에만 곱하고, 참여·패배 점수는 그대로
+const roomPts = (r, m = 1) => {
   const p = (r && r.ptsV === PTS_V && r.pts) || {};
   const n = (v, d) => (Number.isFinite(v) ? v : d);
-  return { base: n(p.base, DEFAULT_PTS.base), mult: typeof p.mult === "boolean" ? p.mult : DEFAULT_PTS.mult, part: n(p.part, DEFAULT_PTS.part) };
+  return { base: Math.round(n(p.base, DEFAULT_PTS.base) * m), mult: typeof p.mult === "boolean" ? p.mult : DEFAULT_PTS.mult, part: n(p.part, DEFAULT_PTS.part) };
 };
-const roomWg = (r) => ({ ...DEFAULT_WG, ...((r && r.ptsV === PTS_V && r.wg) || {}) });
-const pts = () => roomPts(T.room);
-const wgPts = () => roomWg(T.room);
+const roomWg = (r, m = 1) => {
+  const w = { ...DEFAULT_WG, ...((r && r.ptsV === PTS_V && r.wg) || {}) };
+  const win = Math.max(w.lose, Math.round(w.win * m));
+  return { win, draw: Math.min(win, Math.max(w.lose, Math.round(w.draw * m))), lose: w.lose };
+};
+// 이번 라운드에 쓸 배율: 스타트할 때 방 문서 lvm에 적어 둔 값(라운드 도중 난이도나 배율을 바꿔도 점수가 섞이지 않게)
+const roundMult = (r) => (r && Number.isFinite(r.lvm) ? r.lvm : r && r.game ? lvMult(r.game) : 1);
+const pts = () => roomPts(T.room, roundMult(T.room));
+const wgPts = () => roomWg(T.room, roundMult(T.room));
 const turnSec = () => (T.room && T.room.turnSec) || DEFAULT_TURN;
 // 대결 문서는 이번 라운드 것만 지켜봄(지난 라운드 문서까지 다시 읽지 않게). 1:1 짝 기록은 방 문서 pairLog에
 function watchRoundMatches(round) {
@@ -3856,14 +3877,15 @@ const GAME_GUIDE = {
 };
 let giKey = null;
 function renderGameInfo(game) {
-  const L = gameLevels(), lv = [1, 2, 3].find((x) => L[x].includes(game)), key = game + lv;
+  const L = gameLevels(), lv = [1, 2, 3].find((x) => L[x].includes(game)), type = GAME_INFO[game][1], m = lvmSet[lv];
+  const pt = type === "solo" ? `기본 ${roomPts(T.room, m).base}점` : `${type === "duel" ? "승리" : "1등"} ${roomWg(T.room, m).win}점`, key = [game, lv, pt].join();
   if (key === giKey) return;   // 펼쳐 둔 자세한 규칙이 저절로 접히지 않게, 게임이 바뀔 때만 다시 그림
   giKey = key;
   const g = GAME_GUIDE[game];
   $("gameDesc").className = `gi lv${lv}`;
-  $("gameDesc").innerHTML = `<div class="gi-head"><b>${GAMES[game].name}</b><span class="gi-chip">${PLAY_TYPE[GAME_INFO[game][1]]}</span></div>
+  $("gameDesc").innerHTML = `<div class="gi-head"><b>${GAMES[game].name}</b><span class="gi-chip">${PLAY_TYPE[type]}</span></div>
     <ol class="gi-steps">${g.steps.map((t) => `<li>${t}</li>`).join("")}</ol>
-    <p class="gi-win"><span>🏆 ${g.win[0]}</span>${g.win[1]}</p>
+    <p class="gi-win"><span>🏆 ${g.win[0]}</span><em>${g.win[1]}</em><b>${pt}</b></p>
     ${g.note ? `<p class="gi-note">🤖 ${g.note}</p>` : ""}
     <details class="gi-more"><summary>자세한 규칙</summary><ul>${g.more.map((t) => `<li>${t}</li>`).join("")}</ul></details>`;
 }
@@ -3877,7 +3899,7 @@ function renderGameTabs(r, game, ons, playing) {
   $("gameTabs").innerHTML = [1, 2, 3].map((lv) => {
     const ids = L[lv].filter((id) => ons.includes(id) || (playing && r.game === id));
     if (!ids.length && !drag) return "";
-    return `<div class="gt-group lv${lv}" data-lvbox="${lv}"><div class="gt-level">${LEVELS[lv]}</div><div class="game-tabs">${ids.map((id) => {
+    return `<div class="gt-group lv${lv}" data-lvbox="${lv}"><div class="gt-level">${LEVELS[lv]}</div><span class="gt-mult">점수 ×${lvmSet[lv]}</span><div class="game-tabs">${ids.map((id) => {
       const [, type, info] = GAME_INFO[id];
       return `<button class="game-tab ${id === game ? "active" : ""}" data-game="${id}" ${playing ? "disabled" : ""}><span class="gt-line gt-name">${GAMES[id].name}</span><span class="gt-line gt-type">${PLAY_TYPE[type]}</span><span class="gt-line gt-info">${info}</span></button>`;
     }).join("") || `<div class="gt-empty">여기로 끌어 놓을 수 있어요</div>`}</div></div>`;
@@ -4575,7 +4597,7 @@ async function startFence() {
   if (reset) cand = L.puzzles.map((_, i) => i);
   const pid = cand[Math.floor(Math.random() * cand.length)];
   await updateDoc(T.roomRef, {
-    status: "playing", game: "fence", round: (r.round || 0) + 1, level: lv, pid,
+    status: "playing", lvm: lvMult("fence"), game: "fence", round: (r.round || 0) + 1, level: lv, pid,
     puzzle: { w: L.w, h: L.h, c: L.puzzles[pid].c },
     startAt: serverTimestamp(), duration: times()[lv - 1], explain: deleteField(),
     [`used.L${lv}`]: reset ? [pid] : arrayUnion(pid)
@@ -4591,7 +4613,7 @@ async function startSym() {
   if (reset) cand = L.puzzles.map((_, i) => i);
   const pick = cand[Math.floor(Math.random() * cand.length)];
   await updateDoc(T.roomRef, {
-    status: "playing", game: "sym", round: (r.round || 0) + 1, level: lv, sym: { lv, i: pick },
+    status: "playing", lvm: lvMult("sym"), game: "sym", round: (r.round || 0) + 1, level: lv, sym: { lv, i: pick },
     startAt: serverTimestamp(), duration: stimes()[lv - 1], explain: deleteField(),
     [`used.S${lv}`]: reset ? [pick] : arrayUnion(pick)
   });
@@ -4623,7 +4645,7 @@ async function startFlags() {
   const r = T.room, F = flagCfg();
   const seed = Math.random().toString(36).slice(2, 10);   // 학생마다 다른 문제를 만드는 씨앗(학생 id와 섞어 씀)
   await updateDoc(T.roomRef, {
-    status: "playing", game: "flags", round: (r.round || 0) + 1, level: F.trap,
+    status: "playing", lvm: lvMult("flags"), game: "flags", round: (r.round || 0) + 1, level: F.trap,
     flags: { n: F.n, sec: F.sec, reps: F.reps, pick: F.pick, trap: F.trap, seed, same: qSame(), bal: 1 },
     startAt: serverTimestamp(), duration: flagDuration(F), explain: deleteField()
   });
@@ -4640,7 +4662,7 @@ async function startCode() {
   const r = T.room, D = codeCfg();
   const seed = Math.random().toString(36).slice(2, 10);   // 학생 id와 섞어서 학생마다 다른 문제
   await updateDoc(T.roomRef, {
-    status: "playing", game: "code", round: (r.round || 0) + 1, level: D.lv,
+    status: "playing", lvm: lvMult("code"), game: "code", round: (r.round || 0) + 1, level: D.lv,
     scode: { lv: D.lv, n: D.n, sec: D.sec, seed, pool: 1, same: qSame(), bal: 1 },
     startAt: serverTimestamp(), duration: D.n * D.sec, explain: deleteField()
   });
@@ -4655,7 +4677,7 @@ async function startSpot() {
   const k = cand[Math.floor(Math.random() * cand.length)];
   await updateDoc(T.roomRef, {
     // duration = 외우는 시간 + 빈 화면 2초 + 찾는 시간 (찾는 시간 제한이 없으면 0)
-    status: "playing", game: "spot", round: (r.round || 0) + 1, level: lv, spot: { lv, k, mem: pmems()[lv - 1] },
+    status: "playing", lvm: lvMult("spot"), game: "spot", round: (r.round || 0) + 1, level: lv, spot: { lv, k, mem: pmems()[lv - 1] },
     startAt: serverTimestamp(), duration: ptimes()[lv - 1] > 0 ? pmems()[lv - 1] + SPOT_GAP + ptimes()[lv - 1] : 0, explain: deleteField(),
     [`used.P${lv}`]: reset ? [k] : arrayUnion(k)
   });
@@ -4675,7 +4697,7 @@ async function startCube() {
   for (const i of cand) { if (pick.length >= N) break; const n = cubeCount(L.puzzles[i]); if (!got.has(n)) { got.add(n); pick.push(i); } }
   for (const i of cand) { if (pick.length >= N) break; if (!pick.includes(i)) pick.push(i); }
   await updateDoc(T.roomRef, {
-    status: "playing", game: "cube", round: (r.round || 0) + 1, level: lv,
+    status: "playing", lvm: lvMult("cube"), game: "cube", round: (r.round || 0) + 1, level: lv,
     cube: { lv, qs: pick.map((i) => L.puzzles[i]) },
     startAt: serverTimestamp(), duration: ctimes()[lv - 1], explain: deleteField(),
     [`used.C${lv}`]: reset ? pick : arrayUnion(...pick)
@@ -4710,7 +4732,7 @@ async function startWallgo() {
     });
     batch.set(mRefOf(id), m);
   });
-  batch.update(T.roomRef, { status: "playing", game: T.game, round, startAt: serverTimestamp(), turnSec: sec, wgSize: size, explain: deleteField() });
+  batch.update(T.roomRef, { status: "playing", lvm: lvMult(T.game), game: T.game, round, startAt: serverTimestamp(), turnSec: sec, wgSize: size, explain: deleteField() });
   await batch.commit();
 }
 
@@ -4787,7 +4809,7 @@ async function startPairs(game) {
     batch.set(mRefOf(id), m);
   }
   const pairLog = [r.pairLog, ...log].filter(Boolean).join(",");
-  batch.update(T.roomRef, { status: "playing", game, round, startAt: serverTimestamp(), turnSec: sec, pairLog, ...(game === "colorlink" ? { clSize: clSize() } : {}), explain: deleteField() });
+  batch.update(T.roomRef, { status: "playing", lvm: lvMult(game), game, round, startAt: serverTimestamp(), turnSec: sec, pairLog, ...(game === "colorlink" ? { clSize: clSize() } : {}), explain: deleteField() });
   await batch.commit();
 }
 
@@ -4807,6 +4829,12 @@ function savePrac(on, n) {
   if (T.role !== "admin") return;
   setDoc(doc(db, "settings", "practice"), { on, n, at: serverTimestamp() }).catch((e) => { console.error(e); pracCfgKey = null; renderPracCfg(); toast("바꾸지 못했어요. 관리자로 입장했는지 확인해 주세요."); });
 }
+$("lvmRows").addEventListener("change", (e) => {
+  const lv = Number(e.target.dataset.lvm);
+  if (!lv || T.role !== "admin") return;
+  const m = { ...lvmSet, [lv]: Number(e.target.value) };
+  setDoc(doc(db, "settings", "levelpts"), { m1: m[1], m2: m[2], m3: m[3], at: serverTimestamp() }).catch((err) => { console.error(err); renderLvm(); toast("바꾸지 못했어요. 관리자로 입장했는지 확인해 주세요."); });
+});
 $("sndBox").addEventListener("click", (e) => {
   const b = e.target.closest("[data-snd]"), t = e.target.closest("[data-sndtest]");
   if (t) return chime(t.dataset.sndtest);
@@ -5053,7 +5081,7 @@ $("rankTabs").addEventListener("click", (e) => {
 });
 // 점수 설정
 $("tPtsBtn").addEventListener("click", () => {
-  const P = pts(), W = wgPts();
+  const P = roomPts(T.room), W = roomWg(T.room);   // 배율을 곱하기 전 값
   $("ptsBase").value = P.base; $("ptsMult").checked = P.mult; $("ptsPart").value = P.part;
   $("wgWin").value = W.win; $("wgDraw").value = W.draw; $("wgLose").value = W.lose;
   ptsPreview();
@@ -5197,7 +5225,7 @@ $("wingSave").addEventListener("click", async () => {
   catch (e) { console.error(e); toast("저장하지 못했어요. 보안 규칙을 새로 게시했는지 확인해 주세요."); }
 });
 function renderAdmin() {
-  renderPracCfg(); renderSnd();
+  renderPracCfg(); renderSnd(); renderLvm();
   renderWingSet(wingTh);
   const acc = (T.accounts || []).slice().sort((a, b) => (ms(b.createdAt) || 0) - (ms(a.createdAt) || 0));
   const row = (a, btns) => `<div class="acc"><b>${esc(a.name)}</b><small>${esc(a.school || "")}${ms(a.createdAt) ? " · 신청 " + fmtDate(ms(a.createdAt)) : ""}</small>${btns}</div>`;
